@@ -23,7 +23,9 @@ use crate::api_error::{ApiError, NOT_VIEWABLE};
 use crate::auth::{self, Agent};
 use crate::death::Answer;
 use crate::death_store;
-use crate::interop::fhir_patient::{deceased_element, from_fhir_json, to_fhir, with_death};
+use crate::interop::fhir_patient::{
+    deceased_element, from_fhir_json, keep_no_middle_name, to_fhir, with_death,
+};
 use crate::interop::{fhir_allergy, fhir_audit, fhir_condition, fhir_observation};
 use crate::observations_store::StoredObservation;
 use crate::patients_store::{Search, Stored};
@@ -855,10 +857,29 @@ async fn update_patient(
         .ok()
         .flatten()
         .and_then(|a| deceased_element(&a));
-    let patient = match patient_from(&body, Some(&id), deceased.as_ref()) {
+    let mut patient = match patient_from(&body, Some(&id), deceased.as_ref()) {
         Ok(p) => p,
         Err(r) => return *r,
     };
+    // FHIR cannot say "no middle name" (GN-4), so its absence here removes nothing: it is kept on a name sent as it
+    // is stored. A record that is not there is for the update to refuse; any other failed look must not drop it.
+    match crate::patients_store::current(&ctx.pool(), &id).await {
+        Ok(stored) => keep_no_middle_name(&mut patient, &stored.patient),
+        Err(crate::patients_store::StoreError::NotFound) => {}
+        Err(e) => {
+            let refused = Err(ApiError::from(&e));
+            return one(
+                &ctx,
+                &agent,
+                &subject,
+                &headers,
+                refused,
+                StatusCode::OK,
+                true,
+            )
+            .await;
+        }
+    }
     let request = UpdateRequest {
         patient,
         expected_version,

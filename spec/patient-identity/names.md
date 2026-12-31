@@ -116,7 +116,7 @@ the person could be registered twice and a duplicate would not be offered.
 
 - **A preferred name that is not a given name**: a nickname, a chosen name, a name in another script. It needs its own rules, on
   safeguarding and on former names too ([protected information](../access-control/protected-information.md)): OQ-GN1.
-- **FHIR, HL7 v2, and mobile-app display for `no_middle_name`**: `no_middle_name` is stored in JSON and shown in the web registration, edit, and duplicate-comparison screens; FHIR R4/R5, HL7 v2, and the mobile apps do not carry or display it yet.
+- **FHIR, HL7 v2, and mobile-app display for `no_middle_name`**: `no_middle_name` is stored in JSON and shown in the web registration, edit, and duplicate-comparison screens; FHIR R4/R5, HL7 v2, and the mobile apps do not carry or display it yet. A FHIR `PUT` keeps the stored value on a name it sends unchanged.
 - **A program that does not know the field** and writes a whole record back without it takes it away. The version before keeps it, and nobody is told.
 - **The apps for patient administration and care pathways** have names of their own and are not changed.
 - **Reviewed words.** The words are machine-written in every language but English. Some languages have an everyday word for this, such as

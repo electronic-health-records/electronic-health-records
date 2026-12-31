@@ -159,6 +159,12 @@ and add its link here.
 - The interaction check dropped a blank entry from the medication list and did not say so, so a list with an unnamed medicine could come back with nothing found and nothing unchecked. It is now listed in `unchecked`, once, as an empty string, and a blank name in the knowledge base matches no blank medicine.
 - Not done / not verified: nothing calls the crate yet, so no screen shows it; a caller has to word the empty string as "a medicine with no name"; no pharmacist or clinician has reviewed this.
 
+## 2026-12-31 — A FHIR update no longer removes "no middle name" (audit finding 18, H-002)
+
+- FHIR has no place for `no_middle_name`, so a resource sent back as it was read removed it. A FHIR `PUT` now keeps it on a name sent with the same family, given names and called-by name; a changed name does not keep it ([fhir.rs](electronic-health-record-service-with-rust/src/controllers/fhir.rs)).
+- Red first: the new HTTP test read it as gone after an unchanged `PUT`.
+- Not done: FHIR still neither shows nor sets it; the R5 and HL7 v2 paths were not looked at; versions that already lost it are not repaired.
+
 ## 2026-12-31 — Removed the unused `Ratio` type and narrowed the `f64` claim (audit finding 13)
 
 - Nothing but its own tests used `decimal::Ratio`, so "no ratio passes through `f64`" was not true of the ratios the record works out: `percent` and `bmi` (`nutrition.rs`) and the mean in `derived_average.rs` are `f64`. The type is removed from the domain crate, and the census test and the service spec now claim only recorded values and FHIR quantities.

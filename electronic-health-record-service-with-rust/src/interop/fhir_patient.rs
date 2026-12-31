@@ -557,6 +557,19 @@ pub fn match_search(result: &electronic_health_record_matcher::MatchResult) -> s
     })
 }
 
+/// Carry "no middle name" (GN-4) over from the stored record to a name that is otherwise the same: FHIR has no place
+/// for it, so a resource sent back as it was read would remove it.
+pub fn keep_no_middle_name(sent: &mut Patient, stored: &Patient) {
+    for name in &mut sent.names {
+        name.no_middle_name = stored.names.iter().any(|old| {
+            old.no_middle_name
+                && old.family == name.family
+                && old.given == name.given
+                && old.goes_by == name.goes_by
+        });
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

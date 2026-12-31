@@ -1136,3 +1136,52 @@ async fn a_list_over_the_limit_is_refused_by_the_served_route_and_nothing_is_sto
     })
     .await;
 }
+
+/// FHIR cannot say "no middle name", so sending a resource back as it was read must not remove it (audit of
+/// 2026-12-31, finding 18; GN-4). A changed name is a different name, and does not keep it.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn a_fhir_update_of_an_unchanged_name_keeps_no_middle_name() {
+    let settings = settings();
+    request_with::<App, _, _>(&settings, |server, _ctx| async move {
+        let family = tag("nomiddle");
+        let born = "1961-03-04";
+        let mut body = patient(&family, born);
+        body["names"][0]["no_middle_name"] = serde_json::json!(true);
+        let made = server
+            .post("/api/patients")
+            .json(&serde_json::json!({ "patient": body, "override_reason": "a new test patient" }))
+            .await;
+        assert_eq!(made.status_code(), StatusCode::CREATED, "{}", made.text());
+        let id = made.json::<serde_json::Value>()["id"]
+            .as_str()
+            .unwrap()
+            .to_string();
+
+        let put = async |resource: &serde_json::Value, version: &'static str| {
+            let r = server
+                .put(&format!("/fhir/R4/Patient/{id}"))
+                .add_header(
+                    HeaderName::from_static("if-match"),
+                    HeaderValue::from_static(version),
+                )
+                .json(resource)
+                .await;
+            assert_eq!(r.status_code(), StatusCode::OK, "{}", r.text());
+            server
+                .get(&format!("/api/patients/{id}"))
+                .await
+                .json::<serde_json::Value>()["patient"]["names"][0]
+                .clone()
+        };
+        let mut resource: serde_json::Value =
+            server.get(&format!("/fhir/R4/Patient/{id}")).await.json();
+        let name = put(&resource, "W/\"1\"").await;
+        assert_eq!(name["no_middle_name"], true, "{name}");
+
+        resource["name"][0]["family"] = serde_json::json!(format!("{family}x"));
+        let name = put(&resource, "W/\"2\"").await;
+        assert_ne!(name["no_middle_name"], true, "{name}");
+    })
+    .await;
+}
