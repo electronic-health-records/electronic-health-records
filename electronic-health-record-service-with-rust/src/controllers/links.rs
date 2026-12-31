@@ -200,7 +200,7 @@ async fn change(
                     "source": link.source,
                     "target": link.target,
                     "match_decision": link.match_decision,
-                    "match_score": link.match_score,
+                    "match_score": link.match_score.map(crate::audit::score_text),
                 }),
             )
             .await

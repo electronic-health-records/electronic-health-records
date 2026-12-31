@@ -295,6 +295,28 @@ fn hex(bytes: &[u8]) -> String {
     })
 }
 
+/// Whether `value` holds a number that PostgreSQL's JSONB writes back in another form: one with an exponent
+/// (`1e-7` comes back as `0.0000001`), or a negative zero (it comes back without its sign).
+fn rewritten_by_the_database(value: &serde_json::Value) -> bool {
+    match value {
+        serde_json::Value::Number(n) => {
+            let text = n.to_string();
+            text.contains(['e', 'E'])
+                || (text.starts_with('-') && !text.bytes().any(|b| matches!(b, b'1'..=b'9')))
+        }
+        serde_json::Value::Array(a) => a.iter().any(rewritten_by_the_database),
+        serde_json::Value::Object(m) => m.values().any(rewritten_by_the_database),
+        _ => false,
+    }
+}
+
+/// A matcher score as an audit detail holds it: fixed-place text. As a number, a very small score is written with an
+/// exponent, which [`append`] refuses.
+#[must_use]
+pub fn score_text(score: f64) -> String {
+    format!("{score:.6}")
+}
+
 /// Length-prefixed fields, so no value can be read as part of another.
 fn preimage(prev: Option<&str>, recorded_at: &str, e: &Event) -> Vec<u8> {
     // The former abbreviation, kept: these bytes are in every stored digest, so changing them breaks existing chains.
@@ -312,7 +334,8 @@ fn preimage(prev: Option<&str>, recorded_at: &str, e: &Event) -> Vec<u8> {
     field("purpose", e.purpose_of_use.as_deref().unwrap_or(""));
     field("break_glass", if e.break_glass { "1" } else { "0" });
     field("addr", e.network_address.as_deref().unwrap_or(""));
-    // serde_json orders object keys, so the text is stable across a JSONB round trip.
+    // serde_json orders object keys, so the text is stable across a JSONB round trip. Its numbers are too, except
+    // those that `rewritten_by_the_database` finds, which are never written.
     field(
         "detail",
         &e.detail
@@ -667,6 +690,17 @@ async fn append_rows(
     chain: &Chain,
     events: &[Event],
 ) -> Result<Vec<i64>, AuditError> {
+    // The digest is over the detail's text, so a number the database writes back in another form would break the chain
+    // for good. It is refused here, before anything is written, so no caller can do it.
+    if events
+        .iter()
+        .any(|e| e.detail.as_ref().is_some_and(rewritten_by_the_database))
+    {
+        return Err(AuditError(
+            "audit detail holds a number the database would rewrite: record it as text".into(),
+            false,
+        ));
+    }
     let mut conn = db.into().acquire().await.map_err(err)?;
     let db = &mut *conn;
     let mut tx = sqlx::Connection::begin(&mut *db).await.map_err(err)?;

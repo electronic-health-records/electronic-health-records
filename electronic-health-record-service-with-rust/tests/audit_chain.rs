@@ -1175,3 +1175,64 @@ async fn chain_verifies_link_continuity_and_later_rows_across_a_scheme_change() 
     }
     s.finish().await;
 }
+
+/// A number JSONB writes back differently from how it was hashed would break the chain for good, so it is never
+/// written (forensic audit, 31 December 2026, finding 1).
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn a_number_the_database_would_rewrite_is_refused_and_the_chain_stays_intact() {
+    for detail in [
+        serde_json::json!({ "score": 1e-7 }),
+        serde_json::json!({ "nested": [{ "big": 1e300 }] }),
+        serde_json::json!({ "zero": -0.0 }),
+    ] {
+        for chain in [keyed(KEY), Chain::unkeyed()] {
+            let s = Scratch::new().await;
+            audit::append(&s.db, &chain, &event(0)).await.unwrap();
+            let mut e = event(1);
+            e.detail = Some(detail.clone());
+            let written = audit::append(&s.db, &chain, &e).await;
+            assert_eq!(
+                audit::verify(&s.db, &chain).await.unwrap(),
+                Verdict::Intact { rows: 1 },
+                "{detail}"
+            );
+            assert!(written.is_err(), "{detail}");
+            s.finish().await;
+        }
+    }
+}
+
+/// An ordinary compare request whose score is tiny leaves a chain that verifies.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn a_comparison_with_a_tiny_score_leaves_the_chain_intact() {
+    let named = |family: String| Patient {
+        names: vec![HumanName {
+            family: Some(family),
+            given: Vec::new(),
+            goes_by: None,
+            no_middle_name: false,
+        }],
+        ..Patient::default()
+    };
+    let request = CompareRequest {
+        a: named("x".into()),
+        b: named(format!("x{} q", "y".repeat(400_000))),
+    };
+    let chain = keyed(KEY);
+    let s = Scratch::new().await;
+    let result = compare_audited(&s.db, &chain, &Agent("user-42".into()), &request)
+        .await
+        .unwrap();
+    assert!(
+        result.score > 0.0 && result.score < 1e-5,
+        "the input no longer gives a tiny score: {}",
+        result.score
+    );
+    assert_eq!(
+        audit::verify(&s.db, &chain).await.unwrap(),
+        Verdict::Intact { rows: 1 }
+    );
+    s.finish().await;
+}

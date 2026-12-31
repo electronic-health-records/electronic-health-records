@@ -65,7 +65,7 @@ pub async fn compare_audited(
     event.resource_ref = Some("Patient/$compare".to_string());
     event.detail = Some(serde_json::json!({
         "decision": result.decision,
-        "score": result.score,
+        "score": audit::score_text(result.score),
     }));
     audit::append(db, chain, &event).await?;
     Ok(result)

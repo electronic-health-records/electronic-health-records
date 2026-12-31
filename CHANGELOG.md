@@ -159,6 +159,12 @@ and add its link here.
 - The interaction check dropped a blank entry from the medication list and did not say so, so a list with an unnamed medicine could come back with nothing found and nothing unchecked. It is now listed in `unchecked`, once, as an empty string, and a blank name in the knowledge base matches no blank medicine.
 - Not done / not verified: nothing calls the crate yet, so no screen shows it; a caller has to word the empty string as "a medicine with no name"; no pharmacist or clinician has reviewed this.
 
+## 2026-12-31 — One compare request can no longer break the audit chain (audit finding 1, H-009)
+
+- A detail number that PostgreSQL writes back in another form (an exponent such as `1e-7`, or a negative zero) is now refused before anything is written ([audit.rs](electronic-health-record-service-with-rust/src/audit.rs)). A matcher score is recorded as fixed-place text in `detail.score` (compare) and `detail.match_score` (merge and unmerge), so those two are now strings in the trail.
+- Red first: both new tests in [audit_chain.rs](electronic-health-record-service-with-rust/tests/audit_chain.rs) reported a broken chain before the change. Existing digests are unchanged.
+- Not done: a chain already broken this way stays broken and verification stops at that row; no limit was put on the length of a name; the keyed and login-on path over HTTP was not driven, only `compare_audited`, which the route calls.
+
 ## 2026-12-30 — Name the kind of data accessed in every patient access-log entry (EHDS-4, H-009)
 
 - Add `what_for_resource` and `ALL_WHAT` in [me.rs](electronic-health-record-service-with-rust/src/controllers/me.rs) so `GET /api/me/patients/{id}/access-log` (both JSON and CSV) names the specific kind of data accessed for all 42 `policy::Resource` variants and every audited sub-resource (such as `Patient/photo` -> `"photograph"`, `PatientLink` -> `"record links"`, `AllergyIntolerance` -> `"allergies"`, `DiagnosticReport` -> `"test results"`, `AccessLog` -> `"access log"`), falling back to `"record"` only for unlabelled or unknown rows.
