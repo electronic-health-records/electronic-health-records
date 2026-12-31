@@ -1917,9 +1917,9 @@ the evidence bundle.
     feature) and seeds the process-wide verifier — fetched set wins
     (`tracing::info!`); on fetch failure it warns and falls back to the
     `CARE_PATHWAY_PASETO_KEYS` env path, so the service always boots.
-    Unset/blank URL ⇒ prior env-injection behaviour exactly. Fetch-once
-    only; a periodic refresh loop on key rotation stays future work
-    (§16). Tests: local ephemeral-port HTTP listener serving the test
+    Unset/blank URL ⇒ prior env-injection behaviour exactly. That is the
+    fetch at boot; `auth::spawn_key_refresh` re-fetches the set
+    afterwards, so a key rotation needs no restart (AU-2). Tests: local ephemeral-port HTTP listener serving the test
     key set (fetched verifier accepts a token signed by that key) +
     fast-failing URL fallback (no panic) + no-URL env path (§11).
 - [x] Bulk import/export — **Done** (2026-09-12, `src/bulk/`). Reuses the

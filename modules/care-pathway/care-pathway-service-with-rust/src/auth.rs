@@ -21,8 +21,9 @@
 //!   (typically the auth service's `/.well-known/paseto-keys`). On success
 //!   the fetched key set wins over `CARE_PATHWAY_PASETO_KEYS`; on failure a
 //!   warning is logged and the env path below applies — the service always
-//!   boots. There is no refresh loop; periodic re-fetch on key rotation is
-//!   a future spec item.
+//!   boots. After boot [`spawn_key_refresh`] re-fetches it every
+//!   `CARE_PATHWAY_PASETO_KEYS_REFRESH_SECS` seconds (`0` turns that off),
+//!   so a key rotation needs no restart.
 //! - `CARE_PATHWAY_PASETO_KEYS` — the Ed25519 key set (JSON, OKP/Ed25519
 //!   JWK form) the auth service publishes at `/.well-known/paseto-keys`.
 //!   Absent ⇒ an empty key set, so every token is rejected (the service
@@ -275,8 +276,8 @@ fn spawn_paseto_key_refresh() {
 /// Build the boot verifier. `keys_url` set ⇒ fetch the key set over HTTP
 /// via `Verifier::from_paseto_keys_url`; success wins (`tracing::info!`),
 /// failure warns and falls back to the env key set. `None` ⇒ the env key
-/// set directly. Fetches at most once — no refresh loop (future spec
-/// item).
+/// set directly. This is the boot fetch only; later ones are
+/// [`spawn_key_refresh`]'s.
 #[cfg(feature = "paseto")]
 async fn build_verifier(keys_url: Option<&str>, issuer: &str, audience: &str) -> Verifier {
     if let Some(url) = keys_url {

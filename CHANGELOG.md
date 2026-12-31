@@ -131,6 +131,11 @@ and add its link here.
 - [test_ci_which_jobs.py](scripts/test_ci_which_jobs.py), in `docs-ci-changes`, runs the step's own script as GitHub does; three of its five cases failed before the change. The step's entry in `check-gates.py` follows its new first line.
 - Not verified: the step has not yet run on GitHub with this change.
 
+## 2026-12-31 — The care pathway comments say the key set is re-fetched (audit finding 35)
+
+- Two comments in `auth.rs` and one spec passage said the PASETO key set is fetched once and that a refresh loop is future work. `spawn_key_refresh` has run since AU-2; they now say so.
+- Not done / not verified: a documentation change only; no behaviour changed and no test was added.
+
 ## 2026-12-31 — A care pathway pair that is only advised for merging is not called merged (audit finding 6, care pathway H-010)
 
 - The batch scan stores `automerged` for a pair it advises merging. Nothing merges it, but the screen called it "Auto-merged", left it out of the default list and offered no decision, and the service refused one with `422`.
