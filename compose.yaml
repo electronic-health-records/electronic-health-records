@@ -36,6 +36,13 @@
 #
 #   podman compose --profile ui up -d --build --wait
 #
+# By itself it signs nobody in, so it shows only its public pages: the API asks for a token and none is sent. To sign in,
+# set EHR_OIDC_ISSUER (an https issuer that both the browser and the UI container reach) and
+# EHR_PUBLIC_URL=http://localhost:3000, with EHR_ENVIRONMENT=local and EHR_ALLOW_INSECURE_COOKIE=1 because that address is
+# plain http (without both, sign-in is refused), and tell the API to accept that issuer's tokens. The `keycloak` profile below is
+# plain http on the host's loopback, which the UI container cannot reach; to try the whole system use scripts/try-it.sh.
+# Each UI setting of src/env.ts is passed on when set in the shell that runs compose (scripts/check-compose-settings.py).
+#
 # The UI's server sends the API the browser's address as X-Forwarded-For. The API believes it only from the
 # addresses in TRUSTED_PROXIES, so the stack's network has a fixed subnet and the UI container a fixed address
 # (10.89.240.250), and the API trusts that one address and nothing else. Trusting the whole subnet would trust the
@@ -201,6 +208,18 @@ services:
     image: electronic-health-record-ui:local
     environment:
       EHR_API_URL: http://api:1241
+      # A key with no value is passed on only when the shell that runs compose sets it (src/env.ts).
+      EHR_OIDC_ISSUER:
+      EHR_OIDC_CLIENT_ID:
+      EHR_PUBLIC_URL:
+      EHR_SESSION_IDLE_SECONDS:
+      EHR_SESSION_ABSOLUTE_SECONDS:
+      EHR_SESSION_REDIS_URL:
+      EHR_SESSION_ENCRYPTION_KEY:
+      EHR_ENVIRONMENT:
+      EHR_ALLOW_INSECURE_COOKIE:
+      EHR_TRUST_FORWARDED_PROTO:
+      EHR_THEME_COOKIE:
     # The root filesystem is read-only; /tmp is the one writable place (CQ-27). Checked 2026-12-14: a page, the root's
     # redirect and the health check work as UID 1000 with `--read-only --tmpfs /tmp`.
     read_only: true

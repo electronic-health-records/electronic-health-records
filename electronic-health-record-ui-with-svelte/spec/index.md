@@ -76,7 +76,7 @@ cross-subproject contract.
   silently. `EHR_ENVIRONMENT=local` alone changes no cookie (it does show the environment notice below), and the opt-in alone, outside `local`, stops the boot. Loopback addresses
   do not count as local by themselves. Tests: each of the four combinations with an HTTP request and with an HTTPS one; the boot
   refusal; no session cookie and no `Set-Cookie` without `Secure` in any environment but `local`; the command for a developer's machine in `operations/keycloak/README.md` sets both, and
-  `compose.yaml` sets neither. A change in what sets a cookie could alter who is signed in, so hazard H-025 is reviewed in the same commit.
+  `compose.yaml` sets neither by itself: its `ui` service passes these two, and every other setting of `src/env.ts`, on only when the shell that runs compose sets it (`scripts/check-compose-settings.py`, 2026-12-31). A change in what sets a cookie could alter who is signed in, so hazard H-025 is reviewed in the same commit.
   **Which system this is (H-101, built 2026-12-13; SAFER System Management 2.2).** Every page starts with a notice, heavier
   than the others (a thick dashed border), unless `EHR_ENVIRONMENT` is exactly `production`. A name of up to 32 lowercase
   letters, digits and hyphens is shown as "Not the live system: {name}. Do not use it for real patients." An unset or

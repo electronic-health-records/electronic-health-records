@@ -7,3 +7,5 @@ cd "$root"
 python3 scripts/check-containers.py --self-test
 python3 scripts/check-containers.py
 python3 scripts/check-image-vulns.py --self-test
+python3 -B scripts/check-compose-settings.py --self-test
+python3 -B scripts/check-compose-settings.py

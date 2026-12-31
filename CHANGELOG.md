@@ -83,6 +83,12 @@ and add its link here.
 - The test set `PAS_WORKING_DAYS`, which is not a setting, and checked two of the five names, so three checks could be deleted with it green. It now uses `PAS_NON_WORKING_DAYS` and asserts all five. Deleting the suspicion profile, triage target or calendar check makes it fail.
 - Test only: no behaviour changed.
 
+## 2026-12-31 — Pass the UI's settings through compose.yaml (audit of 31 December, finding 9)
+
+- The `ui` service of [compose.yaml](compose.yaml) listed only `EHR_API_URL`, so sign-in settings in the shell were dropped without a word, and against an API that requires a token the UI could show only public pages. It now passes on every setting of the UI's `src/env.ts` when the shell sets it, and its header says what signing in needs.
+- [check-compose-settings.py](scripts/check-compose-settings.py), in `docs-containers`, fails when a UI setting is read and not passed on; it named eleven before the change. H-025 records that compose sets neither cookie setting by itself.
+- Not done / not verified: the file still signs nobody in by itself, and no sign-in through this stack was run. Its `keycloak` profile is plain http on the host's loopback, which the UI container cannot reach; making that work needs an https issuer in the stack and is for a maintainer to decide. `scripts/try-it.sh` remains the way to try the whole system.
+
 ## 2026-12-31 — Block known exploited vulnerabilities from a pinned CISA list (audit of 31 December, finding 12)
 
 - The image check read a `KEV` field that Trivy never writes, and only after dropping everything below HIGH, so its rule against known exploited vulnerabilities could not fire on a scan. [check-image-vulns.py](scripts/check-image-vulns.py) now blocks a finding of any severity, excepted or not, whose CVE id is in [known-exploited-cves.txt](governance/known-exploited-cves.txt): CISA's catalogue of 30 December (1,882 ids), refreshed by [refresh-known-exploited.py](scripts/refresh-known-exploited.py). A missing or cut-off list fails the check.
