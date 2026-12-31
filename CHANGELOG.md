@@ -32,6 +32,12 @@ and add its link here.
 - Add [check-doc-claims.py](scripts/check-doc-claims.py) with [its tests](scripts/test_check_doc_claims.py) to the `docs-links` gate ([spec/local-ci.md](spec/local-ci.md)): it failed on both lines before the change.
 - Not done / not verified: nothing was built in the apps or the outbox. The check reads only these two edges; the diagram's other solid lines were not checked by it.
 
+## 2026-12-31 — Do not let a flood of sign-ins stop the next one (H-116)
+
+- With sessions in memory, 10,000 unfinished sign-ins, which anyone can start, made every new one fail, saying the identity provider was not reachable. A full list now drops its oldest attempt. A failure of the session store is now said as itself (503) and not as the provider's (502). Sessions are still refused at their cap.
+- Update the [UI specification](electronic-health-record-ui-with-svelte/spec/index.md) and add `H-116` (`open`) in [hazard-log.csv](governance/clinical-safety/hazard-log.csv).
+- Not done: no limit by address; a fast enough flood can still drop an attempt that somebody is in the middle of; the new error sentence is English only, like the one beside it; not load-tested.
+
 ## 2026-12-31 — Stop the "stubbed" browser tests calling whatever listens on port 1241
 
 - The Playwright configuration set no `EHR_API_URL`, so every call a test had not stubbed went through the proxy to `http://localhost:1241`: 4,695 calls over 221 tests in one theme, counted with the port closed. Both preview servers now point at a closed port; unstubbed reads of an empty chart are answered by [default-stubs.ts](electronic-health-record-ui-with-svelte/tests/e2e/default-stubs.ts), and any other unstubbed call fails the test.

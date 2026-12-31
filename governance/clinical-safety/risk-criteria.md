@@ -84,9 +84,9 @@ Counted from [the hazard log](hazard-log.csv). **A count, not a verdict.** The l
 | 5 | 0 |
 | 4 | 33 |
 | 3 | 71 |
-| 2 | 8 |
+| 2 | 9 |
 | 1 | 0 |
-| All | 112 |
+| All | 113 |
 
 34 are rated severity 5, which by the meanings above takes the death or lasting harm of more than one patient.
 

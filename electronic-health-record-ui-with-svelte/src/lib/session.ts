@@ -137,11 +137,10 @@ export class SessionStore {
 
   async beginLogin(attempt: Omit<LoginAttempt, "createdAt">): Promise<string> {
     this.backend.sweep(this.live, this.attemptLive);
-    if (
-      this.backend instanceof MemoryBackend &&
-      this.backend.attemptCount() >= MAX_SESSIONS
-    )
-      throw new Error("too many sign-in attempts");
+    // Anyone can start a sign-in, so a full list drops its oldest and never refuses the next (H-116).
+    if (this.backend instanceof MemoryBackend)
+      while (this.backend.attemptCount() >= MAX_SESSIONS)
+        this.backend.dropOldestAttempt();
     const id = randomToken();
     await this.backend.putAttempt(
       id,

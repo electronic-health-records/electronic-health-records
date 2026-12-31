@@ -77,6 +77,11 @@ export class MemoryBackend implements SessionBackend {
   attemptCount(): number {
     return this.attempts.size;
   }
+  /** A `Map` keeps the order things were put in, so its first key is the oldest. */
+  dropOldestAttempt() {
+    const [oldest] = this.attempts.keys();
+    if (oldest !== undefined) this.attempts.delete(oldest);
+  }
   sweep(
     isLive: (s: Session) => boolean,
     attemptLive: (a: LoginAttempt) => boolean,

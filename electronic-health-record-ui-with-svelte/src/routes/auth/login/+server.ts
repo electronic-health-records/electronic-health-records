@@ -1,4 +1,5 @@
 import { error, redirect, type RequestHandler } from "@sveltejs/kit";
+import { SessionStoreError } from "#lib/auth.js";
 import { cookieName, getAuth, LOGIN_COOKIE } from "#lib/auth-instance.js";
 import { forwardedProto } from "#lib/forwarded-proto.js";
 import { insecureCookieAllowed } from "#lib/insecure-cookie.js";
@@ -17,7 +18,12 @@ export const GET: RequestHandler = async ({ url, cookies, request }) => {
   let started;
   try {
     started = await auth.startLogin(url.searchParams.get("returnTo"));
-  } catch {
+  } catch (e) {
+    if (e instanceof SessionStoreError)
+      error(
+        503,
+        "Sign-in could not be started: the session store did not answer. Try again shortly, and tell your administrator if this goes on.",
+      );
     error(502, "The identity provider is not reachable.");
   }
   // Lax, not Strict: the provider sends the browser back with a cross-site navigation.

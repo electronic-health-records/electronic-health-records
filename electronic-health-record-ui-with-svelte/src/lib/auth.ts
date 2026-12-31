@@ -32,6 +32,9 @@ export class AuthError extends Error {
 /** The provider could not be reached or answered badly: the session is kept and the caller may retry. */
 export class AuthUnavailableError extends Error {}
 
+/** The session store (Redis) failed, which is not the identity provider's doing. */
+export class SessionStoreError extends Error {}
+
 /** Refresh the access token when it has less than this long to live. */
 export const REFRESH_MARGIN_SECONDS = 30;
 const TIMEOUT_MS = 10_000;
@@ -86,12 +89,19 @@ export class Auth {
     const verifier = randomToken(48);
     const state = randomToken();
     const nonce = randomToken();
-    const loginId = await this.store.beginLogin({
-      state,
-      nonce,
-      verifier,
-      returnTo: safeReturnTo(returnTo),
-    });
+    let loginId: string;
+    try {
+      loginId = await this.store.beginLogin({
+        state,
+        nonce,
+        verifier,
+        returnTo: safeReturnTo(returnTo),
+      });
+    } catch (e) {
+      throw new SessionStoreError("the sign-in could not be kept", {
+        cause: e,
+      });
+    }
     const url = authorizeUrl(this.config, endpoints, {
       state,
       nonce,

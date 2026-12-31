@@ -90,7 +90,7 @@ describe("SessionStore", () => {
     expect(await s.takeLogin(late)).toBeNull();
   });
 
-  it("refuses new sessions and login attempts once the in-memory cap is reached", async () => {
+  it("at the in-memory cap refuses a new session, and drops the oldest sign-in attempt for a new one", async () => {
     const backend = new MemoryBackend();
     const s = new SessionStore(1000, 10000, () => 0, backend);
     const attempt = { state: "s", nonce: "n", verifier: "v", returnTo: "/" };
@@ -102,8 +102,11 @@ describe("SessionStore", () => {
       backend.putAttempt(`a-${i}`, { ...attempt, createdAt: 0 }, 600);
     }
     await expect(s.create(init)).rejects.toThrow(/too many sessions/);
-    await expect(s.beginLogin(attempt)).rejects.toThrow(
-      /too many sign-in attempts/,
-    );
+    // Anyone can start a sign-in, so a full list must not stop the next one.
+    const id = await s.beginLogin(attempt);
+    expect(backend.attemptCount()).toBe(10_000);
+    expect(await s.takeLogin("a-0")).toBeNull();
+    expect(await s.takeLogin("a-1")).not.toBeNull();
+    expect(await s.takeLogin(id)).not.toBeNull();
   });
 });

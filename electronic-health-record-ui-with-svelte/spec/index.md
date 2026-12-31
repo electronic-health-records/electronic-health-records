@@ -182,6 +182,11 @@ attempt is read with `GETDEL`, so it is single-use across replicas. If Redis is 
 the cookie, and the page shows the reader as signed out without deleting anything. Sessions are not counted in Redis, so the
 10,000 cap applies to memory only; set `maxmemory` on the Redis. Rotating the key signs everyone out.
 
+**A flood of sign-ins (H-116).** Anyone can start a sign-in, so in memory a full list of pending attempts drops its oldest
+for the new one; only sessions are refused at the cap. Somebody whose attempt was dropped while they were at the identity
+provider is told the sign-in failed and starts again. No limit by address is applied here: a proxy in front can apply one.
+A sign-in that cannot be started says which part failed: `502` for the identity provider, `503` for the session store.
+
 **A session changes in one step (AD-13, EAD-2, 2026-12-23).** Requests and replicas that share a session never undo each
 other's writes. A request that counts as activity changes only the time, and a refresh changes only the tokens, each as one
 atomic step that applies only while the record is as it was read, and is otherwise done again on the newer record; a session
