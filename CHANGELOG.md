@@ -159,6 +159,12 @@ and add its link here.
 - The interaction check dropped a blank entry from the medication list and did not say so, so a list with an unnamed medicine could come back with nothing found and nothing unchecked. It is now listed in `unchecked`, once, as an empty string, and a blank name in the knowledge base matches no blank medicine.
 - Not done / not verified: nothing calls the crate yet, so no screen shows it; a caller has to word the empty string as "a medicine with no name"; no pharmacist or clinician has reviewed this.
 
+## 2026-12-31 — A mistyped `EHR_REQUIRE_AUTH` stops the service (audit finding 7, H-005)
+
+- A value that was neither a yes nor a no was ignored, so in `development`, `test` or `container-dev` `EHR_REQUIRE_AUTH=ture` left login off with nothing said. It is now an error at start, and a warning is logged whenever login is off ([auth.rs](electronic-health-record-service-with-rust/src/auth.rs)). A blank value still counts as unset.
+- Red first: the new test got `Ok` before the change.
+- Not done: the defaults are unchanged; the warning was not read from a running service; `electronic-health-record check` does not check this setting, only a start does.
+
 ## 2026-12-31 — One vaccine no longer turns every other disease from unknown to overdue (audit finding 5, H-109)
 
 - A single influenza dose made seven other diseases, polio among them, "overdue" since the first birthday. A disease with no dose of its own is now `unknown` (`nothing-recorded`) unless somebody recorded `none-before` ([vaccination.rs](electronic-health-record-service-with-rust/electronic-health-record-domain/src/vaccination.rs)).

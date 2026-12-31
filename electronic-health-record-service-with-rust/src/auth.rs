@@ -120,14 +120,23 @@ fn env_or(name: &str, default: &str) -> String {
         .unwrap_or_else(|| default.to_string())
 }
 
-/// Resolve whether enforcement is on. An explicit `false` in the environment
-/// wins, then the config value; anything else is on.
-#[must_use]
-pub fn resolve_require_auth(config: Option<bool>, env: Option<&str>) -> bool {
+/// Resolve whether enforcement is on: the environment's word wins, then the config value; unset or blank with no
+/// config value is on.
+///
+/// # Errors
+///
+/// A word that is neither a yes nor a no. It is refused rather than ignored: where the default is off, ignoring a
+/// mistyped "true" would start the service with login off.
+pub fn resolve_require_auth(config: Option<bool>, env: Option<&str>) -> Result<bool, String> {
     match env.map(|v| v.trim().to_ascii_lowercase()).as_deref() {
-        Some("false" | "0" | "no" | "off") => false,
-        Some("true" | "1" | "yes" | "on") => true,
-        _ => config.unwrap_or(true),
+        Some("false" | "0" | "no" | "off") => Ok(false),
+        Some("true" | "1" | "yes" | "on") => Ok(true),
+        None | Some("") => Ok(config.unwrap_or(true)),
+        Some(_) => Err(
+            "EHR_REQUIRE_AUTH is not one of true, false, 1, 0, yes, no, on or off; \
+             refusing to start"
+                .into(),
+        ),
     }
 }
 
@@ -184,7 +193,7 @@ pub async fn init(production: bool, config_require_auth: Option<bool>) -> Result
     let require = resolve_require_auth(
         config_require_auth,
         crate::runtime::setting("EHR_REQUIRE_AUTH").as_deref(),
-    );
+    )?;
     let url = crate::runtime::setting("EHR_PASETO_KEYS_URL").filter(|s| !s.trim().is_empty());
     let inline = inline_keys(crate::runtime::setting("EHR_PASETO_KEYS").as_deref())?;
     let keys = Arc::new(Keys::new(build(&inline)?));
@@ -200,6 +209,9 @@ pub async fn init(production: bool, config_require_auth: Option<bool>) -> Result
     let held = keys.current().key_count();
     let keycloak = init_keycloak()?;
     check_startup(production, require, held, source.is_some(), keycloak)?;
+    if !require {
+        tracing::warn!("auth: login is OFF; every request is served without a token");
+    }
     let second_factor =
         second_factor::Rule::parse(crate::runtime::setting(second_factor::SETTING).as_deref())?;
     second_factor::check_startup(second_factor.as_ref(), require, keycloak)?;
@@ -516,11 +528,26 @@ mod tests {
 
     #[test]
     fn auth_is_on_by_default() {
-        assert!(resolve_require_auth(None, None));
-        assert!(!resolve_require_auth(Some(false), None));
-        assert!(!resolve_require_auth(Some(true), Some("false")));
-        assert!(resolve_require_auth(Some(false), Some("true")));
-        assert!(resolve_require_auth(None, Some("garbage")));
+        assert_eq!(resolve_require_auth(None, None), Ok(true));
+        assert_eq!(resolve_require_auth(None, Some(" ")), Ok(true));
+        assert_eq!(resolve_require_auth(Some(false), None), Ok(false));
+        assert_eq!(resolve_require_auth(Some(false), Some("")), Ok(false));
+        assert_eq!(resolve_require_auth(Some(true), Some("false")), Ok(false));
+        assert_eq!(resolve_require_auth(Some(false), Some("TRUE")), Ok(true));
+        assert!(resolve_require_auth(None, Some("garbage")).is_err());
+    }
+
+    #[tokio::test]
+    async fn a_mistyped_require_auth_stops_startup() {
+        let typo = std::sync::Arc::new(Runtime::with_settings(
+            crate::runtime::Settings::from_pairs(&[("EHR_REQUIRE_AUTH", "ture")]),
+        ));
+        Runtime::scope(typo, async {
+            // Where the default is off (development), a typo of "true" would otherwise leave login off unsaid.
+            let refused = init(false, Some(false)).await.unwrap_err();
+            assert!(refused.contains("EHR_REQUIRE_AUTH"), "{refused}");
+        })
+        .await;
     }
 
     #[test]
