@@ -10,10 +10,16 @@ and add its link here.
 - Wire [run-local.sh](scripts/load/run-local.sh) to pass the service PID, scratch database URL, and `psql` path to `run.mjs` and skip the 5 Hz wait sampler on `--profile idle` so the sampler does not inflate idle database transactions; document the profile and budgets in [spec/performance-testing.md](spec/performance-testing.md), add unit and end-to-end tests in [test_load.mjs](scripts/load/test_load.mjs), tick `FH-8` in [tasks.md](tasks.md), and regenerate [spec/14-implementation-status.md](spec/14-implementation-status.md).
 - Verified `docs-load-harness.sh` (`test_load.mjs` passing under budget and failing above CPU budget, above DB tx/s budget, and when unmeasured) and docs/status/link gates. Not measured: not yet run live against a compiled release service binary and PostgreSQL 19 scratch database.
 
+## 2026-12-31 — Correct the translated skill pages and discussion posts too
+
+- The audit's correction that the status page holds counts, and that each project's specification says what is built, had reached only the English files. The 27 translations of the skill and 126 translated discussion post drafts now say it.
+- Not done / not verified: the new sentences are machine-written and no speaker has reviewed them. Anything already posted to GitHub Discussions from these drafts was not changed.
+
 ## 2026-12-31 — Take the stubs out of the real-stack browser tests
 
 - The sign-in tests against a real Keycloak and API imported the same `test` as the stubbed browser tests, so from that day's change to the stubs, stubs answered their calls. 19 of them failed in the nightly run, and the tutorial commands after them did not run. The wait for hydration is now in `tests/e2e/hydrated.ts`, which those tests import, and a unit test fails if they import the stubs again.
 - Not done / not verified: the real-stack tests were not run after this change (port 8081 on this machine was in use by another stack), and they run only nightly or by hand, not on a push.
+
 ## 2026-12-31 — Give the Redis script its image again
 
 - Removing the unused Redis from `compose.yaml` (audit finding 36) left `scripts/podman-redis.sh` with no image to read, so the live session tests failed in hosted CI. It now takes the pinned image from the service's `compose.test.yaml`, and `scripts/test_check_image_pins.py` fails when a script asks a compose file for an image it does not name.

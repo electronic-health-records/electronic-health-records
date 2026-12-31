@@ -9,7 +9,7 @@ Arutelud on nüüd avatud projektile Electronic Health Record. See on avatud lä
 - Rusti teek, mis võrdleb kahte patsiendi identiteedikirjet ja selgitab tulemust väli välja haaval.
 - Rusti teenus REST- ja FHIR-API, PostgreSQL-i salvestuse ja muudetamatu auditijäljega.
 - SvelteKiti kliiniku kasutajaliides, mis suhtleb teenusega oma puhverserveri kaudu.
-- Spetsifikatsioon, tööde loend ja ohulogi, mida hoitakse koos koodiga. [Teostuse seis](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md) ütleb täpselt, mis on ehitatud ja testitud.
+- Spetsifikatsioon, tööde loend ja ohulogi, mida hoitakse koos koodiga. [Teostuse seis](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md) loendab teste, marsruute ja ohte. Mis on ehitatud, ütleb iga projekti spetsifikatsioon.
 
 ## Kuhu millega pöörduda
 

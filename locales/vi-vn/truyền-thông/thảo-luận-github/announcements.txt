@@ -9,7 +9,7 @@ Các thảo luận đã mở cho Electronic Health Record, phần mềm mã ngu�
 - Một thư viện Rust so sánh hai bản ghi danh tính bệnh nhân và giải thích kết quả theo từng trường.
 - Một dịch vụ Rust với API REST và FHIR, lưu trữ PostgreSQL và một dấu vết kiểm toán không thể chỉnh sửa.
 - Một giao diện SvelteKit cho bác sĩ lâm sàng, trao đổi với dịch vụ qua proxy riêng.
-- Một đặc tả, một backlog và một nhật ký nguy cơ, tất cả được lưu cùng mã. [Tình trạng triển khai](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md) nói chính xác những gì đã được xây dựng và kiểm thử.
+- Một đặc tả, một backlog và một nhật ký nguy cơ, tất cả được lưu cùng mã. [Tình trạng triển khai](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md) đếm số kiểm thử, tuyến và nguy cơ. Bản đặc tả của từng dự án cho biết những gì đã được xây dựng.
 
 ## Đến đâu để làm gì
 

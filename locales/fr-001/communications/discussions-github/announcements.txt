@@ -9,7 +9,7 @@ Les discussions sont désormais ouvertes pour Electronic Health Record, un logic
 - Une bibliothèque Rust qui compare deux dossiers d’identité de patients et explique le résultat, champ par champ.
 - Un service Rust avec une API REST et FHIR, un stockage PostgreSQL et une piste d’audit impossible à modifier.
 - Une interface clinicien SvelteKit qui dialogue avec le service par son propre proxy.
-- Une spécification, un backlog et un registre des dangers, tous conservés avec le code. [L’état de l’implémentation](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md) dit exactement ce qui est construit et testé.
+- Une spécification, un backlog et un registre des dangers, tous conservés avec le code. [L’état de l’implémentation](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md) compte les tests, les routes et les dangers. La spécification de chaque projet dit ce qui est construit.
 
 ## Où aller pour quoi
 

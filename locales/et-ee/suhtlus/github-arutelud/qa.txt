@@ -2,7 +2,7 @@ Kuidas küsida küsimust, mis saab hea vastuse
 
 See kategooria on küsimustele, millel on vastused: kuidas projekti Electronic Health Record käivitada, testida, seadistada või mõista. Kui vastus lahendab teie küsimuse, märkige see vastuseks, et järgmine sama küsimusega inimene leiaks selle kiiresti.
 
-Enne küsimist vaadake [README-d](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md), [AGENTS.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md) (kus on loetletud kergesti märkamata jäävad lõksud, näiteks pordid, Podman ja kella triivimine) ja [teostuse seisu](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md), mis ütleb, mis on ehitatud ja mis mitte.
+Enne küsimist vaadake [README-d](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md), [AGENTS.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md) (kus on loetletud kergesti märkamata jäävad lõksud, näiteks pordid, Podman ja kella triivimine) ja iga projekti faili `spec/index.md`, mis ütleb, mis on ehitatud ja mis mitte.
 
 ## Küsimuse kontrollnimekiri
 

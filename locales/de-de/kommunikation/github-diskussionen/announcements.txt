@@ -9,7 +9,7 @@ Die Diskussionen sind jetzt für Electronic Health Record geöffnet, eine Open-S
 - Eine Rust-Bibliothek, die zwei Patientenidentitätsdatensätze vergleicht und das Ergebnis Feld für Feld erklärt.
 - Einen Rust-Dienst mit REST- und FHIR-API, PostgreSQL-Speicherung und einem Audit-Protokoll, das sich nicht bearbeiten lässt.
 - Eine SvelteKit-Oberfläche für Klinikpersonal, die über einen eigenen Proxy mit dem Dienst spricht.
-- Eine Spezifikation, ein Backlog und ein Gefährdungsprotokoll, alles zusammen mit dem Code. Der [Umsetzungsstand](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md) sagt genau, was gebaut und getestet ist.
+- Eine Spezifikation, ein Backlog und ein Gefährdungsprotokoll, alles zusammen mit dem Code. Der [Umsetzungsstand](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md) zählt Tests, Routen und Gefährdungen. Was gebaut ist, sagt die Spezifikation des jeweiligen Projekts.
 
 ## Wohin wofür
 

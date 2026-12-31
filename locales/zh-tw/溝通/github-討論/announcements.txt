@@ -9,7 +9,7 @@ Electronic Health Record 的讨论區現已開放。這是一款開放原始碼�
 - 一個 Rust 庫，比較兩條病人身份記錄，並逐字段解釋結果。
 - 一個 Rust 服務，提供 REST 和 FHIR API、PostgreSQL 存儲，以及無法編辑的稽核軌跡。
 - 一個 SvelteKit 臨床醫生介面，透過自己的代理與服務通信。
-- 規範、待办事項和危險日志，都與程式碼放在一起。[實現狀態](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md)準確說明了哪些已構建並測試。
+- 規範、待办事項和危險日志，都與程式碼放在一起。[實現狀態](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md)統計測試、路由和危險的數量。已建置哪些內容，以各專案的規格說明為準。
 
 ## 什麼問題去哪裡
 

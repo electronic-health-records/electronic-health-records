@@ -2,7 +2,7 @@ Cách đặt câu hỏi để nhận được câu trả lời tốt
 
 Danh mục này dành cho những câu hỏi có câu trả lời: cách chạy, kiểm thử, cấu hình hoặc hiểu Electronic Health Record. Khi một phản hồi giải quyết được câu hỏi của bạn, hãy đánh dấu nó là câu trả lời, để người tiếp theo có cùng câu hỏi tìm thấy nhanh.
 
-Trước khi hỏi, hãy xem [README](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md), [AGENTS.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md) (liệt kê các cạm bẫy dễ bỏ sót, như cổng, Podman và lệch đồng hồ) và [tình trạng triển khai](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md), cho biết điều gì đã được xây dựng và điều gì chưa.
+Trước khi hỏi, hãy xem [README](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md), [AGENTS.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md) (liệt kê các cạm bẫy dễ bỏ sót, như cổng, Podman và lệch đồng hồ) và `spec/index.md` của từng dự án, cho biết điều gì đã được xây dựng và điều gì chưa.
 
 ## Danh sách kiểm tra cho câu hỏi của bạn
 

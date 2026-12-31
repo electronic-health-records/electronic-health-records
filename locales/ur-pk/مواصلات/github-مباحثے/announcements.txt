@@ -9,7 +9,7 @@ Electronic Health Record کے لیے گفتگو اب کھلی ہے۔ یہ ایک
 - ایک Rust لائبریری جو مریض کی شناخت کے دو ریکارڈ کا موازنہ کرتی ہے اور نتیجہ ہر خانے کے لحاظ سے سمجھاتی ہے۔
 - ایک Rust سروس جس میں REST اور FHIR API، PostgreSQL اسٹوریج اور ایسا آڈٹ کا سراغ ہے جسے ایڈٹ نہیں کیا جا سکتا۔
 - ایک SvelteKit معالج انٹرفیس جو اپنی پراکسی کے ذریعے سروس سے بات کرتا ہے۔
-- ایک تفصیل، ایک بیک لاگ اور خطرات کا لاگ، سب کوڈ کے ساتھ رکھے گئے۔ کیا بنا اور جانچا گیا ہے، یہ [نفاذ کی صورتِ حال](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md) بالکل بتاتی ہے۔
+- ایک تفصیل، ایک بیک لاگ اور خطرات کا لاگ، سب کوڈ کے ساتھ رکھے گئے۔ [نفاذ کی صورتِ حال](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md) ٹیسٹوں، راستوں اور خطرات کی گنتی دیتی ہے۔ کیا بنا ہے، یہ ہر منصوبے کی تصریح بتاتی ہے۔
 
 ## کس چیز کے لیے کہاں جائیں
 

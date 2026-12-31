@@ -2,7 +2,7 @@ Come fare una domanda che riceva una buona risposta
 
 Questa categoria è per domande con risposta: come eseguire, testare, configurare o capire Electronic Health Record. Quando una risposta risolve la vostra domanda, contrassegnatela come risposta, così la prossima persona con la stessa domanda la trova subito.
 
-Prima di chiedere, controllate [il README](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md), [AGENTS.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md) (che elenca le trappole facili da perdere, come porte, Podman e deriva dell’orologio) e [lo stato di implementazione](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md), che dice che cosa è costruito e che cosa no.
+Prima di chiedere, controllate [il README](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md), [AGENTS.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md) (che elenca le trappole facili da perdere, come porte, Podman e deriva dell’orologio) e il `spec/index.md` di ciascun progetto, che dice che cosa è costruito e che cosa no.
 
 ## Lista di controllo per la vostra domanda
 

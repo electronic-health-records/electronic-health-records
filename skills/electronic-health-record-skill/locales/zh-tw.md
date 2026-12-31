@@ -3,7 +3,7 @@
 > 機器翻譯,尚未經母語者審閱。如與英文版 `SKILL.md` 有任何出入,以英文版為準。命令、路徑、設定名稱和程式碼在所有語言中都保持英文。
 > 說明:如何安裝、執行和使用 Electronic Health Record——一個開源的、只追加的、可審計的患者記錄系統,具備 FHIR R4、可解釋的患者身份匹配、Rust API 和 SvelteKit 臨床醫生介面。適用於有人想啟動 API 或介面、試用匹配器、呼叫 REST API、瞭解哪些已建成哪些尚未建成,或排查啟動或登入問題。它是釋出前的腳手架,不可用於臨床。不適用於修改程式碼(請參見 electronic-health-record-maintainer-skill)。
 
-**不可用於臨床。** 本倉庫是釋出前的腳手架(里程碑 M0)。切勿輸入真實的患者資料,也切勿稱其已獲認證、合規或經過臨床驗證。目前已有的內容列在 `spec/14-implementation-status.md` 中(由 `scripts/generate-status.sh` 生成);通往生產環境的路徑見 `governance/production-readiness.md`。如果本技能與文件不一致,以文件為準。
+**不可用於臨床。** 本倉庫是釋出前的腳手架(里程碑 M0)。切勿輸入真實的患者資料,也切勿稱其已獲認證、合規或經過臨床驗證。現有內容的統計數字見 `spec/14-implementation-status.md`(由 `scripts/generate-status.sh` 生成)。已建置哪些內容,以各專案自己的規格說明為準;通往生產環境的路徑見 `governance/production-readiness.md`。如果本技能與文件不一致,以文件為準。
 
 ## 它是什麼
 

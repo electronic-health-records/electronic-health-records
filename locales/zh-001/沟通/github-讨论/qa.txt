@@ -2,7 +2,7 @@
 
 本版块用于有答案的问题：如何运行、测试、配置或理解 Electronic Health Record。当某条回复解决了你的问题时，请把它标记为答案，这样有同样问题的下一个人就能很快找到。
 
-提问之前，请查看 [README](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md)、[AGENTS.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md)（其中列出了容易忽略的陷阱，例如端口、Podman 和时钟漂移），以及说明哪些已构建、哪些未构建的[实现状态](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md)。
+提问之前，请查看 [README](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md)、[AGENTS.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md)（其中列出了容易忽略的陷阱，例如端口、Podman 和时钟漂移），以及说明哪些已构建、哪些未构建的各项目的 `spec/index.md`。
 
 ## 提问检查清单
 

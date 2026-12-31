@@ -2,7 +2,7 @@
 
 หมวดนี้สำหรับคำถามที่มีคำตอบ: วิธีรัน ทดสอบ ตั้งค่า หรือทำความเข้าใจ Electronic Health Record เมื่อมีคำตอบที่แก้ปัญหาของคุณได้ โปรดทำเครื่องหมายว่าเป็นคำตอบ เพื่อให้คนถัดไปที่มีคำถามเดียวกันหาพบได้เร็ว
 
-ก่อนถาม โปรดดู [README](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md), [AGENTS.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md) (ซึ่งรวมกับดักที่พลาดได้ง่าย เช่น พอร์ต Podman และนาฬิกาคลาดเคลื่อน) และ[สถานะการพัฒนา](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md) ซึ่งระบุว่าอะไรสร้างแล้วและอะไรยังไม่ได้สร้าง
+ก่อนถาม โปรดดู [README](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md), [AGENTS.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md) (ซึ่งรวมกับดักที่พลาดได้ง่าย เช่น พอร์ต Podman และนาฬิกาคลาดเคลื่อน) และ`spec/index.md` ของแต่ละโครงการ ซึ่งระบุว่าอะไรสร้างแล้วและอะไรยังไม่ได้สร้าง
 
 ## รายการตรวจสอบสำหรับคำถามของคุณ
 

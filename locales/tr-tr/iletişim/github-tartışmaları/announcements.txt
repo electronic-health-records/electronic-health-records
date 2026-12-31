@@ -9,7 +9,7 @@ Electronic Health Record için Tartışmalar artık açık. Bu, güvenli, yalnı
 - İki hasta kimlik kaydını karşılaştıran ve sonucu alan alan açıklayan bir Rust kütüphanesi.
 - REST ve FHIR API'si, PostgreSQL depolaması ve düzenlenemeyen bir denetim izi olan bir Rust servisi.
 - Servisle kendi vekil sunucusu üzerinden konuşan, SvelteKit ile yazılmış bir klinisyen arayüzü.
-- Tümü kodla birlikte tutulan bir şartname, bir iş listesi ve bir tehlike kaydı. Neyin geliştirildiği ve test edildiği tam olarak [uygulama durumu](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md) belgesinde yazılıdır.
+- Tümü kodla birlikte tutulan bir şartname, bir iş listesi ve bir tehlike kaydı. [Uygulama durumu](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md) testleri, rotaları ve tehlikeleri sayar. Neyin geliştirildiğini her projenin şartnamesi söyler.
 
 ## Neyi nerede bulursunuz
 

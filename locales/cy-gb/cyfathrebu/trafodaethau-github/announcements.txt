@@ -9,7 +9,7 @@ Mae trafodaethau bellach ar agor ar gyfer Electronic Health Record, meddalwedd f
 - Llyfrgell Rust sy’n cymharu dau gofnod hunaniaeth claf ac yn egluro’r canlyniad, maes wrth faes.
 - Gwasanaeth Rust ag API REST a FHIR, storfa PostgreSQL a llwybr archwilio na ellir ei olygu.
 - Rhyngwyneb clinigwyr SvelteKit sy’n siarad â’r gwasanaeth drwy ei ddirprwy ei hun.
-- Manyleb, rhestr waith a log peryglon, i gyd yn cael eu cadw gyda’r cod. Mae [statws y gweithredu](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md) yn dweud yn union beth sydd wedi’i adeiladu a’i brofi.
+- Manyleb, rhestr waith a log peryglon, i gyd yn cael eu cadw gyda’r cod. Mae [statws y gweithredu](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md) yn cyfrif y profion, y llwybrau a’r peryglon. Manyleb pob prosiect sy’n dweud beth sydd wedi’i adeiladu.
 
 ## I ble i fynd am beth
 

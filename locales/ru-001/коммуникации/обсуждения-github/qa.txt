@@ -2,7 +2,7 @@
 
 Эта категория — для вопросов, на которые есть ответы: как запускать, тестировать, настраивать или понимать Electronic Health Record. Когда ответ решает ваш вопрос, отметьте его как ответ, чтобы следующий человек с таким же вопросом быстро его нашёл.
 
-Прежде чем спрашивать, просмотрите [README](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md), [AGENTS.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md) (где перечислены легко упускаемые ловушки, такие как порты, Podman и рассинхронизация часов) и [состояние реализации](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md), где сказано, что создано, а что нет.
+Прежде чем спрашивать, просмотрите [README](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md), [AGENTS.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md) (где перечислены легко упускаемые ловушки, такие как порты, Podman и рассинхронизация часов) и `spec/index.md` каждого проекта, где сказано, что создано, а что нет.
 
 ## Контрольный список для вашего вопроса
 

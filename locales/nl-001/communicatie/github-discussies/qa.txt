@@ -2,7 +2,7 @@ Hoe u een vraag stelt die een goed antwoord krijgt
 
 Deze categorie is voor vragen met antwoorden: hoe u Electronic Health Record draait, test, configureert of begrijpt. Wanneer een reactie uw vraag oplost, markeer haar dan als antwoord, zodat de volgende met dezelfde vraag het snel vindt.
 
-Bekijk voordat u vraagt [de README](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md), [AGENTS.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md) (dat de gemakkelijk te missen valkuilen opsomt, zoals poorten, Podman en klokafwijking) en [de implementatiestatus](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md), die zegt wat is gebouwd en wat niet.
+Bekijk voordat u vraagt [de README](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md), [AGENTS.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md) (dat de gemakkelijk te missen valkuilen opsomt, zoals poorten, Podman en klokafwijking) en de `spec/index.md` van elk project, die zegt wat is gebouwd en wat niet.
 
 ## Checklist voor uw vraag
 

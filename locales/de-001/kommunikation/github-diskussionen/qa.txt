@@ -2,7 +2,7 @@ So stellen Sie eine Frage, die eine gute Antwort bekommt
 
 Diese Kategorie ist für Fragen mit Antworten: wie man Electronic Health Record ausführt, testet, konfiguriert oder versteht. Wenn eine Antwort Ihre Frage löst, markieren Sie sie bitte als Antwort, damit die nächste Person mit derselben Frage sie schnell findet.
 
-Prüfen Sie vor dem Fragen [die README](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md), [AGENTS.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md) (das die leicht zu übersehenden Fallstricke wie Ports, Podman und Uhrenabweichung auflistet) und [den Umsetzungsstand](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md), der sagt, was gebaut ist und was nicht.
+Prüfen Sie vor dem Fragen [die README](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md), [AGENTS.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md) (das die leicht zu übersehenden Fallstricke wie Ports, Podman und Uhrenabweichung auflistet) und die `spec/index.md` des jeweiligen Projekts, die sagt, was gebaut ist und was nicht.
 
 ## Checkliste für Ihre Frage
 

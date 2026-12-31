@@ -9,7 +9,7 @@
 - مكتبة Rust تقارن سجلَّي هوية مريضين وتشرح النتيجة حقلًا بحقل.
 - خدمة Rust بواجهتي REST وFHIR وتخزين PostgreSQL ومسار تدقيق لا يمكن تعديله.
 - واجهة SvelteKit للأطباء تتحدث إلى الخدمة عبر وسيطها الخاص.
-- مواصفات وقائمة مهام وسجل مخاطر، كلها محفوظة مع الشيفرة. [حالة التنفيذ](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md) تذكر بدقة ما بُني واختُبر.
+- مواصفات وقائمة مهام وسجل مخاطر، كلها محفوظة مع الشيفرة. [حالة التنفيذ](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md) تحصي الاختبارات والمسارات والمخاطر. أما ما بُني فتذكره مواصفة كل مشروع.
 
 ## إلى أين تذهبون ولأي غرض
 

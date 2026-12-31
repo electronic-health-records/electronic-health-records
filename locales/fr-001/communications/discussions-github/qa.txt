@@ -2,7 +2,7 @@ Comment poser une question qui obtient une bonne réponse
 
 Cette catégorie est pour les questions qui ont une réponse : comment exécuter, tester, configurer ou comprendre Electronic Health Record. Quand une réponse résout votre question, merci de la marquer comme réponse, pour que la prochaine personne ayant la même question la trouve vite.
 
-Avant de demander, consultez [le README](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md), [AGENTS.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md) (qui liste les pièges faciles à manquer, comme les ports, Podman et la dérive d’horloge) et [l’état de l’implémentation](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md), qui dit ce qui est construit et ce qui ne l’est pas.
+Avant de demander, consultez [le README](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md), [AGENTS.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md) (qui liste les pièges faciles à manquer, comme les ports, Podman et la dérive d’horloge) et le `spec/index.md` de chaque projet, qui dit ce qui est construit et ce qui ne l’est pas.
 
 ## Liste de contrôle pour votre question
 

@@ -2,7 +2,7 @@
 
 Bu kategori yanıtı olan sorular içindir: Electronic Health Record nasıl çalıştırılır, test edilir, yapılandırılır veya anlaşılır. Bir yanıt sorunuzu çözdüğünde lütfen onu yanıt olarak işaretleyin; böylece aynı soruyu soran bir sonraki kişi onu hızla bulur.
 
-Sormadan önce [README](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md) dosyasına, [AGENTS.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md) dosyasına (bağlantı noktaları, Podman ve saat kayması gibi kolayca gözden kaçan tuzakları listeler) ve neyin geliştirilip neyin geliştirilmediğini söyleyen [uygulama durumu](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md) belgesine bakın.
+Sormadan önce [README](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md) dosyasına, [AGENTS.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md) dosyasına (bağlantı noktaları, Podman ve saat kayması gibi kolayca gözden kaçan tuzakları listeler) ve neyin geliştirilip neyin geliştirilmediğini söyleyen her projenin `spec/index.md` dosyasına bakın.
 
 ## Sorunuz için kontrol listesi
 

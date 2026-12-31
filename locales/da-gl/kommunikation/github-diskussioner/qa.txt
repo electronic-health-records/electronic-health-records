@@ -2,7 +2,7 @@ Sådan stiller du et spørgsmål, der får et godt svar
 
 Denne kategori er til spørgsmål med svar: hvordan man kører, tester, konfigurerer eller forstår Electronic Health Record. Når et svar løser dit spørgsmål, så markér det som svaret, så den næste med samme spørgsmål hurtigt finder det.
 
-Før du spørger, så tjek [README](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md), [AGENTS.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md) (som oplister fælder, der er lette at overse, såsom porte, Podman og urdrift) og [implementeringsstatus](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md), som siger, hvad der er bygget, og hvad der ikke er.
+Før du spørger, så tjek [README](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md), [AGENTS.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md) (som oplister fælder, der er lette at overse, såsom porte, Podman og urdrift) og hvert projekts `spec/index.md`, som siger, hvad der er bygget, og hvad der ikke er.
 
 ## Tjekliste til dit spørgsmål
 

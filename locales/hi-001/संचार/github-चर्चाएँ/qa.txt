@@ -2,7 +2,7 @@
 
 यह श्रेणी ऐसे प्रश्नों के लिए है जिनके उत्तर हों: Electronic Health Record को कैसे चलाएँ, परखें, कॉन्फ़िगर करें या समझें। जब कोई उत्तर आपका प्रश्न हल कर दे, तो उसे उत्तर के रूप में चिह्नित करें, ताकि वही प्रश्न वाला अगला व्यक्ति उसे जल्दी पा ले।
 
-पूछने से पहले [README](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md), [AGENTS.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md) (जिसमें पोर्ट, Podman और घड़ी के अंतर जैसे आसानी से छूट जाने वाले जाल सूचीबद्ध हैं) और [कार्यान्वयन की स्थिति](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md) देखें, जो बताती है कि क्या बना है और क्या नहीं।
+पूछने से पहले [README](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md), [AGENTS.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md) (जिसमें पोर्ट, Podman और घड़ी के अंतर जैसे आसानी से छूट जाने वाले जाल सूचीबद्ध हैं) और हर परियोजना की `spec/index.md` देखें, जो बताती है कि क्या बना है और क्या नहीं।
 
 ## आपके प्रश्न की जाँच-सूची
 

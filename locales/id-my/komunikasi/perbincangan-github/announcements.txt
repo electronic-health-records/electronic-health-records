@@ -9,7 +9,7 @@ Diskusi kini terbuka untuk Electronic Health Record, perisian sumber terbuka unt
 - Pustaka Rust yang membandingkan dua rekam identitas pasien dan menjelaskan hasilnya, bidang demi bidang.
 - Layanan Rust dengan API REST dan FHIR, penyimpanan PostgreSQL, dan jejak audit yang tidak dapat diedit.
 - Antarmuka klinisi SvelteKit yang berbicara dengan layanan melalui proksinya sendiri.
-- Spesifikasi, backlog, dan log bahaya, semuanya disimpan bersama kode. [Status implementasi](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md) menyebutkan dengan tepat apa yang sudah dibuat dan diuji.
+- Spesifikasi, backlog, dan log bahaya, semuanya disimpan bersama kode. [Status implementasi](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md) menghitung pengujian, rute, dan bahaya. Spesifikasi tiap proyek menyatakan apa yang sudah dibuat.
 
 ## Ke mana untuk apa
 

@@ -9,7 +9,7 @@ Nú eru umræður opnar um Electronic Health Record, opinn hugbúnað fyrir öru
 - Rust-safn sem ber saman tvær auðkennisskrár sjúklinga og útskýrir niðurstöðuna, reit fyrir reit.
 - Rust-þjónusta með REST- og FHIR-forritaskilum, PostgreSQL-geymslu og endurskoðunarslóð sem ekki er hægt að breyta.
 - SvelteKit-viðmót fyrir heilbrigðisstarfsfólk sem talar við þjónustuna í gegnum eigin milliþjón.
-- Forskrift, verkefnalisti og hættuskrá, allt geymt með kóðanum. [Staða útfærslunnar](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md) segir nákvæmlega hvað er smíðað og prófað.
+- Forskrift, verkefnalisti og hættuskrá, allt geymt með kóðanum. [Staða útfærslunnar](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md) telur prófanir, leiðir og hættur. Lýsing hvers verkefnis segir hvað er smíðað.
 
 ## Hvert á að leita með hvað
 

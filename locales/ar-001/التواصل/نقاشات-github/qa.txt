@@ -2,7 +2,7 @@
 
 هذه الفئة للأسئلة التي لها أجوبة: كيف تشغّلون Electronic Health Record أو تختبرونه أو تهيئونه أو تفهمونه. حين يحل رد سؤالكم، يُرجى وضع علامة عليه بوصفه الجواب، ليجده سريعًا من يطرح السؤال نفسه بعدكم.
 
-قبل أن تسألوا، راجعوا [README](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md) و[AGENTS.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md) (الذي يسرد الفخاخ التي يسهل تفويتها، مثل المنافذ وPodman وانحراف الساعة) و[حالة التنفيذ](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md) التي تذكر ما بُني وما لم يُبنَ.
+قبل أن تسألوا، راجعوا [README](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md) و[AGENTS.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md) (الذي يسرد الفخاخ التي يسهل تفويتها، مثل المنافذ وPodman وانحراف الساعة) وملف `spec/index.md` في كل مشروع، وهو يذكر ما بُني وما لم يُبنَ.
 
 ## قائمة تحقق لسؤالكم
 

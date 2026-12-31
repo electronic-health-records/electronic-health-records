@@ -2,7 +2,7 @@
 
 এই বিভাগ উত্তরযোগ্য প্রশ্নের জন্য: Electronic Health Record কীভাবে চালাবেন, পরীক্ষা করবেন, কনফিগার করবেন বা বুঝবেন। কোনো উত্তর আপনার প্রশ্নের সমাধান করলে সেটিকে উত্তর হিসেবে চিহ্নিত করুন, যাতে একই প্রশ্নের পরের জন দ্রুত তা পান।
 
-প্রশ্ন করার আগে দেখুন [README](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md), [AGENTS.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md) (যাতে পোর্ট, Podman ও ঘড়ির ব্যবধানের মতো সহজে-মিস-হওয়া ফাঁদ তালিকাভুক্ত), এবং [বাস্তবায়নের অবস্থা](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md), যা বলে কী তৈরি হয়েছে আর কী হয়নি।
+প্রশ্ন করার আগে দেখুন [README](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md), [AGENTS.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md) (যাতে পোর্ট, Podman ও ঘড়ির ব্যবধানের মতো সহজে-মিস-হওয়া ফাঁদ তালিকাভুক্ত), এবং প্রতিটি প্রকল্পের `spec/index.md`, যা বলে কী তৈরি হয়েছে আর কী হয়নি।
 
 ## আপনার প্রশ্নের জন্য চেকলিস্ট
 

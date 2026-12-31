@@ -9,7 +9,7 @@ Keskustelut ovat nyt avoinna Electronic Health Recordille. Se on avoimen lähdek
 - Rust-kirjasto, joka vertaa kahta potilaan henkilötietuetta ja selittää tuloksen kenttä kentältä.
 - Rust-palvelu, jossa on REST- ja FHIR-rajapinta, PostgreSQL-tallennus ja auditointiloki, jota ei voi muokata.
 - SvelteKit-käyttöliittymä kliinikoille; se keskustelee palvelun kanssa oman välityspalvelimensa kautta.
-- Määrittely, työjono ja vaaraloki, joita kaikkia ylläpidetään koodin yhteydessä. [Toteutuksen tila](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md) kertoo täsmälleen, mitä on rakennettu ja testattu.
+- Määrittely, työjono ja vaaraloki, joita kaikkia ylläpidetään koodin yhteydessä. [Toteutuksen tila](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md) laskee testit, reitit ja vaarat. Kunkin projektin määrittely kertoo, mitä on rakennettu.
 
 ## Mihin mikäkin kuuluu
 

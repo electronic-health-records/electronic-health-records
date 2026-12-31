@@ -9,7 +9,7 @@ Los debates ya están abiertos para la historia clínica electrónica (Electroni
 - Una biblioteca de Rust que compara dos registros de identidad de pacientes y explica el resultado, campo por campo.
 - Un servicio de Rust con API REST y FHIR, almacenamiento en PostgreSQL y un rastro de auditoría que no se puede editar.
 - Una interfaz para clínicos en SvelteKit que habla con el servicio a través de su propio proxy.
-- Una especificación, un backlog y un registro de peligros, todo junto con el código. [El estado de implementación](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md) dice exactamente qué está construido y probado.
+- Una especificación, un backlog y un registro de peligros, todo junto con el código. [El estado de implementación](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md) cuenta las pruebas, las rutas y los peligros. La especificación de cada proyecto dice qué está construido.
 
 ## Adónde ir para cada cosa
 

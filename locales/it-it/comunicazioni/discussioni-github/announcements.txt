@@ -9,7 +9,7 @@ Le discussioni sono ora aperte per Electronic Health Record, un software open so
 - Una libreria Rust che confronta due record di identità di pazienti e spiega il risultato, campo per campo.
 - Un servizio Rust con API REST e FHIR, archiviazione su PostgreSQL e una traccia di audit che non può essere modificata.
 - Un’interfaccia SvelteKit per i clinici che comunica con il servizio tramite un proprio proxy.
-- Una specifica, un backlog e un registro dei rischi, tutti conservati con il codice. [Lo stato di implementazione](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md) dice esattamente che cosa è costruito e testato.
+- Una specifica, un backlog e un registro dei rischi, tutti conservati con il codice. [Lo stato di implementazione](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md) conta i test, le rotte e i rischi. La specifica di ciascun progetto dice che cosa è costruito.
 
 ## Dove andare per che cosa
 

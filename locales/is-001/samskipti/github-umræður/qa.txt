@@ -2,7 +2,7 @@ Svona spyrð þú spurningar sem fær gott svar
 
 Þessi flokkur er fyrir spurningar sem hægt er að svara: hvernig á að keyra, prófa, stilla eða skilja Electronic Health Record. Þegar svar leysir spurninguna þína skaltu merkja það sem svarið, svo næsti maður með sömu spurningu finni það fljótt.
 
-Áður en þú spyrð skaltu skoða [README-skrána](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md), [AGENTS.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md) (sem telur upp gildrur sem auðvelt er að missa af, svo sem gáttir, Podman og klukkuskekkju) og [stöðu útfærslunnar](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md), sem segir hvað er smíðað og hvað ekki.
+Áður en þú spyrð skaltu skoða [README-skrána](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md), [AGENTS.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md) (sem telur upp gildrur sem auðvelt er að missa af, svo sem gáttir, Podman og klukkuskekkju) og `spec/index.md` hvers verkefnis, sem segir hvað er smíðað og hvað ekki.
 
 ## Gátlisti fyrir spurninguna þína
 
