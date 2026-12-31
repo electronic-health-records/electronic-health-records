@@ -95,6 +95,53 @@ x-api-environment: &api-environment
   EHR_TASK_RULES_FILE: ${EHR_TASK_RULES_FILE:-}
   # The deployment's own reasons for a missed appointment (TOML, the shape of missed_reasons.toml); blank is the built-in.
   EHR_MISSED_REASONS_FILE: ${EHR_MISSED_REASONS_FILE:-}
+  # Every other setting the service reads (src/setting_names.rs): a key with no value is passed on only when the shell
+  # that runs compose sets it, and is otherwise absent, not blank. A setting that names a file needs that file mounted
+  # into the containers too. scripts/check-compose-settings.py fails when a setting is missing here.
+  EHR_AUDIT_SERVER_ADDRESS:
+  EHR_BREAK_GLASS_REVIEW_HOURS:
+  EHR_CURSOR_KEY:
+  EHR_DISCLOSURE_RULES_FILE:
+  EHR_FEED_REFUSALS_CRITICAL:
+  EHR_FEED_REFUSALS_WARNING:
+  EHR_FEED_SILENCE_MINUTES:
+  EHR_INTEGRITY_MAC_KEYS_RETIRED:
+  EHR_INTEGRITY_MAC_KEY_FILE:
+  EHR_INTEGRITY_MAC_KEY_ID:
+  EHR_KEYCLOAK_AUDIENCES:
+  EHR_KEYCLOAK_REALM:
+  EHR_KEYCLOAK_REQUIRE_VERIFIED_EMAIL:
+  EHR_KEYCLOAK_ROLE_MAP:
+  EHR_KEYCLOAK_ROLE_MAP_FILE:
+  EHR_KEYCLOAK_URL:
+  EHR_METRICS:
+  EHR_MLLP_AGENT:
+  EHR_MLLP_ALLOW_REMOTE:
+  EHR_MLLP_BIND:
+  EHR_MLLP_EVENTS:
+  EHR_MLLP_IDLE_SECONDS:
+  EHR_MLLP_KEPT_ANSWER:
+  EHR_MLLP_MAX_CONNECTIONS:
+  EHR_MLLP_PATIENT_ID_TYPES:
+  EHR_MLLP_PROCESSING_ID:
+  EHR_MLLP_SENDING_APPLICATIONS:
+  EHR_MLLP_TLS_CERT_FILE:
+  EHR_MLLP_TLS_CLIENT_CA_FILE:
+  EHR_MLLP_TLS_CLIENT_NAMES:
+  EHR_MLLP_TLS_KEY_FILE:
+  EHR_MLLP_VERSIONS:
+  EHR_OBSERVATION_LATE_DAYS:
+  EHR_OUTBOX_INTERVAL_SECS:
+  EHR_PACKS:
+  EHR_PACKS_DIR:
+  EHR_PACK_WINNER_PHONE_CALLING_CODE:
+  EHR_RATE_LIMIT_COMPARE_PER_MINUTE:
+  EHR_RATE_LIMIT_PER_MINUTE:
+  EHR_REFERRAL_TIMEOUTS:
+  EHR_REFUSAL_RULES_FILE:
+  EHR_REQUIRE_PERMISSION_BASIS:
+  EHR_SECOND_FACTOR:
+  EHR_START_ON_NEWER_DATABASE:
   # Believe X-Forwarded-For only from the UI container (see the network at the end).
   TRUSTED_PROXIES: 10.89.240.250
 

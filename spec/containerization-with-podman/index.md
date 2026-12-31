@@ -73,6 +73,10 @@ available locally and in continuous integration (CI).
   not. The copy is as old as its `fetched` line; refresh it with
   `python3 scripts/refresh-known-exploited.py` before a release and whenever the
   check says it is over 30 days old. An age does not fail the check.
+- The root `compose.yaml` passes on every setting the service (`src/setting_names.rs`) and the clinician UI
+  (`src/env.ts`) read, when the shell that runs compose sets it, and hands neither a name it does not read.
+  `scripts/check-compose-settings.py`, in `docs-containers`, fails otherwise; a setting left out on purpose is listed
+  there with the reason.
 - Generate a software bill of materials (SBOM) and build provenance for
   each release. Sign the image digest with independently controlled keys.
   Verify the digest, signer, and provenance before deployment.

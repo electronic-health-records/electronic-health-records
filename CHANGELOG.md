@@ -83,6 +83,12 @@ and add its link here.
 - The test set `PAS_WORKING_DAYS`, which is not a setting, and checked two of the five names, so three checks could be deleted with it green. It now uses `PAS_NON_WORKING_DAYS` and asserts all five. Deleting the suspicion profile, triage target or calendar check makes it fail.
 - Test only: no behaviour changed.
 
+## 2026-12-31 — Pass the service's settings through compose.yaml (audit of 31 December, finding 23)
+
+- [compose.yaml](compose.yaml) listed only some of the service's `EHR_*` settings, so the other 44 (the MLLP listener, Keycloak, packs, rate limits, the second factor and the rules files among them) set in the shell were dropped without a word. Each is now passed on when set, and absent otherwise.
+- `check-compose-settings.py` compares the file with `setting_names.rs` in both directions; only `EHR_REQUIRE_AUTH` and `EHR_ALLOW_UNKEYED_AUDIT`, which the stack fixes, are listed as not passed. It named the missing settings before the change. No hazard row changed: this file runs a local stack with made-up data.
+- Not done / not verified: the stack was not started with any of them; a setting that names a file still needs that file mounted, which compose does not do; the MLLP port is not published.
+
 ## 2026-12-31 — Take the unused Redis and SMTP settings out of compose.yaml (audit of 31 December, finding 36)
 
 - [compose.yaml](compose.yaml) passed four `SMTP_*` settings that nothing reads, ran a Redis that nothing was given the address of, and sent readers to a status page of counts for what is built. All three are gone; its header says how to give the UI a Redis of your own, and names the service specification. The README, FAQ, data-flow note and skill page no longer say the stack has a cache.

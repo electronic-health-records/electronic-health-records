@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """compose.yaml hands a container only the names it lists, so a setting it leaves out is dropped without a word.
 
-Every name the clinician UI reads must reach its container from the shell that runs compose, or be listed
-below with the reason it does not. A key with no value passes the name on only when it is set.
+Every name the service or the clinician UI reads must reach its container from the shell that runs compose, or be listed
+below with the reason it does not. A key with no value passes the name on only when it is set. Nothing else is passed to
+either, and a service with no published port must be one that another is given the address of.
 
     python3 scripts/check-compose-settings.py [--self-test]
 """
@@ -18,6 +19,10 @@ UI_NAMES = ROOT / "electronic-health-record-ui-with-svelte" / "src" / "env.ts"
 FRAMEWORK_NAMES = {"APP_ENV", "DB_ALLOW_INSECURE", "DB_URL", "PORT", "TRUSTED_PROXIES"}
 # Names the compose file sets itself or leaves out on purpose, and why.
 NOT_PASSED = {
+    "api": {
+        "EHR_ALLOW_UNKEYED_AUDIT": "on in this stack, which holds made-up data",
+        "EHR_REQUIRE_AUTH": "always on in this stack",
+    },
     "ui": {"EHR_API_URL": "the stack's own API"},
 }
 
@@ -84,12 +89,15 @@ def read_names():
     ui = set(re.findall(r"^  ([A-Z][A-Z0-9_]+): \{ schema", UI_NAMES.read_text(encoding="utf-8"), re.M))
     if len(ui) < 8:
         raise SystemExit(f"found {len(ui)} UI settings: the scan is broken")
-    return {"ui": ui}
+    return {"api": service_names(), "ui": ui}
 
 
 def environments(text):
+    api = mapping(text, "services", "api", "environment")
+    if api.pop("<<", "") != "*api-environment":
+        raise SystemExit("the api service no longer takes *api-environment")
     ui = mapping(text, "services", "ui", "environment")
-    return {"ui": ui}
+    return {"api": mapping(text, "x-api-environment") | api, "ui": ui}
 
 
 def problems(text, names, not_passed):
@@ -153,11 +161,14 @@ services:
       EHR_B:
       # EHR_D:
 """
-    names = {"ui": {"EHR_B", "EHR_D"}}
+    names = {"api": {"EHR_A", "EHR_B", "EHR_C"}, "ui": {"EHR_B", "EHR_D"}}
     got = problems(text, names, {})
-    assert got == ["ui: EHR_D is read and compose.yaml does not pass it on"], got
-    assert problems(text, names, {"ui": {"EHR_D": "why"}}) == []
-    stale = problems(text, names, {"ui": {"EHR_B": "why", "EHR_D": "why", "EHR_Z": "why"}})
+    assert got == [
+        "api: EHR_C is read and compose.yaml does not pass it on",
+        "ui: EHR_D is read and compose.yaml does not pass it on",
+    ], got
+    assert problems(text, names, {"api": {"EHR_C": "why"}, "ui": {"EHR_D": "why"}}) == []
+    stale = problems(text, names, {"api": {"EHR_A": "why", "EHR_C": "why", "EHR_Z": "why"}, "ui": {"EHR_D": "why"}})
     assert len(stale) == 2, stale
     print("check-compose-settings: self-test passed")
     return 0
@@ -168,7 +179,7 @@ def main(argv):
         return self_test()
     text = (ROOT / "compose.yaml").read_text(encoding="utf-8")
     names = read_names()
-    found = problems(text, names, NOT_PASSED) + unread(text, names["ui"], service_names()) + unused_services(text)
+    found = problems(text, names, NOT_PASSED) + unread(text, names["ui"], names["api"]) + unused_services(text)
     for line in found:
         print(f"check-compose-settings: {line}", file=sys.stderr)
     if not found:
