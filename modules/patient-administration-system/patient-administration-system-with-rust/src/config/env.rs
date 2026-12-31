@@ -61,8 +61,9 @@ mod tests {
                 crate::suspicions::profile::SETTING,
                 "nonexistent-profile-xyz",
             ),
-            ("PAS_TRIAGE_TARGETS", "{not-json"),
-            ("PAS_WORKING_DAYS", "not-a-day"),
+            // Valid JSON that is not a set of targets, so only the targets' own check can refuse it.
+            ("PAS_TRIAGE_TARGETS", "[1]"),
+            ("PAS_NON_WORKING_DAYS", "not-a-day"),
             ("PAS_REMINDER_STEPS", "broken-step-format"),
         ];
         let saved: Vec<(&str, Option<String>)> = vars
@@ -85,7 +86,8 @@ mod tests {
                 }
             }
         }
-        assert!(err.contains("PAS_QUIET_HOURS"), "{err}");
-        assert!(err.contains("PAS_REMINDER_STEPS"), "{err}");
+        for (name, _) in vars {
+            assert!(err.contains(name), "{name} is not reported: {err}");
+        }
     }
 }

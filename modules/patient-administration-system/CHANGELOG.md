@@ -7,6 +7,11 @@ the member crates at a point in time. For per-crate detail, see:
 - [`patient-administration-system-frontend/CHANGELOG.md`](patient-administration-system-frontend/CHANGELOG.md)
 - [`patient-administration-system-ui-with-svelte/CHANGELOG.md`](patient-administration-system-ui-with-svelte/CHANGELOG.md)
 
+## 2026-12-31 — The settings start-up test checks all five subsystems (audit finding 27)
+
+- The test set `PAS_WORKING_DAYS`, which is not a setting, and checked two of the five names, so three checks could be deleted with it green. It now uses `PAS_NON_WORKING_DAYS` and asserts all five. Deleting the suspicion profile, triage target or calendar check makes it fail.
+- Test only: no behaviour changed.
+
 ## 2026-12-28 — Voice receipts (AD-102, FR-139, H-08, H-15)
 
 - Apply migration 109 before accepting [identified voice retries](operations/runbook.md#retry-voice-presses-ad-102). PAS saves the terminal words with the link action and withholds the press hash from subject access.

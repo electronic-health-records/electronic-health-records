@@ -62,6 +62,11 @@ and add its link here.
 - Update the [UI specification](electronic-health-record-ui-with-svelte/spec/index.md), the privacy page's line about `ehr.draft`, `H-025`, and add `H-115` (`open`) in [hazard-log.csv](governance/clinical-safety/hazard-log.csv).
 - Not done / not verified: no run in a real browser or with a live sign-in; no clinician has reviewed it; the new words are machine-written and unreviewed in every language but English.
 
+## 2026-12-31 — Patient administration: the settings start-up test checks all five subsystems (audit finding 27)
+
+- The test set `PAS_WORKING_DAYS`, which is not a setting, and checked two of the five names, so three checks could be deleted with it green. It now uses `PAS_NON_WORKING_DAYS` and asserts all five. Deleting the suspicion profile, triage target or calendar check makes it fail.
+- Test only: no behaviour changed.
+
 ## 2026-12-30 — Name the kind of data accessed in every patient access-log entry (EHDS-4, H-009)
 
 - Add `what_for_resource` and `ALL_WHAT` in [me.rs](electronic-health-record-service-with-rust/src/controllers/me.rs) so `GET /api/me/patients/{id}/access-log` (both JSON and CSV) names the specific kind of data accessed for all 42 `policy::Resource` variants and every audited sub-resource (such as `Patient/photo` -> `"photograph"`, `PatientLink` -> `"record links"`, `AllergyIntolerance` -> `"allergies"`, `DiagnosticReport` -> `"test results"`, `AccessLog` -> `"access log"`), falling back to `"record"` only for unlabelled or unknown rows.
