@@ -56,55 +56,32 @@ fn storage_holds_no_fhir_resource_and_the_domain_depends_on_no_fhir_crate() {
     assert!(found.is_empty(), "{}", found.join("\n"));
 }
 
-/// EH-25: no clinical ratio or FHIR quantity builder in the service or domain passes through `f64`.
+/// EH-25: no FHIR or interop code passes a recorded value through `f64`. Figures worked out from recorded values
+/// (percentages, a body mass index, a mean) are `f64` and are not covered.
 #[test]
-fn no_ratio_or_fhir_quantity_passes_through_f64() {
-    use electronic_health_record::decimal::{Decimal, Ratio};
-    use std::cmp::Ordering;
-
-    // 1/3 vs 33333333333333333/100000000000000000 collapse in f64; Ratio keeps them distinct.
-    let a = Ratio::new(Decimal::parse("1").unwrap(), Decimal::parse("3").unwrap()).unwrap();
-    let b = Ratio::new(
-        Decimal::parse("33333333333333333").unwrap(),
-        Decimal::parse("100000000000000000").unwrap(),
-    )
-    .unwrap();
-    assert_eq!(a.cmp_numeric(&b), Some(Ordering::Greater));
-
+fn no_interop_code_passes_a_quantity_through_f64() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     let mut bad = Vec::new();
-    for dir in [
-        root.join("src/interop"),
-        root.join("electronic-health-record-domain/src"),
-    ] {
-        for entry in std::fs::read_dir(&dir).unwrap() {
-            let path = entry.unwrap().path();
-            if path.extension().and_then(|e| e.to_str()) != Some("rs") {
-                continue;
-            }
-            let text = std::fs::read_to_string(&path).unwrap();
-            let code: String = text
-                .split("#[cfg(test)]")
-                .next()
-                .unwrap_or("")
-                .lines()
-                .filter(|line| !line.trim_start().starts_with("//"))
-                .collect::<Vec<_>>()
-                .join("\n");
-            if path.starts_with(root.join("src/interop")) && code.contains("f64") {
-                bad.push(format!("{} uses f64 in FHIR/interop code", path.display()));
-            }
-            // Any struct named Ratio in domain/service must never hold f64.
-            if let Some((_, after)) = code.split_once("struct Ratio") {
-                let block = after.split('}').next().unwrap_or("");
-                if block.contains("f64") || block.contains("f32") {
-                    bad.push(format!(
-                        "{} defines Ratio with float fields",
-                        path.display()
-                    ));
-                }
-            }
+    let mut read = 0_usize;
+    for entry in std::fs::read_dir(root.join("src/interop")).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().and_then(|e| e.to_str()) != Some("rs") {
+            continue;
+        }
+        read += 1;
+        let text = std::fs::read_to_string(&path).unwrap();
+        let code: String = text
+            .split("#[cfg(test)]")
+            .next()
+            .unwrap_or("")
+            .lines()
+            .filter(|line| !line.trim_start().starts_with("//"))
+            .collect::<Vec<_>>()
+            .join("\n");
+        if code.contains("f64") {
+            bad.push(format!("{} uses f64 in FHIR/interop code", path.display()));
         }
     }
+    assert!(read > 0, "no interop source was read");
     assert!(bad.is_empty(), "{}", bad.join("\n"));
 }

@@ -27,7 +27,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | Front-end version | 0.6.0 | `version` in the front-end `package.json` |
 | Migrations | 69 | files named `*.sql` in `migrations` |
 | Route registrations | 200 | `.add(` calls in `src/controllers/*.rs` |
-| Service tests | 1706 total, including 465 ignored | `#[test]`, `#[tokio::test]` and `#[ignore]` lines |
+| Service tests | 1705 total, including 465 ignored | `#[test]`, `#[tokio::test]` and `#[ignore]` lines |
 | Matcher tests | 191 total, including 0 ignored | `#[test]`, `#[tokio::test]` and `#[ignore]` lines |
 | Revenue cycle management tests | 42 | `#[test]` lines in the module |
 | Revenue cycle management service tests | 8 | the same patterns in its service |

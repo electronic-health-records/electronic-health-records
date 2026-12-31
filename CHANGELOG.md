@@ -159,6 +159,12 @@ and add its link here.
 - The interaction check dropped a blank entry from the medication list and did not say so, so a list with an unnamed medicine could come back with nothing found and nothing unchecked. It is now listed in `unchecked`, once, as an empty string, and a blank name in the knowledge base matches no blank medicine.
 - Not done / not verified: nothing calls the crate yet, so no screen shows it; a caller has to word the empty string as "a medicine with no name"; no pharmacist or clinician has reviewed this.
 
+## 2026-12-31 — Removed the unused `Ratio` type and narrowed the `f64` claim (audit finding 13)
+
+- Nothing but its own tests used `decimal::Ratio`, so "no ratio passes through `f64`" was not true of the ratios the record works out: `percent` and `bmi` (`nutrition.rs`) and the mean in `derived_average.rs` are `f64`. The type is removed from the domain crate, and the census test and the service spec now claim only recorded values and FHIR quantities.
+- No red test: this removes dead code and narrows a claim. A public type has gone from `electronic-health-record-domain`, which needs a version decision before it is next published.
+- Not done: no derived figure was changed to exact arithmetic; the EH-25 wording in `tasks.md` is unchanged here.
+
 ## 2026-12-31 — A mistyped `EHR_REQUIRE_AUTH` stops the service (audit finding 7, H-005)
 
 - A value that was neither a yes nor a no was ignored, so in `development`, `test` or `container-dev` `EHR_REQUIRE_AUTH=ture` left login off with nothing said. It is now an error at start, and a warning is logged whenever login is off ([auth.rs](electronic-health-record-service-with-rust/src/auth.rs)). A blank value still counts as unset.

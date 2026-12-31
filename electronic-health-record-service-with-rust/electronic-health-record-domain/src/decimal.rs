@@ -1,4 +1,4 @@
-//! Exact recorded decimal numbers and ratios (EH-25).
+//! Exact recorded decimal numbers (EH-25).
 //!
 //! A recorded clinical decimal (`5.10`, `0.50`) must keep the precision it was recorded with through
 //! storage, REST JSON, FHIR R4/R5 and printing. Passing a number through `f64` strips trailing zeros
@@ -8,9 +8,7 @@
 //! directly as a JSON number through `serde_json`'s `arbitrary_precision` feature, so the wire
 //! format stays a JSON number (`5.10`) without losing its trailing zeros.
 //!
-//! [`Ratio`] holds an exact numerator and denominator as [`Decimal`] values (refusing a zero
-//! denominator) and compares ratios by exact integer cross-multiplication without ever passing
-//! through `f64`.
+//! This covers recorded values. Figures worked out from them (a percentage, a body mass index, a mean) are `f64`.
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::cmp::Ordering;
@@ -230,33 +228,6 @@ impl Decimal {
     pub fn to_json_number(&self) -> Option<serde_json::Number> {
         serde_json::Number::from_str(&self.raw).ok()
     }
-
-    /// Scaled exact integer `(mantissa, scale)` where `value == mantissa * 10^(-scale)`, or `None`
-    /// if it does not fit in `i128`.
-    fn to_scaled_i128(&self) -> Option<(i128, u32)> {
-        let (neg, int_digits, frac_digits) = parts(&self.raw)?;
-        if int_digits.is_empty() && frac_digits.is_empty() {
-            return Some((0_i128, 0_u32));
-        }
-        let scale = u32::try_from(frac_digits.len()).ok()?;
-        let mut combined = String::with_capacity(
-            int_digits
-                .len()
-                .checked_add(frac_digits.len())?
-                .checked_add(usize::from(neg))?,
-        );
-        if neg {
-            combined.push('-');
-        }
-        if int_digits.is_empty() {
-            combined.push('0');
-        } else {
-            combined.push_str(&int_digits);
-        }
-        combined.push_str(&frac_digits);
-        let value = combined.parse::<i128>().ok()?;
-        Some((value, scale))
-    }
 }
 
 impl fmt::Display for Decimal {
@@ -328,84 +299,6 @@ impl DecimalRange {
     #[must_use]
     pub fn bounded(r: Option<Self>) -> Option<Self> {
         r.filter(|x| x.low.is_some() || x.high.is_some())
-    }
-}
-
-/// An exact ratio (`numerator / denominator`) that keeps both recorded decimals and never passes
-/// through `f64`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct Ratio {
-    /// The numerator, with its recorded precision.
-    pub numerator: Decimal,
-    /// The denominator, with its recorded precision; never zero.
-    pub denominator: Decimal,
-}
-
-impl<'de> Deserialize<'de> for Ratio {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        #[derive(Deserialize)]
-        struct RawRatio {
-            numerator: Decimal,
-            denominator: Decimal,
-        }
-        let raw = RawRatio::deserialize(deserializer)?;
-        Self::new(raw.numerator, raw.denominator).map_err(serde::de::Error::custom)
-    }
-}
-
-impl Ratio {
-    /// Construct an exact ratio, refusing a zero denominator.
-    ///
-    /// # Errors
-    ///
-    /// A message when `denominator` is zero.
-    pub fn new(numerator: Decimal, denominator: Decimal) -> Result<Self, String> {
-        if denominator.is_zero() {
-            return Err("a ratio denominator cannot be zero".to_string());
-        }
-        Ok(Self {
-            numerator,
-            denominator,
-        })
-    }
-
-    /// Compare two ratios exactly by integer cross-multiplication, without passing through `f64`.
-    /// Returns `None` if an intermediate value overflows `i128`.
-    #[must_use]
-    pub fn cmp_numeric(&self, other: &Self) -> Option<Ordering> {
-        let (a_num, a_ns) = self.numerator.to_scaled_i128()?;
-        let (a_den, a_ds) = self.denominator.to_scaled_i128()?;
-        let (b_num, b_ns) = other.numerator.to_scaled_i128()?;
-        let (b_den, b_ds) = other.denominator.to_scaled_i128()?;
-        // Normalise denominators to be positive so cross-multiplication preserves order.
-        let (a_num, a_den) = if a_den < 0_i128 {
-            (a_num.checked_neg()?, a_den.checked_neg()?)
-        } else {
-            (a_num, a_den)
-        };
-        let (b_num, b_den) = if b_den < 0_i128 {
-            (b_num.checked_neg()?, b_den.checked_neg()?)
-        } else {
-            (b_num, b_den)
-        };
-        // Compare (a_num * 10^-a_ns) / (a_den * 10^-a_ds) vs (b_num * 10^-b_ns) / (b_den * 10^-b_ds)
-        // <=> a_num * b_den * 10^(a_ds + b_ns) vs b_num * a_den * 10^(b_ds + a_ns).
-        let lhs_exp = a_ds.checked_add(b_ns)?;
-        let rhs_exp = b_ds.checked_add(a_ns)?;
-        let mut lhs = a_num.checked_mul(b_den)?;
-        let mut rhs = b_num.checked_mul(a_den)?;
-        match lhs_exp.cmp(&rhs_exp) {
-            Ordering::Greater => {
-                let diff = lhs_exp.checked_sub(rhs_exp)?;
-                lhs = lhs.checked_mul(10_i128.checked_pow(diff)?)?;
-            }
-            Ordering::Less => {
-                let diff = rhs_exp.checked_sub(lhs_exp)?;
-                rhs = rhs.checked_mul(10_i128.checked_pow(diff)?)?;
-            }
-            Ordering::Equal => {}
-        }
-        Some(lhs.cmp(&rhs))
     }
 }
 
@@ -495,42 +388,6 @@ mod tests {
             big_a.cmp_numeric(&big_b),
             Some(Ordering::Less),
             "f64 cannot distinguish 2^53 and 2^53+1, exact decimal comparison does"
-        );
-    }
-
-    #[test]
-    fn ratio_keeps_precision_and_compares_without_f64() {
-        let r = Ratio::new(
-            Decimal::parse("0.50").unwrap(),
-            Decimal::parse("1.00").unwrap(),
-        )
-        .unwrap();
-        let json = serde_json::to_string(&r).unwrap();
-        assert!(json.contains("\"numerator\":0.50"), "{json}");
-        assert!(json.contains("\"denominator\":1.00"), "{json}");
-        let back: Ratio = serde_json::from_str(&json).unwrap();
-        assert_eq!(back, r);
-
-        // Two ratios that collapse to the same f64 (`1/3` vs `33333333333333333/100000000000000000`)
-        // remain distinct under exact integer cross-multiplication.
-        let one_third =
-            Ratio::new(Decimal::parse("1").unwrap(), Decimal::parse("3").unwrap()).unwrap();
-        let approx = Ratio::new(
-            Decimal::parse("33333333333333333").unwrap(),
-            Decimal::parse("100000000000000000").unwrap(),
-        )
-        .unwrap();
-        assert_eq!(
-            one_third.cmp_numeric(&approx),
-            Some(Ordering::Greater),
-            "exact cross-multiplication never loses precision to f64"
-        );
-        assert!(
-            Ratio::new(
-                Decimal::parse("1").unwrap(),
-                Decimal::parse("0.00").unwrap()
-            )
-            .is_err()
         );
     }
 
