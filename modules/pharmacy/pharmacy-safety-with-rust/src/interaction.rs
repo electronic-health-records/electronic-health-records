@@ -2,6 +2,7 @@
 //!
 //! A medicine the knowledge base does not mention at all is **unchecked**: the answer is "this could not be checked",
 //! never "no interaction". Only a medicine the knowledge base knows, paired with another it knows, can be found clear.
+//! A medicine with no name (blank, or only spaces) is unchecked too: it is listed once, as an empty string.
 
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
@@ -39,7 +40,8 @@ pub struct Interaction {
 pub struct Interactions {
     /// Pairs found, most serious first.
     pub found: Vec<Interaction>,
-    /// Medicines the knowledge base does not mention: not checked, and not clear.
+    /// Medicines the knowledge base does not mention: not checked, and not clear. An empty string stands for one or
+    /// more medicines that had no name.
     pub unchecked: Vec<String>,
 }
 
@@ -50,19 +52,23 @@ fn norm(s: &str) -> String {
 /// Check a list of medicines. Pure.
 #[must_use]
 pub fn check(medicines: &[String], knowledge: &[Interaction]) -> Interactions {
-    let list: BTreeSet<String> = medicines
-        .iter()
-        .map(|m| norm(m))
-        .filter(|m| !m.is_empty())
-        .collect();
+    // A blank stays on the list, so that it is reported as unchecked and not dropped.
+    let list: BTreeSet<String> = medicines.iter().map(|m| norm(m)).collect();
+    // A blank in the knowledge base names no medicine, so it matches none.
     let known: BTreeSet<String> = knowledge
         .iter()
         .flat_map(|i| [norm(&i.a), norm(&i.b)])
+        .filter(|name| !name.is_empty())
         .collect();
     let mut found: Vec<Interaction> = knowledge
         .iter()
         .filter(|i| {
-            list.contains(&norm(&i.a)) && list.contains(&norm(&i.b)) && norm(&i.a) != norm(&i.b)
+            let (a, b) = (norm(&i.a), norm(&i.b));
+            known.contains(&a)
+                && known.contains(&b)
+                && list.contains(&a)
+                && list.contains(&b)
+                && a != b
         })
         .cloned()
         .collect();

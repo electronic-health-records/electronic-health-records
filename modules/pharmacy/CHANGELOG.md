@@ -1,5 +1,10 @@
 # Changelog — Pharmacy and medication safety
 
+## 2026-12-31 - A medicine with no name is unchecked
+
+- **Fixed (clinical, H-002):** the interaction check dropped a blank medicine, so a list with one read as fully checked. It is now in `unchecked`, once, as an empty string, and a blank name in the knowledge base matches no medicine.
+- **Not done or not verified:** a caller must show the empty string as "a medicine with no name"; nothing calls the crate yet. The words for nothing, such as "unknown" (RX-1), are reported as they are written. No clinician has reviewed this.
+
 ## 2026-12-25 - The word "unknown" is not an answer
 
 - **Fixed (clinical):** an allergy list that says "unknown" or "N/A" was Clear for every medicine, and so was a medicine named that way. Both are Unknown (H-001).

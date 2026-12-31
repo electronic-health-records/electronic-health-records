@@ -54,10 +54,36 @@ fn an_empty_knowledge_base_checks_nothing() {
 }
 
 #[test]
-fn a_duplicate_or_blank_entry_changes_nothing() {
-    let r = check(&list(&["alpha", "alpha", "", "  ", "beta"]), &kb());
+fn a_duplicate_entry_changes_nothing() {
+    let r = check(&list(&["alpha", "alpha", "beta"]), &kb());
     assert_eq!(r.found.len(), 1);
     assert!(r.unchecked.is_empty());
+}
+
+#[test]
+fn a_medicine_with_no_name_is_unchecked_never_clear() {
+    let r = check(&list(&["alpha", ""]), &kb());
+    assert!(r.found.is_empty());
+    assert_eq!(r.unchecked, vec![String::new()]);
+
+    // Several blanks are one entry, and hide nothing that is found.
+    let r = check(&list(&["alpha", "", "  ", "beta"]), &kb());
+    assert_eq!(r.found.len(), 1);
+    assert_eq!(r.unchecked, vec![String::new()]);
+}
+
+#[test]
+fn a_blank_name_in_the_knowledge_base_matches_no_blank_medicine() {
+    let knowledge = vec![Interaction {
+        a: "alpha".into(),
+        b: " ".into(),
+        severity: Severity::Major,
+        note: "test".into(),
+        source: "test".into(),
+    }];
+    let r = check(&list(&["alpha", ""]), &knowledge);
+    assert!(r.found.is_empty());
+    assert_eq!(r.unchecked, vec![String::new()]);
 }
 
 #[test]

@@ -131,6 +131,11 @@ and add its link here.
 - [test_ci_which_jobs.py](scripts/test_ci_which_jobs.py), in `docs-ci-changes`, runs the step's own script as GitHub does; three of its five cases failed before the change. The step's entry in `check-gates.py` follows its new first line.
 - Not verified: the step has not yet run on GitHub with this change.
 
+## 2026-12-31 — A medicine with no name is unchecked, not clear (audit finding 28, pharmacy H-002)
+
+- The interaction check dropped a blank entry from the medication list and did not say so, so a list with an unnamed medicine could come back with nothing found and nothing unchecked. It is now listed in `unchecked`, once, as an empty string, and a blank name in the knowledge base matches no blank medicine.
+- Not done / not verified: nothing calls the crate yet, so no screen shows it; a caller has to word the empty string as "a medicine with no name"; no pharmacist or clinician has reviewed this.
+
 ## 2026-12-30 — Name the kind of data accessed in every patient access-log entry (EHDS-4, H-009)
 
 - Add `what_for_resource` and `ALL_WHAT` in [me.rs](electronic-health-record-service-with-rust/src/controllers/me.rs) so `GET /api/me/patients/{id}/access-log` (both JSON and CSV) names the specific kind of data accessed for all 42 `policy::Resource` variants and every audited sub-resource (such as `Patient/photo` -> `"photograph"`, `PatientLink` -> `"record links"`, `AllergyIntolerance` -> `"allergies"`, `DiagnosticReport` -> `"test results"`, `AccessLog` -> `"access log"`), falling back to `"record"` only for unlabelled or unknown rows.
