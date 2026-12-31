@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-31 — Take the stubs out of the real-stack browser tests
+
+- The sign-in tests against a real Keycloak and API imported the same `test` as the stubbed browser tests, so from that day's change to the stubs, stubs answered their calls. 19 of them failed in the nightly run, and the tutorial commands after them did not run. The wait for hydration is now in `tests/e2e/hydrated.ts`, which those tests import, and a unit test fails if they import the stubs again.
+- Not done / not verified: the real-stack tests were not run after this change (port 8081 on this machine was in use by another stack), and they run only nightly or by hand, not on a push.
+
 ## 2026-12-31 — Give the Redis script its image again
 
 - Removing the unused Redis from `compose.yaml` (audit finding 36) left `scripts/podman-redis.sh` with no image to read, so the live session tests failed in hosted CI. It now takes the pinned image from the service's `compose.test.yaml`, and `scripts/test_check_image_pins.py` fails when a script asks a compose file for an image it does not name.

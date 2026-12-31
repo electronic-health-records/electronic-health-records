@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 // The page waits for hydration after each navigation: a field filled before it is cleared (seen 2026-12-11).
-import { expect, test } from "../e2e/fixtures";
+import { expect, test } from "../e2e/hydrated";
 import { NATIONAL_NUMBER_SYSTEM } from "../../src/lib/patient";
 
 /** One audit row, as far as these tests read it. */
