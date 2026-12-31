@@ -109,26 +109,33 @@ describe("Auth sign-in", () => {
   });
 
   it("refuses a state mismatch, a provider error, and a missing or reused login", async () => {
-    const m = make({ token: () => goodToken("x") });
+    // The provider answers with the attempt's own nonce, so that only the check named here can refuse.
+    let nonce = "";
+    const m = make({ token: () => goodToken(nonce) });
     const a = await signIn(m);
+    nonce = a.nonce;
     await expect(
       m.auth.finishLogin(a.loginId, { code: "c", state: "other", error: null }),
-    ).rejects.toThrow(AuthError);
+    ).rejects.toThrow(/state mismatch/);
+    // and the code never went to the provider
+    expect(m.calls.filter((c) => c.url.endsWith("/token"))).toEqual([]);
     // the attempt was consumed by the failure: a retry with the right state is refused too
     await expect(
       m.auth.finishLogin(a.loginId, { code: "c", state: a.state, error: null }),
     ).rejects.toThrow(/no sign-in/);
     const b = await signIn(m);
+    nonce = b.nonce;
     await expect(
       m.auth.finishLogin(b.loginId, {
-        code: null,
+        code: "c",
         state: b.state,
         error: "access_denied",
       }),
-    ).rejects.toThrow();
+    ).rejects.toThrow(/provider refused/);
     await expect(
       m.auth.finishLogin(undefined, { code: "c", state: "s", error: null }),
     ).rejects.toThrow(/no sign-in/);
+    expect(m.calls.filter((c) => c.url.endsWith("/token"))).toEqual([]);
     expect(await m.store.size()).toBe(0);
   });
 

@@ -32,6 +32,11 @@ and add its link here.
 - Add [check-doc-claims.py](scripts/check-doc-claims.py) with [its tests](scripts/test_check_doc_claims.py) to the `docs-links` gate ([spec/local-ci.md](spec/local-ci.md)): it failed on both lines before the change.
 - Not done / not verified: nothing was built in the apps or the outbox. The check reads only these two edges; the diagram's other solid lines were not checked by it.
 
+## 2026-12-31 — Make the sign-in state test fail when the state check is gone
+
+- The test that "refuses a state mismatch" passed with the check deleted: its stub answered with a wrong nonce, so the later nonce check threw the same error type. The stub now answers with the attempt's own nonce, the test expects "state mismatch" and that no code reaches the provider, and the provider-error case is checked the same way. Shown by deleting each check in turn ([auth.test.ts](electronic-health-record-ui-with-svelte/tests/unit/auth.test.ts)).
+- Test only; the product code was right and is unchanged. Not done: no other sign-in test was mutated.
+
 ## 2026-12-31 — Put back the whole of a draft after an idle sign-out, or say what is missing (AD-51, H-115)
 
 - A field with neither `id` nor `name` (36 checkboxes and radio buttons) was left out of the draft without a word, so a refusal of treatment ticked "may be another person's" could be saved as certain. Each now has an `id`, and a census test keeps it so.
