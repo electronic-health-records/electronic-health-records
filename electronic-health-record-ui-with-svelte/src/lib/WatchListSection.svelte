@@ -213,7 +213,7 @@
       <label for="watch-until">{TEXT.watchAddUntil}</label>
       <input id="watch-until" type="date" bind:value={until} />
       <label>
-        <input type="checkbox" bind:checked={late} />
+        <input id="watch-late" type="checkbox" bind:checked={late} />
         {TEXT.allergyLate}
       </label>
       {#if late}

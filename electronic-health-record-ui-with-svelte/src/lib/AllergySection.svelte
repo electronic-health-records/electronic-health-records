@@ -235,7 +235,7 @@
     <label for="al-onset">{TEXT.allergyOnset}</label>
     <input id="al-onset" bind:value={onset} autocomplete="off" />
     <label>
-      <input type="checkbox" bind:checked={late} />
+      <input id="allergy-late" type="checkbox" bind:checked={late} />
       {TEXT.allergyLate}
     </label>
     {#if late}

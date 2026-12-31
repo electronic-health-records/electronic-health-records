@@ -128,11 +128,21 @@
     <fieldset>
       <legend>{TEXT.raiseTold}</legend>
       <label>
-        <input type="radio" value="told" bind:group={f.told} />
+        <input
+          id={id("told-yes")}
+          type="radio"
+          value="told"
+          bind:group={f.told}
+        />
         {TEXT.raiseToldYes}
       </label>
       <label>
-        <input type="radio" value="not-told" bind:group={f.told} />
+        <input
+          id={id("told-no")}
+          type="radio"
+          value="not-told"
+          bind:group={f.told}
+        />
         {TEXT.raiseToldNo}
       </label>
     </fieldset>
@@ -150,7 +160,12 @@
         <legend>{TEXT.raiseFactors}</legend>
         {#each chosen.factor as x (x.id)}
           <label>
-            <input type="checkbox" value={x.id} bind:group={f.factors} />
+            <input
+              id={id(`factor-${x.id}`)}
+              type="checkbox"
+              value={x.id}
+              bind:group={f.factors}
+            />
             {x.text}
           </label>
         {/each}
@@ -171,11 +186,21 @@
       <fieldset>
         <legend>{TEXT.raiseAgreed}</legend>
         <label>
-          <input type="radio" value="yes" bind:group={f.agreed} />
+          <input
+            id={id("agreed-yes")}
+            type="radio"
+            value="yes"
+            bind:group={f.agreed}
+          />
           {TEXT.raiseAgreedYes}
         </label>
         <label>
-          <input type="radio" value="no" bind:group={f.agreed} />
+          <input
+            id={id("agreed-no")}
+            type="radio"
+            value="no"
+            bind:group={f.agreed}
+          />
           {TEXT.raiseAgreedNo}
         </label>
       </fieldset>

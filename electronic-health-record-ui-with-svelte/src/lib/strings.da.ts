@@ -158,7 +158,7 @@ export const DA: Strings = {
     draft: {
       what: "Ugemte felter du har skrevet på siden, knyttet til din konto og sidens adresse",
       when: "Når en inaktiv session slutter, mens du har ugemt indtastning",
-      kept: "Indtil du logger ind igen på den side, en anden logger ind, du logger ud, der går 30 minutter, eller du lukker fanen",
+      kept: "Indtil du logger ind igen på den side, en anden logger ind, du logger ud, der går 30 minutter, eller du lukker fanen. Det, der ikke kan sættes tilbage, vises på en liste og gemmes, indtil du sletter listen.",
     },
     login: {
       what: "Et tilfældigt tal for et login, der er i gang",
@@ -277,6 +277,12 @@ export const DA: Strings = {
   idleEnded:
     "Du kan være blevet logget ud, fordi der ikke er sket noget i et stykke tid. Alt, der ikke er gemt, kan være gået tabt.",
   staySignedIn: "Forbliv logget ind",
+  draftLost:
+    "Noget af det, du skrev, før du blev logget ud, står ikke på siden, som du efterlod det. Læs denne liste, og kontrollér hver formular, før du gemmer.",
+  draftTicked: "markeret",
+  draftNotTicked: "ikke markeret",
+  draftEmpty: "tom",
+  draftDismiss: "Jeg har kontrolleret: slet denne liste",
   slowAnswer:
     "Serveren er længe om at svare. Siden venter stadig, så regn ikke med, at det, der mangler på den, ikke er registreret.",
   stayFailed:

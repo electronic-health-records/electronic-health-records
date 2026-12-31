@@ -49,8 +49,13 @@ cross-subproject contract.
   signed-in page, any modified non-password/non-file fields are kept in tab-only `sessionStorage` under `ehr.draft` (listed
   on `/privacy`), bound to the user's immutable subject (`locals.user.subject`) and exact URL path with a 30-minute TTL
   (AD-51, H-025). The idle-ended alert links directly to `/auth/login?returnTo=...`. When the same person signs back in on
-  that page, the fields are restored once and deleted; if anyone else signs in, signs out, opens another page, 30 minutes
-  pass, or the tab closes, `ehr.draft` is cleared immediately and never shown. The tabs of one browser tell each other of their activity
+  that page, what can be put back is put back, and **what cannot is listed on the page** (role `alert`): a form that is
+  closed again, an option that is not offered, a value that the field will not take or that was changed back, and a field
+  with nothing to find it by. The list stays, and so does the stored copy, until the person deletes it; a listed field is
+  never put back later, and putting back stops at the first key press or pointer press, because a form opened then may be
+  about something else. An unchosen radio button is never sent a `change`, which would choose it. Every field on a page has
+  an `id` or a `name` (`tests/unit/draft-census.test.ts`). If anyone else signs in, signs out, opens another page, 30
+  minutes pass, or the tab closes, `ehr.draft` is cleared immediately and never shown (H-115). The tabs of one browser tell each other of their activity
   (`BroadcastChannel`, a time and nothing else, kept nowhere), so work in one does not empty the others (ERV-2, 2026-12-24). The
   sign-in browser tests leave a patient page alone until a limit of 124 s has passed: the page empties itself and the server
   refuses the next request, though the page looked again every minute (`scripts/try-it-browser.sh`, nightly). `returnTo`

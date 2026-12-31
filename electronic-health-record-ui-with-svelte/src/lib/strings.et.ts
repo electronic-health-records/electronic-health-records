@@ -161,7 +161,7 @@ export const ET: Strings = {
     draft: {
       what: "Lehel sisestatud salvestamata väljad, seotud sinu konto ja selle lehe aadressiga",
       when: "Kui passiivne seanss lõpeb ja sul on salvestamata sisestusi",
-      kept: "Kuni logid samal lehel uuesti sisse, logib sisse keegi teine, logid välja, möödub 30 minutit või sulged vahelehe",
+      kept: "Kuni logid samal lehel uuesti sisse, logib sisse keegi teine, logid välja, möödub 30 minutit või sulged vahelehe. Mida ei saa tagasi panna, kuvatakse loendis ja säilitatakse, kuni loendi kustutate.",
     },
     login: {
       what: "Pooleliolevat sisselogimist tähistav juhuslik arv",
@@ -280,6 +280,12 @@ export const ET: Strings = {
   idleEnded:
     "Teid võidi välja logida, sest mõnda aega ei tehtud midagi. Salvestamata andmed võivad olla kaotsi läinud.",
   staySignedIn: "Jää sisselogituks",
+  draftLost:
+    "Osa sellest, mida enne väljalogimist sisestasite, ei ole lehel nii, nagu selle jätsite. Lugege seda loendit ja kontrollige enne salvestamist iga vormi.",
+  draftTicked: "märgitud",
+  draftNotTicked: "märkimata",
+  draftEmpty: "tühi",
+  draftDismiss: "Olen kontrollinud: kustuta see loend",
   slowAnswer:
     "Server vastab aeglaselt. See leht ootab veel, seega ärge eeldage, et sellelt puuduv teave pole kirja pandud.",
   stayFailed:

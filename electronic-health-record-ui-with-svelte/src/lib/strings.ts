@@ -143,7 +143,7 @@ export const STRINGS = {
     draft: {
       what: "Unsaved fields you typed on the page, tied to your account and that page address",
       when: "When an idle session ends while you have unsaved typing",
-      kept: "Until you sign back in on that page, another person signs in, you sign out, 30 minutes pass, or you close the tab",
+      kept: "Until you sign back in on that page, another person signs in, you sign out, 30 minutes pass, or you close the tab. What cannot be put back is listed, and kept until you delete the list.",
     },
     login: {
       what: "A random number for a sign-in in progress",
@@ -261,6 +261,12 @@ export const STRINGS = {
   idleEnded:
     "You may have been signed out because nothing was done for a while. Anything not saved may be lost.",
   staySignedIn: "Stay signed in",
+  draftLost:
+    "Some of what you typed before you were signed out is not on the page as you left it. Read this list and check each form before you save.",
+  draftTicked: "ticked",
+  draftNotTicked: "not ticked",
+  draftEmpty: "empty",
+  draftDismiss: "I have checked: delete this list",
   slowAnswer:
     "The server is slow to answer. This page is still waiting, so do not take anything missing from it as not recorded.",
   stayFailed:

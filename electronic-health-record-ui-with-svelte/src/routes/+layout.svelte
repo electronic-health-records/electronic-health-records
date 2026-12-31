@@ -20,9 +20,12 @@
   import {
     captureDraft,
     clearDraft,
+    keepDraft,
+    mergeDraft,
+    readDraft,
     restoreDraft,
     saveDraft,
-    takeDraft,
+    type SavedField,
   } from "#lib/idle-draft.js";
   import { setDefaultPurpose } from "#lib/api.js";
   import {
@@ -133,7 +136,9 @@
     const to = navigation.to?.url;
     if (sure || !to || navigation.willUnload) return;
     const next = localeOfPath(to.pathname);
-    if (!next || next === locale || !typing?.typed()) return;
+    // What could not be put back is lost with the page's address too, so it counts as typed (H-115).
+    if (!next || next === locale) return;
+    if (!typing?.typed() && notPutBack.length === 0) return;
     navigation.cancel();
     askLanguage = { path: to.pathname + to.search + to.hash, locale: next };
   });
@@ -192,12 +197,9 @@
   function saveTypingBeforeHide() {
     const subject = page.data.signIn?.subject;
     if (!main || !typing || !subject) return;
-    const draft = captureDraft(
-      main,
-      typing.fields(),
-      subject,
-      page.url.pathname + page.url.search,
-    );
+    const path = page.url.pathname + page.url.search;
+    const fresh = captureDraft(main, typing.fields(), subject, path);
+    const draft = mergeDraft(tabStorage(), fresh, subject, path);
     if (draft) saveDraft(tabStorage(), draft);
   }
   $effect(() => {
@@ -215,15 +217,31 @@
     return () => clearInterval(timer);
   });
   // After signing back in on the same page, put back what the same person had typed before idle sign-out;
-  // for anyone else (or another page), discard the draft immediately (AD-51, H-025).
+  // for anyone else (or another page), discard the draft immediately (AD-51, H-025). What cannot be put back is
+  // listed until the person dismisses it (H-115). Derived, so that the warning's minutes do not start it again.
+  let notPutBack = $state<SavedField[]>([]);
+  const hidden = $derived(minutesLeft === 0);
+  const signedInAs = $derived<string | null>(page.data.signIn?.subject ?? null);
+  const here = $derived(page.url.pathname + page.url.search);
   $effect(() => {
-    if (!browser || !main || minutesLeft === 0) return;
-    const subject = page.data.signIn?.subject ?? null;
-    const path = page.url.pathname + page.url.search;
-    const draft = takeDraft(tabStorage(), subject, path);
+    if (!browser || !main || hidden) return;
+    const draft = readDraft(tabStorage(), signedInAs, here);
+    notPutBack = [];
     if (!draft) return;
-    return restoreDraft(main, draft);
+    return restoreDraft(main, draft, (left) => {
+      keepDraft(tabStorage(), draft, left);
+      notPutBack = left;
+    });
   });
+  function dismissDraft() {
+    clearDraft(tabStorage());
+    notPutBack = [];
+  }
+  function said(f: SavedField): string {
+    if (f.kind === "check")
+      return f.value ? TEXT.draftTicked : TEXT.draftNotTicked;
+    return f.text || String(f.value) || TEXT.draftEmpty;
+  }
   // The other tabs share the session: work in one keeps the page, and what is typed, in the others (ERV-2).
   $effect(() => {
     if (idleSeconds === null || typeof BroadcastChannel === "undefined") return;
@@ -429,6 +447,20 @@
         </a>
       {/if}
     {/if}
+  </div>
+{/if}
+<!-- What was typed before an idle sign-out and could not be put back (H-115). Hidden with the page, as it can hold
+     what the page held. -->
+{#if notPutBack.length > 0 && !hidden}
+  <div class="idle draft-lost" role="alert" data-testid="draft-lost">
+    <p>{TEXT.draftLost}</p>
+    <dl>
+      {#each notPutBack as f, i (i)}
+        <dt>{f.label}</dt>
+        <dd>{said(f)}</dd>
+      {/each}
+    </dl>
+    <button type="button" onclick={dismissDraft}>{TEXT.draftDismiss}</button>
   </div>
 {/if}
 <!-- There before it has anything to say, so that a screen reader hears it (VC-4). -->

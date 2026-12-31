@@ -162,7 +162,7 @@ export const NL: Strings = {
     draft: {
       what: "Niet-opgeslagen velden die u op de pagina typte, gekoppeld aan uw account en dat pagina-adres",
       when: "Wanneer een inactieve sessie eindigt terwijl u niet-opgeslagen invoer hebt",
-      kept: "Totdat u opnieuw inlogt op die pagina, iemand anders inlogt, u uitlogt, er 30 minuten verstrijken of u het tabblad sluit",
+      kept: "Totdat u opnieuw inlogt op die pagina, iemand anders inlogt, u uitlogt, er 30 minuten verstrijken of u het tabblad sluit. Wat niet kan worden teruggezet, wordt in een lijst getoond en bewaard tot u de lijst verwijdert.",
     },
     login: {
       what: "Een willekeurig getal voor een inlogpoging die bezig is",
@@ -281,6 +281,12 @@ export const NL: Strings = {
   idleEnded:
     "U bent mogelijk uitgelogd omdat er een tijd niets is gedaan. Alles wat niet is opgeslagen, kan verloren zijn.",
   staySignedIn: "Blijf ingelogd",
+  draftLost:
+    "Een deel van wat u typte voordat u werd afgemeld, staat niet meer op de pagina zoals u het achterliet. Lees deze lijst en controleer elk formulier voordat u opslaat.",
+  draftTicked: "aangevinkt",
+  draftNotTicked: "niet aangevinkt",
+  draftEmpty: "leeg",
+  draftDismiss: "Ik heb het gecontroleerd: verwijder deze lijst",
   slowAnswer:
     "De server reageert traag. Deze pagina wacht nog, dus neem niet aan dat wat hier ontbreekt niet is vastgelegd.",
   stayFailed:

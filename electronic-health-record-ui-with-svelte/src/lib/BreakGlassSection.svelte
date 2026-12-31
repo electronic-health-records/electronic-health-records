@@ -140,7 +140,7 @@
       <input id="glass-said" bind:value={said} autocomplete="off" />
     {/if}
     <label>
-      <input type="checkbox" bind:checked={acknowledged} />
+      <input id="glass-ack" type="checkbox" bind:checked={acknowledged} />
       {TEXT.glassAck}
     </label>
     <button disabled={busy.on} type="submit">{TEXT.glassOpen}</button>

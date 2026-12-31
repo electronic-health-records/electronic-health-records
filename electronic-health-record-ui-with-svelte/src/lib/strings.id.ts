@@ -165,7 +165,7 @@ export const ID: Strings = {
     draft: {
       what: "Kolom belum disimpan yang Anda ketik di halaman, terikat pada akun Anda dan alamat halaman itu",
       when: "Saat sesi diam berakhir ketika Anda memiliki ketikan yang belum disimpan",
-      kept: "Hingga Anda masuk lagi di halaman itu, orang lain masuk, Anda keluar, 30 menit berlalu, atau Anda menutup tab",
+      kept: "Hingga Anda masuk lagi di halaman itu, orang lain masuk, Anda keluar, 30 menit berlalu, atau Anda menutup tab. Yang tidak dapat dikembalikan dicantumkan dalam daftar dan disimpan sampai Anda menghapus daftar itu.",
     },
     login: {
       what: "Angka acak untuk proses masuk yang sedang berlangsung",
@@ -284,6 +284,12 @@ export const ID: Strings = {
   idleEnded:
     "Anda mungkin telah dikeluarkan karena tidak ada aktivitas beberapa saat. Apa pun yang belum disimpan mungkin hilang.",
   staySignedIn: "Tetap masuk",
+  draftLost:
+    "Sebagian yang Anda ketik sebelum dikeluarkan tidak ada di halaman seperti saat Anda meninggalkannya. Baca daftar ini dan periksa setiap formulir sebelum menyimpan.",
+  draftTicked: "dicentang",
+  draftNotTicked: "tidak dicentang",
+  draftEmpty: "kosong",
+  draftDismiss: "Sudah saya periksa: hapus daftar ini",
   slowAnswer:
     "Server lambat menjawab. Halaman ini masih menunggu, jadi jangan menganggap apa yang belum tampil sebagai tidak tercatat.",
   stayFailed:

@@ -160,7 +160,7 @@ export const SV: Strings = {
     draft: {
       what: "Osparade fält som du skrev på sidan, knutna till ditt konto och sidans adress",
       when: "När en inaktiv session avslutas medan du har osparad inmatning",
-      kept: "Tills du loggar in igen på samma sida, någon annan loggar in, du loggar ut, 30 minuter går eller du stänger fliken",
+      kept: "Tills du loggar in igen på samma sida, någon annan loggar in, du loggar ut, 30 minuter går eller du stänger fliken. Det som inte kan sättas tillbaka visas i en lista och sparas tills du tar bort listan.",
     },
     login: {
       what: "Ett slumpmässigt tal för en pågående inloggning",
@@ -279,6 +279,12 @@ export const SV: Strings = {
   idleEnded:
     "Du kan ha loggats ut eftersom ingenting gjordes under en tid. Allt som inte sparats kan ha gått förlorat.",
   staySignedIn: "Förbli inloggad",
+  draftLost:
+    "En del av det du skrev innan du loggades ut står inte på sidan som du lämnade det. Läs den här listan och kontrollera varje formulär innan du sparar.",
+  draftTicked: "ikryssad",
+  draftNotTicked: "inte ikryssad",
+  draftEmpty: "tomt",
+  draftDismiss: "Jag har kontrollerat: ta bort listan",
   slowAnswer:
     "Servern svarar långsamt. Sidan väntar fortfarande, så utgå inte från att det som saknas på den inte är registrerat.",
   stayFailed:

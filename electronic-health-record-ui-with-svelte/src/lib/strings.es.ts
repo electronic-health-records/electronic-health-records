@@ -163,7 +163,7 @@ export const ES: Strings = {
     draft: {
       what: "Campos sin guardar que escribiste en la página, vinculados a tu cuenta y a esa dirección",
       when: "Cuando termina una sesión inactiva mientras tienes texto sin guardar",
-      kept: "Hasta que vuelvas a iniciar sesión en esa página, inicie sesión otra persona, cierres sesión, pasen 30 minutos o cierres la pestaña",
+      kept: "Hasta que vuelvas a iniciar sesión en esa página, inicie sesión otra persona, cierres sesión, pasen 30 minutos o cierres la pestaña. Lo que no se pueda restituir se muestra en una lista y se conserva hasta que borre la lista.",
     },
     login: {
       what: "Un número aleatorio para un inicio de sesión en curso",
@@ -281,6 +281,12 @@ export const ES: Strings = {
   idleEnded:
     "Es posible que se haya cerrado su sesión porque no se hizo nada durante un rato. Lo que no estuviera guardado puede haberse perdido.",
   staySignedIn: "Mantener la sesión iniciada",
+  draftLost:
+    "Parte de lo que escribió antes de que se cerrara su sesión no está en la página como lo dejó. Lea esta lista y revise cada formulario antes de guardar.",
+  draftTicked: "marcado",
+  draftNotTicked: "sin marcar",
+  draftEmpty: "vacío",
+  draftDismiss: "Lo he revisado: borrar esta lista",
   slowAnswer:
     "El servidor tarda en responder. Esta página sigue esperando, así que no dé por no registrado lo que no aparece en ella.",
   stayFailed:

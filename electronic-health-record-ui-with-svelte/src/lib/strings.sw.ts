@@ -160,7 +160,7 @@ export const SW: Strings = {
     draft: {
       what: "Sehemu ambazo hazijahifadhiwa ulizoandika kwenye ukurasa, zilizofungwa kwa akaunti yako na anwani hiyo",
       when: "Kipindi kisichotumika kinapoisha ukiwa na maandishi ambayo hayajahifadhiwa",
-      kept: "Hadi uingie tena kwenye ukurasa huo, mtu mwingine aingie, utoke, dakika 30 zipite, au ufunge kichupo",
+      kept: "Hadi uingie tena kwenye ukurasa huo, mtu mwingine aingie, utoke, dakika 30 zipite, au ufunge kichupo. Kisichoweza kurudishwa huorodheshwa na kuhifadhiwa hadi ufute orodha.",
     },
     login: {
       what: "Nambari ya nasibu ya kuingia kunakoendelea",
@@ -278,6 +278,12 @@ export const SW: Strings = {
   idleEnded:
     "Huenda umetolewa kwa sababu hakuna kilichofanywa kwa muda. Chochote ambacho hakijahifadhiwa kinaweza kupotea.",
   staySignedIn: "Endelea kuwa umeingia",
+  draftLost:
+    "Baadhi ya ulichoandika kabla ya kuondolewa kwenye akaunti hakiko kwenye ukurasa kama ulivyokiacha. Soma orodha hii na ukague kila fomu kabla ya kuhifadhi.",
+  draftTicked: "imewekwa alama",
+  draftNotTicked: "haijawekwa alama",
+  draftEmpty: "tupu",
+  draftDismiss: "Nimekagua: futa orodha hii",
   slowAnswer:
     "Seva inachelewa kujibu. Ukurasa huu bado unasubiri, kwa hivyo usichukulie kwamba kisichoonekana hapa hakijarekodiwa.",
   stayFailed:

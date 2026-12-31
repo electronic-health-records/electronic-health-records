@@ -206,7 +206,7 @@
       />
       {#if earlier.length}
         <label>
-          <input type="checkbox" bind:checked={after} />
+          <input id="pain-after" type="checkbox" bind:checked={after} />
           {TEXT.painAfter}
         </label>
         {#if after}

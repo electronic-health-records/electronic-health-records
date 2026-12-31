@@ -160,7 +160,7 @@ export const IT: Strings = {
     draft: {
       what: "Campi non salvati digitati nella pagina, legati al tuo account e all’indirizzo di quella pagina",
       when: "Quando una sessione inattiva termina mentre hai testo non salvato",
-      kept: "Finché non accedi di nuovo su quella pagina, non accede un’altra persona, non esci, non passano 30 minuti o non chiudi la scheda",
+      kept: "Finché non accedi di nuovo su quella pagina, non accede un’altra persona, non esci, non passano 30 minuti o non chiudi la scheda. Ciò che non può essere ripristinato è elencato e conservato finché non elimina l'elenco.",
     },
     login: {
       what: "Un numero casuale per un accesso in corso",
@@ -278,6 +278,12 @@ export const IT: Strings = {
   idleEnded:
     "Potresti essere stato disconnesso perché per un po' non è stato fatto nulla. Tutto ciò che non è salvato potrebbe essere perso.",
   staySignedIn: "Resta connesso",
+  draftLost:
+    "Parte di ciò che ha digitato prima della disconnessione non è sulla pagina come l'aveva lasciato. Legga questo elenco e controlli ogni modulo prima di salvare.",
+  draftTicked: "spuntato",
+  draftNotTicked: "non spuntato",
+  draftEmpty: "vuoto",
+  draftDismiss: "Ho controllato: elimina questo elenco",
   slowAnswer:
     "Il server è lento a rispondere. Questa pagina è ancora in attesa: non considerare come non registrato ciò che manca.",
   stayFailed:

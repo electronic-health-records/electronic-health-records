@@ -163,7 +163,7 @@ export const FR: Strings = {
     draft: {
       what: "Champs non enregistrés saisis sur la page, liés à votre compte et à l’adresse de cette page",
       when: "Lorsqu’une session inactive prend fin alors que vous avez une saisie non enregistrée",
-      kept: "Jusqu’à ce que vous vous reconnectiez sur cette page, qu’une autre personne se connecte, que vous vous déconnectiez, que 30 minutes passent ou que vous fermiez l’onglet",
+      kept: "Jusqu’à ce que vous vous reconnectiez sur cette page, qu’une autre personne se connecte, que vous vous déconnectiez, que 30 minutes passent ou que vous fermiez l’onglet. Ce qui ne peut pas être remis en place est listé et conservé jusqu'à ce que vous supprimiez la liste.",
     },
     login: {
       what: "Un nombre aléatoire pour une connexion en cours",
@@ -283,6 +283,12 @@ export const FR: Strings = {
   idleEnded:
     "Vous avez peut-être été déconnecté car rien n'a été fait pendant un moment. Tout ce qui n'est pas enregistré peut être perdu.",
   staySignedIn: "Rester connecté",
+  draftLost:
+    "Une partie de ce que vous avez saisi avant votre déconnexion n'est pas sur la page telle que vous l'avez laissée. Lisez cette liste et vérifiez chaque formulaire avant d'enregistrer.",
+  draftTicked: "coché",
+  draftNotTicked: "non coché",
+  draftEmpty: "vide",
+  draftDismiss: "J'ai vérifié : supprimer cette liste",
   slowAnswer:
     "Le serveur met du temps à répondre. Cette page attend encore : ne considérez pas ce qui y manque comme non enregistré.",
   stayFailed:

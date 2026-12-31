@@ -429,11 +429,11 @@
     <label for="rf-confirmed">{TEXT.rfConfirmedOn}</label>
     <input id="rf-confirmed" bind:value={confirmedOn} autocomplete="off" />
     <label>
-      <input type="checkbox" bind:checked={uncertain} />
+      <input id="rf-uncertain" type="checkbox" bind:checked={uncertain} />
       {TEXT.rfUncertain}
     </label>
     <label>
-      <input type="checkbox" bind:checked={late} />
+      <input id="rf-late" type="checkbox" bind:checked={late} />
       {TEXT.allergyLate}
     </label>
     {#if late}

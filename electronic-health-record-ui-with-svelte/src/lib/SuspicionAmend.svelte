@@ -71,11 +71,21 @@
     <fieldset>
       <legend>{TEXT.raiseTold}</legend>
       <label>
-        <input type="radio" value="told" bind:group={f.told} />
+        <input
+          id={id("told-yes")}
+          type="radio"
+          value="told"
+          bind:group={f.told}
+        />
         {TEXT.raiseToldYes}
       </label>
       <label>
-        <input type="radio" value="not-told" bind:group={f.told} />
+        <input
+          id={id("told-no")}
+          type="radio"
+          value="not-told"
+          bind:group={f.told}
+        />
         {TEXT.raiseToldNo}
       </label>
     </fieldset>

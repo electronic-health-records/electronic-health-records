@@ -238,7 +238,7 @@
     bind:now={form.at.now}
   />
   <label>
-    <input type="checkbox" bind:checked={form.over} />
+    <input id="{id}-over" type="checkbox" bind:checked={form.over} />
     {TEXT.fbOver}
   </label>
   {#if form.over}
@@ -253,7 +253,7 @@
     />
   {/if}
   <label>
-    <input type="checkbox" bind:checked={form.known} />
+    <input id="{id}-known" type="checkbox" bind:checked={form.known} />
     {TEXT.fbKnown}
   </label>
   {#if form.known}

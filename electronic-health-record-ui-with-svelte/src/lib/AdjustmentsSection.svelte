@@ -256,7 +256,11 @@
         {#if !own}
           <!-- A patient's own entry is never back-entered from staff paper. -->
           <label>
-            <input type="checkbox" bind:checked={form.late} />
+            <input
+              id="adjustment-late"
+              type="checkbox"
+              bind:checked={form.late}
+            />
             {TEXT.allergyLate}
           </label>
           {#if form.late}

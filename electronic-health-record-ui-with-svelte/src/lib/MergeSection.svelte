@@ -156,7 +156,7 @@
         ).replace("{n}", String(unseen.ids.length))}
       </p>
       <label>
-        <input type="checkbox" bind:checked={looked} />
+        <input id="merge-looked" type="checkbox" bind:checked={looked} />
         {TEXT.mergeRefusalsLooked}
       </label>
       <button

@@ -161,7 +161,7 @@ export const IS: Strings = {
     draft: {
       what: "Óvistaðir reitir sem þú skrifaðir á síðuna, bundnir við reikninginn þinn og vefslóð síðunnar",
       when: "Þegar óvirk lota endar á meðan þú ert með óvistaðan texta",
-      kept: "Þangað til þú skráir þig aftur inn á sömu síðu, annar skráir sig inn, þú skráir þig út, 30 mínútur líða eða þú lokar flipanum",
+      kept: "Þangað til þú skráir þig aftur inn á sömu síðu, annar skráir sig inn, þú skráir þig út, 30 mínútur líða eða þú lokar flipanum. Það sem ekki er hægt að setja aftur er talið upp og geymt þar til þú eyðir listanum.",
     },
     login: {
       what: "Slembitala fyrir innskráningu sem er í gangi",
@@ -280,6 +280,12 @@ export const IS: Strings = {
   idleEnded:
     "Þú kannt að hafa verið skráður út vegna þess að ekkert var gert um tíma. Það sem ekki var vistað kann að hafa glatast.",
   staySignedIn: "Vera áfram innskráður",
+  draftLost:
+    "Sumt af því sem þú slóst inn áður en þú varst skráð(ur) út er ekki á síðunni eins og þú skildir við það. Lestu þennan lista og athugaðu hvert eyðublað áður en þú vistar.",
+  draftTicked: "hakað við",
+  draftNotTicked: "ekki hakað við",
+  draftEmpty: "autt",
+  draftDismiss: "Ég hef athugað: eyða þessum lista",
   slowAnswer:
     "Þjónninn er lengi að svara. Þessi síða bíður enn, svo ekki líta á það sem vantar á hana sem óskráð.",
   stayFailed:

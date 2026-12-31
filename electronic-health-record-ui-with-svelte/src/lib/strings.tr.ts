@@ -160,7 +160,7 @@ export const TR: Strings = {
     draft: {
       what: "Sayfada yazdığınız kaydedilmemiş alanlar, hesabınıza ve o sayfa adresine bağlıdır",
       when: "Kaydedilmemiş yazınız varken boşta kalan oturum sona erdiğinde",
-      kept: "Aynı sayfada tekrar oturum açana, başka biri oturum açana, çıkış yapana, 30 dakika geçene veya sekmeyi kapatana kadar",
+      kept: "Aynı sayfada tekrar oturum açana, başka biri oturum açana, çıkış yapana, 30 dakika geçene veya sekmeyi kapatana kadar. Geri konulamayanlar listelenir ve listeyi silene kadar saklanır.",
     },
     login: {
       what: "Devam eden bir oturum açma işlemi için rastgele bir sayı",
@@ -278,6 +278,12 @@ export const TR: Strings = {
   idleEnded:
     "Bir süre işlem yapılmadığı için oturumunuz kapatılmış olabilir. Kaydedilmemiş şeyler kaybolmuş olabilir.",
   staySignedIn: "Oturumu açık tut",
+  draftLost:
+    "Oturumunuz kapatılmadan önce yazdıklarınızın bir kısmı sayfada bıraktığınız gibi değil. Kaydetmeden önce bu listeyi okuyun ve her formu kontrol edin.",
+  draftTicked: "işaretli",
+  draftNotTicked: "işaretsiz",
+  draftEmpty: "boş",
+  draftDismiss: "Kontrol ettim: bu listeyi sil",
   slowAnswer:
     "Sunucu geç yanıt veriyor. Bu sayfa hâlâ bekliyor; burada görünmeyeni kaydedilmemiş saymayın.",
   stayFailed:

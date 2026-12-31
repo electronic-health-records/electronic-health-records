@@ -141,7 +141,7 @@ export const ZH_TW: Strings = {
     draft: {
       what: "你在頁面上輸入的未儲存欄位，與你的帳號及該頁面網址綁定",
       when: "當存在未儲存輸入且閒置工作階段結束時",
-      kept: "直到你在同一頁面重新登入、他人登入、你登出、經過30分鐘或關閉分頁",
+      kept: "直到你在同一頁面重新登入、他人登入、你登出、經過30分鐘或關閉分頁。無法放回的內容會列出，並保留到您刪除該清單為止。",
     },
     login: {
       what: "用於正在進行的登入的隨機數",
@@ -252,6 +252,12 @@ export const ZH_TW: Strings = {
   idleEnded:
     "因為一段時間沒有操作，您可能已被退出登入。未儲存的內容可能會丟失。",
   staySignedIn: "保持登入",
+  draftLost:
+    "您在被登出之前輸入的部分內容，在頁面上與您離開時不一致。請閱讀此清單，並在儲存前檢查每個表單。",
+  draftTicked: "已勾選",
+  draftNotTicked: "未勾選",
+  draftEmpty: "空白",
+  draftDismiss: "我已核對：刪除此清單",
   slowAnswer:
     "伺服器回應緩慢。本頁面仍在等待，請勿把尚未顯示的內容當作沒有紀錄。",
   stayFailed:

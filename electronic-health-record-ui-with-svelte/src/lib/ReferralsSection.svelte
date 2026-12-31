@@ -309,7 +309,7 @@
         {/each}
       </select>
       <label>
-        <input type="checkbox" bind:checked={late} />
+        <input id="ref-late" type="checkbox" bind:checked={late} />
         {TEXT.allergyLate}
       </label>
       {#if late}

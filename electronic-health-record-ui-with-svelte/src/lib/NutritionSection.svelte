@@ -196,7 +196,11 @@
   <label for="{id}-on">{TEXT.nuOn}</label>
   <input id="{id}-on" type="date" bind:value={form.on} />
   <label>
-    <input type="checkbox" bind:checked={form.weightKnown} />
+    <input
+      id="{id}-weight-known"
+      type="checkbox"
+      bind:checked={form.weightKnown}
+    />
     {TEXT.nuWeightKnown}
   </label>
   {#if form.weightKnown}
@@ -219,7 +223,11 @@
     />
   {/if}
   <label>
-    <input type="checkbox" bind:checked={form.heightKnown} />
+    <input
+      id="{id}-height-known"
+      type="checkbox"
+      bind:checked={form.heightKnown}
+    />
     {TEXT.nuHeightKnown}
   </label>
   {#if form.heightKnown}

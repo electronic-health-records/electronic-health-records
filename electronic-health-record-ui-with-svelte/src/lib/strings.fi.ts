@@ -162,7 +162,7 @@ export const FI: Strings = {
     draft: {
       what: "Sivulle kirjoitetut tallentamattomat kentät, sidottuna tiliisi ja kyseisen sivun osoitteeseen",
       when: "Kun käyttämätön istunto päättyy ja sinulla on tallentamattomia merkintöjä",
-      kept: "Kunnes kirjaudut takaisin samalle sivulle, joku muu kirjautuu sisään, kirjaudut ulos, 30 minuuttia kuluu tai suljet välilehden",
+      kept: "Kunnes kirjaudut takaisin samalle sivulle, joku muu kirjautuu sisään, kirjaudut ulos, 30 minuuttia kuluu tai suljet välilehden. Se, mitä ei voida palauttaa, näytetään luettelossa ja säilytetään, kunnes poistat luettelon.",
     },
     login: {
       what: "Satunnaisluku keskeneräistä kirjautumista varten",
@@ -281,6 +281,12 @@ export const FI: Strings = {
   idleEnded:
     "Teidät on ehkä kirjattu ulos, koska mitään ei tehty hetkeen. Tallentamattomat tiedot ovat voineet kadota.",
   staySignedIn: "Pysy kirjautuneena",
+  draftLost:
+    "Osa siitä, mitä kirjoitit ennen uloskirjautumista, ei ole sivulla sellaisena kuin jätit sen. Lue tämä luettelo ja tarkista jokainen lomake ennen tallentamista.",
+  draftTicked: "valittu",
+  draftNotTicked: "ei valittu",
+  draftEmpty: "tyhjä",
+  draftDismiss: "Olen tarkistanut: poista tämä luettelo",
   slowAnswer:
     "Palvelin vastaa hitaasti. Tämä sivu odottaa vielä, joten älkää olettako, että siltä puuttuvaa tietoa ei ole kirjattu.",
   stayFailed:

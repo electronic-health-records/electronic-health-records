@@ -229,7 +229,12 @@
       <legend>{TEXT.vxAgainst}</legend>
       {#each DISEASE_WORDS as d (d)}
         <label>
-          <input type="checkbox" value={d} bind:group={form.against} />
+          <input
+            id="{id}-against-{d}"
+            type="checkbox"
+            value={d}
+            bind:group={form.against}
+          />
           <bdi lang="en">{DISEASES[d]}</bdi>
         </label>
       {/each}
@@ -237,7 +242,7 @@
   {/if}
   {#if form.outcome === "given"}
     <label>
-      <input type="checkbox" bind:checked={form.dayKnown} />
+      <input id="{id}-day-known" type="checkbox" bind:checked={form.dayKnown} />
       {TEXT.vxDayKnown}
     </label>
   {/if}
@@ -271,7 +276,11 @@
   {/if}
   {#if form.outcome === "given"}
     <label>
-      <input type="checkbox" bind:checked={form.batchKnown} />
+      <input
+        id="{id}-batch-known"
+        type="checkbox"
+        bind:checked={form.batchKnown}
+      />
       {TEXT.vxBatchKnown}
     </label>
     {#if form.batchKnown}
@@ -309,6 +318,7 @@
   {#if (asks || form.asking) && form.outcome !== "none-before"}
     <label>
       <input
+        id="{id}-asking"
         type="checkbox"
         bind:checked={form.asking}
         onchange={() => {

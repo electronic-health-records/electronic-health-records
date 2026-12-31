@@ -386,7 +386,7 @@
           <input id="an-with" bind:value={withWhom} autocomplete="off" />
         {/if}
         <label>
-          <input type="checkbox" bind:checked={leaving} />
+          <input id="asking-leaving" type="checkbox" bind:checked={leaving} />
           {TEXT.anLeaving}
         </label>
         {@render known(

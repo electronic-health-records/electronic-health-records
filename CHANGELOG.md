@@ -32,6 +32,13 @@ and add its link here.
 - Add [check-doc-claims.py](scripts/check-doc-claims.py) with [its tests](scripts/test_check_doc_claims.py) to the `docs-links` gate ([spec/local-ci.md](spec/local-ci.md)): it failed on both lines before the change.
 - Not done / not verified: nothing was built in the apps or the outbox. The check reads only these two edges; the diagram's other solid lines were not checked by it.
 
+## 2026-12-31 — Put back the whole of a draft after an idle sign-out, or say what is missing (AD-51, H-115)
+
+- A field with neither `id` nor `name` (36 checkboxes and radio buttons) was left out of the draft without a word, so a refusal of treatment ticked "may be another person's" could be saved as certain. Each now has an `id`, and a census test keeps it so.
+- What cannot be put back (a form that is closed again, an option not offered, a value the field will not take) is now listed on the page and kept until the person deletes the list. Putting back stops at the first key or pointer press. An unchosen radio button is no longer sent a `change`, which made Svelte choose it.
+- Update the [UI specification](electronic-health-record-ui-with-svelte/spec/index.md), the privacy page's line about `ehr.draft`, `H-025`, and add `H-115` (`open`) in [hazard-log.csv](governance/clinical-safety/hazard-log.csv).
+- Not done / not verified: no run in a real browser or with a live sign-in; no clinician has reviewed it; the new words are machine-written and unreviewed in every language but English.
+
 ## 2026-12-30 — Name the kind of data accessed in every patient access-log entry (EHDS-4, H-009)
 
 - Add `what_for_resource` and `ALL_WHAT` in [me.rs](electronic-health-record-service-with-rust/src/controllers/me.rs) so `GET /api/me/patients/{id}/access-log` (both JSON and CSV) names the specific kind of data accessed for all 42 `policy::Resource` variants and every audited sub-resource (such as `Patient/photo` -> `"photograph"`, `PatientLink` -> `"record links"`, `AllergyIntolerance` -> `"allergies"`, `DiagnosticReport` -> `"test results"`, `AccessLog` -> `"access log"`), falling back to `"record"` only for unlabelled or unknown rows.

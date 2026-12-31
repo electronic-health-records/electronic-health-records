@@ -355,6 +355,7 @@
           {#each HELP as h (h)}
             <label>
               <input
+                id="decision-help-{h}"
                 type="checkbox"
                 checked={help.includes(h)}
                 onchange={(e) =>

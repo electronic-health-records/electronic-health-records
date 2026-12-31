@@ -265,7 +265,11 @@
         <label for="im-site">{TEXT.implantSite}</label>
         <input id="im-site" bind:value={site} autocomplete="off" />
         <label>
-          <input type="checkbox" bind:checked={dayKnown} />
+          <input
+            id="implant-day-known"
+            type="checkbox"
+            bind:checked={dayKnown}
+          />
           {TEXT.implantDayKnown}
         </label>
         {#if dayKnown}

@@ -592,7 +592,7 @@
         required={!noValue}
       />
       <label>
-        <input type="checkbox" bind:checked={noValue} />
+        <input id="vital-no-value" type="checkbox" bind:checked={noValue} />
         {TEXT.vitalNoValueTick}
       </label>
       {#if noValue}

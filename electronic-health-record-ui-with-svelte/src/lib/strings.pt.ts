@@ -162,7 +162,7 @@ export const PT: Strings = {
     draft: {
       what: "Campos não guardados que escreveu na página, ligados à sua conta e ao endereço dessa página",
       when: "Quando uma sessão inativa termina enquanto tem texto por guardar",
-      kept: "Até voltar a iniciar sessão nessa página, outra pessoa iniciar sessão, terminar sessão, passarem 30 minutos ou fechar o separador",
+      kept: "Até voltar a iniciar sessão nessa página, outra pessoa iniciar sessão, terminar sessão, passarem 30 minutos ou fechar o separador. O que não puder ser reposto é listado e conservado até eliminar a lista.",
     },
     login: {
       what: "Um número aleatório para um login em andamento",
@@ -280,6 +280,12 @@ export const PT: Strings = {
   idleEnded:
     "Você pode ter sido desconectado porque nada foi feito por algum tempo. O que não estava salvo pode ter sido perdido.",
   staySignedIn: "Continuar conectado",
+  draftLost:
+    "Parte do que escreveu antes de a sessão terminar não está na página como a deixou. Leia esta lista e verifique cada formulário antes de guardar.",
+  draftTicked: "assinalado",
+  draftNotTicked: "não assinalado",
+  draftEmpty: "vazio",
+  draftDismiss: "Já verifiquei: eliminar esta lista",
   slowAnswer:
     "O servidor está demorando a responder. Esta página ainda está aguardando, portanto não considere como não registrado o que não aparece nela.",
   stayFailed:

@@ -160,7 +160,7 @@ export const VI: Strings = {
     draft: {
       what: "Các trường chưa lưu bạn đã nhập trên trang, gắn với tài khoản của bạn và địa chỉ trang đó",
       when: "Khi phiên không hoạt động kết thúc trong lúc bạn có nội dung chưa lưu",
-      kept: "Cho đến khi bạn đăng nhập lại trên trang đó, người khác đăng nhập, bạn đăng xuất, qua 30 phút hoặc đóng thẻ",
+      kept: "Cho đến khi bạn đăng nhập lại trên trang đó, người khác đăng nhập, bạn đăng xuất, qua 30 phút hoặc đóng thẻ. Những gì không thể đặt lại được liệt kê và giữ cho đến khi bạn xóa danh sách.",
     },
     login: {
       what: "Một số ngẫu nhiên cho lần đăng nhập đang diễn ra",
@@ -279,6 +279,12 @@ export const VI: Strings = {
   idleEnded:
     "Quý vị có thể đã bị đăng xuất vì một lúc không có thao tác nào. Mọi thứ chưa lưu có thể đã mất.",
   staySignedIn: "Giữ đăng nhập",
+  draftLost:
+    "Một phần những gì bạn đã nhập trước khi bị đăng xuất không còn trên trang như bạn để lại. Hãy đọc danh sách này và kiểm tra từng biểu mẫu trước khi lưu.",
+  draftTicked: "đã đánh dấu",
+  draftNotTicked: "chưa đánh dấu",
+  draftEmpty: "trống",
+  draftDismiss: "Tôi đã kiểm tra: xóa danh sách này",
   slowAnswer:
     "Máy chủ đang phản hồi chậm. Trang này vẫn đang chờ, vì vậy đừng coi những gì chưa hiển thị là chưa được ghi nhận.",
   stayFailed:

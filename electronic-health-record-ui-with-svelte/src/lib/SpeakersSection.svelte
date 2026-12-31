@@ -376,7 +376,7 @@
           </button>
         {/if}
         <label>
-          <input type="checkbox" bind:checked={late} />
+          <input id="speaker-late" type="checkbox" bind:checked={late} />
           {TEXT.allergyLate}
         </label>
         {#if late}

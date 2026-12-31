@@ -332,7 +332,11 @@
           {/each}
         </select>
         <label>
-          <input type="checkbox" bind:checked={compelled} />
+          <input
+            id="disclosure-compelled"
+            type="checkbox"
+            bind:checked={compelled}
+          />
           {TEXT.dcCompelled}
         </label>
         <label for="dc-decided">{TEXT.dcDecidedBy}</label>

@@ -5,10 +5,12 @@ import {
   captureDraft,
   clearDraft,
   DRAFT_TTL_MS,
+  keepDraft,
+  mergeDraft,
   restoreDraft,
   saveDraft,
   STORAGE_KEY,
-  takeDraft,
+  readDraft,
 } from "../../src/lib/idle-draft";
 import { watchTyping } from "../../src/lib/typed";
 
@@ -80,18 +82,19 @@ describe("idle draft storage rules (AD-51, H-025)", () => {
 
     // Waiting while signed out keeps the draft until TTL so the same person can sign back in.
     expect(
-      takeDraft(sessionStorage, null, "/en-001/patients/p1", 2_000),
+      readDraft(sessionStorage, null, "/en-001/patients/p1", 2_000),
     ).toBeNull();
     expect(sessionStorage.getItem(STORAGE_KEY)).not.toBeNull();
 
-    // Same person, same page: restored once and immediately cleared from storage.
-    const taken = takeDraft(
+    // Same person, same page: given back, and kept until it is known what could not be put back.
+    const taken = readDraft(
       sessionStorage,
       "clinician-a",
       "/en-001/patients/p1",
       2_000,
     );
     expect(taken).toEqual(draft);
+    keepDraft(sessionStorage, taken!, []);
     expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull();
 
     // Apply onto a freshly rendered page and verify input events fire.
@@ -125,19 +128,19 @@ describe("idle draft storage rules (AD-51, H-025)", () => {
 
     saveDraft(sessionStorage, draft);
     expect(
-      takeDraft(sessionStorage, "clinician-b", "/en-001/patients/p1", 2_000),
+      readDraft(sessionStorage, "clinician-b", "/en-001/patients/p1", 2_000),
     ).toBeNull();
     expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull();
 
     saveDraft(sessionStorage, draft);
     expect(
-      takeDraft(sessionStorage, "clinician-a", "/en-001/patients/p2", 2_000),
+      readDraft(sessionStorage, "clinician-a", "/en-001/patients/p2", 2_000),
     ).toBeNull();
     expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull();
 
     saveDraft(sessionStorage, draft);
     expect(
-      takeDraft(
+      readDraft(
         sessionStorage,
         "clinician-a",
         "/en-001/patients/p1",
@@ -161,9 +164,11 @@ describe("idle draft storage rules (AD-51, H-025)", () => {
     document.body.appendChild(root);
     const inputs = root.querySelectorAll<HTMLInputElement>("input");
 
-    // Empty subject or no usable fields yields null; saveDraft(null) clears storage.
+    // An empty subject yields null. A field with nothing to find it by is kept, to be listed.
     expect(captureDraft(root, inputs, "", "/p1", 1_000)).toBeNull();
-    expect(captureDraft(root, [inputs[2]], "u1", "/p1", 1_000)).toBeNull();
+    expect(
+      captureDraft(root, [inputs[2]], "u1", "/p1", 1_000)!.fields,
+    ).toMatchObject([{ key: "", value: "unnamed", listed: true }]);
 
     // Name-based keying distinguishes multiple inputs with the same name and ignores duplicates.
     const named = captureDraft(
@@ -176,6 +181,7 @@ describe("idle draft storage rules (AD-51, H-025)", () => {
     expect(named!.fields.map((f) => f.key)).toEqual([
       "name:input:dose:0",
       "name:input:dose:1",
+      "",
     ]);
 
     saveDraft(sessionStorage, named);
@@ -207,11 +213,11 @@ describe("idle draft storage rules (AD-51, H-025)", () => {
       }),
     ]) {
       sessionStorage.setItem(STORAGE_KEY, bad);
-      expect(takeDraft(sessionStorage, "u1", "/p1", 2_000)).toBeNull();
+      expect(readDraft(sessionStorage, "u1", "/p1", 2_000)).toBeNull();
       expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull();
     }
 
-    // Throwing storage never throws out of saveDraft / takeDraft / clearDraft.
+    // Throwing storage never throws out of saveDraft / readDraft / clearDraft.
     const broken = {
       getItem: () => {
         throw new Error("denied");
@@ -225,7 +231,7 @@ describe("idle draft storage rules (AD-51, H-025)", () => {
     } as unknown as Storage;
     expect(() => saveDraft(broken, named)).not.toThrow();
     expect(() => clearDraft(broken)).not.toThrow();
-    expect(takeDraft(broken, "u1", "/p1", 2_000)).toBeNull();
+    expect(readDraft(broken, "u1", "/p1", 2_000)).toBeNull();
 
     // Async-mounted fields are restored once they appear, and unknown/bad keys stop on timeout.
     const container = document.createElement("div");
@@ -257,6 +263,107 @@ describe("idle draft storage rules (AD-51, H-025)", () => {
     );
     await new Promise((r) => setTimeout(r, 30));
     stop2();
+    root.remove();
+  });
+});
+
+describe("what a restore cannot put back (AD-51, H-115)", () => {
+  const item = (over: object) => ({
+    key: "id:x",
+    kind: "value" as const,
+    value: "v",
+    label: "X",
+    ...over,
+  });
+  const draftOf = (fields: ReturnType<typeof item>[]) => ({
+    subject: "u1",
+    path: "/p1",
+    savedAt: 1_000,
+    fields,
+  });
+
+  beforeEach(() => vi.useFakeTimers({ now: 2_000 }));
+  afterEach(() => {
+    vi.useRealTimers();
+    sessionStorage.clear();
+  });
+
+  it("tells of a missing option, a value the field refuses, and a value changed back", async () => {
+    const root = document.createElement("div");
+    root.innerHTML = `
+      <select id="s"><option value="a">A</option></select>
+      <input id="d" type="date" />
+      <input id="reset" />
+      <input id="same" />
+      <input id="same" />
+      <p id="note">no time can be typed here</p>
+    `;
+    root.querySelector("#reset")!.addEventListener("change", (e) => {
+      (e.target as HTMLInputElement).value = "";
+    });
+    const done = vi.fn();
+    restoreDraft(
+      root,
+      draftOf([
+        item({ key: "id:s", value: "b", label: "Choice" }),
+        item({ key: "id:d", value: "not a day", label: "Day" }),
+        item({ key: "id:reset", label: "Reset" }),
+        item({ key: "id:note", label: "Note" }),
+        item({ key: "", listed: true, label: "Unkeyed" }),
+      ]),
+      done,
+    );
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(done).toHaveBeenCalledOnce();
+    expect(
+      done.mock.calls[0]![0].map((f: { label: string }) => f.label),
+    ).toEqual(["Choice", "Day", "Reset", "Note", "Unkeyed"]);
+  });
+
+  it("stops putting back once the person presses something", async () => {
+    const root = document.createElement("div");
+    document.body.appendChild(root);
+    const done = vi.fn();
+    restoreDraft(root, draftOf([item({})]), done);
+    root.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    expect(done).toHaveBeenCalledOnce();
+    // A form that opens now may be about something else: nothing is put in it.
+    root.innerHTML = '<input id="x" />';
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(root.querySelector("input")!.value).toBe("");
+    expect(done).toHaveBeenCalledOnce();
+    root.remove();
+  });
+
+  it("does not key two elements with one id as one, and keeps what is still owed", () => {
+    const root = document.createElement("div");
+    root.innerHTML =
+      '<input id="same" value="a" /><input id="same" value="b" />';
+    document.body.appendChild(root);
+    const draft = captureDraft(
+      root,
+      root.querySelectorAll("input"),
+      "u1",
+      "/p1",
+      1_000,
+    )!;
+    expect(draft.fields.map((f) => [f.key, f.listed])).toEqual([
+      ["", true],
+      ["", true],
+    ]);
+    saveDraft(sessionStorage, draftOf([item({ listed: true, value: "old" })]));
+    const merged = mergeDraft(
+      sessionStorage,
+      draftOf([item({ value: "new" })]),
+      "u1",
+      "/p1",
+      2_000,
+    )!;
+    expect(merged.fields.map((f) => f.value)).toEqual(["new", "old"]);
+    expect(
+      mergeDraft(sessionStorage, null, "u1", "/p1", 2_000)!.fields,
+    ).toHaveLength(1);
+    expect(mergeDraft(sessionStorage, null, "u2", "/p1", 2_000)).toBeNull();
     root.remove();
   });
 });
@@ -334,6 +441,7 @@ describe("Layout idle timeout draft round-trip (AD-51, H-025)", () => {
     expect(document.querySelector<HTMLInputElement>("#note")!.value).toBe(
       "keep this note",
     );
+    await vi.advanceTimersByTimeAsync(10_000);
     expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull();
   });
 });

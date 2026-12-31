@@ -163,7 +163,7 @@ export const DE: Strings = {
     draft: {
       what: "Nicht gespeicherte Eingaben auf der Seite, gebunden an Ihr Konto und diese Seitenadresse",
       when: "Wenn eine inaktive Sitzung endet, während ungespeicherte Eingaben vorhanden sind",
-      kept: "Bis Sie sich auf derselben Seite erneut anmelden, sich jemand anderes anmeldet, Sie sich abmelden, 30 Minuten vergehen oder Sie den Tab schließen",
+      kept: "Bis Sie sich auf derselben Seite erneut anmelden, sich jemand anderes anmeldet, Sie sich abmelden, 30 Minuten vergehen oder Sie den Tab schließen. Was nicht zurückgesetzt werden kann, wird aufgelistet und aufbewahrt, bis Sie die Liste löschen.",
     },
     login: {
       what: "Eine Zufallszahl für eine laufende Anmeldung",
@@ -282,6 +282,12 @@ export const DE: Strings = {
   idleEnded:
     "Sie wurden möglicherweise abgemeldet, weil eine Weile nichts getan wurde. Nicht Gespeichertes kann verloren sein.",
   staySignedIn: "Angemeldet bleiben",
+  draftLost:
+    "Einiges von dem, was Sie vor der Abmeldung eingegeben haben, steht nicht mehr so auf der Seite, wie Sie es verlassen haben. Lesen Sie diese Liste und prüfen Sie jedes Formular, bevor Sie speichern.",
+  draftTicked: "angekreuzt",
+  draftNotTicked: "nicht angekreuzt",
+  draftEmpty: "leer",
+  draftDismiss: "Ich habe es geprüft: diese Liste löschen",
   slowAnswer:
     "Der Server antwortet langsam. Diese Seite wartet noch: Was hier fehlt, darf nicht als nicht erfasst gelten.",
   stayFailed:

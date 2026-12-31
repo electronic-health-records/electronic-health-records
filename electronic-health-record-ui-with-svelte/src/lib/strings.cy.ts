@@ -175,7 +175,7 @@ export const CY: Strings = {
     draft: {
       what: "Meysydd heb eu cadw a deipiwyd ar y dudalen, wedi eu clymu i’ch cyfrif a chyfeiriad y dudalen honno",
       when: "Pan ddaw sesiwn segur i ben tra bod gennych deipio heb ei gadw",
-      kept: "Nes y byddwch yn mewngofnodi eto ar y dudalen honno, i rywun arall fewngofnodi, i chi allgofnodi, i 30 munud basio, neu i chi gau’r tab",
+      kept: "Nes y byddwch yn mewngofnodi eto ar y dudalen honno, i rywun arall fewngofnodi, i chi allgofnodi, i 30 munud basio, neu i chi gau’r tab. Rhestrir yr hyn na ellir ei roi yn ôl, a'i gadw nes i chi ddileu'r rhestr.",
     },
     login: {
       what: "Rhif ar hap ar gyfer mewngofnodi sydd ar y gweill",
@@ -294,6 +294,12 @@ export const CY: Strings = {
   idleEnded:
     "Efallai eich bod wedi cael eich allgofnodi oherwydd na wnaed dim am gyfnod. Efallai bod unrhyw beth heb ei gadw wedi'i golli.",
   staySignedIn: "Aros wedi mewngofnodi",
+  draftLost:
+    "Nid yw peth o'r hyn a deipiwyd gennych cyn i chi gael eich allgofnodi ar y dudalen fel y gadawsoch ef. Darllenwch y rhestr hon a gwiriwch bob ffurflen cyn cadw.",
+  draftTicked: "wedi'i dicio",
+  draftNotTicked: "heb ei dicio",
+  draftEmpty: "gwag",
+  draftDismiss: "Rwyf wedi gwirio: dileer y rhestr hon",
   slowAnswer:
     "Mae'r gweinydd yn araf yn ateb. Mae'r dudalen hon yn dal i aros, felly peidiwch â chymryd nad yw rhywbeth sydd ar goll ohoni wedi'i gofnodi.",
   stayFailed:

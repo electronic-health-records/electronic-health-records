@@ -371,7 +371,7 @@
     <p>{TEXT.accessWhoWithheld.replace("{id}", ltr(id))}</p>
   </div>
   <label>
-    <input type="checkbox" bind:checked={whoChecked} />
+    <input id="access-who-checked" type="checkbox" bind:checked={whoChecked} />
     {TEXT.accessWhoChecked}
   </label>
 {:else if whoStatus !== null}
@@ -469,6 +469,7 @@
           {#each PROXY_SCOPES as s (s)}
             <label>
               <input
+                id="proxy-scope-{s}"
                 type="checkbox"
                 checked={proxyScopes.includes(s)}
                 onchange={(e) =>
@@ -565,7 +566,11 @@
     {/if}
     <form onsubmit={addConsent}>
       <label>
-        <input type="checkbox" bind:checked={cform.nationalOptOut} />
+        <input
+          id="consent-opt-out"
+          type="checkbox"
+          bind:checked={cform.nationalOptOut}
+        />
         {TEXT.consentOptOutBox}
       </label>
       {#if !cform.nationalOptOut}
@@ -580,6 +585,7 @@
             {#each values as v (v)}
               <label>
                 <input
+                  id="consent-{field}-{v}"
                   type="checkbox"
                   checked={cform[field].includes(v)}
                   onchange={(e) => toggle(field, v, e.currentTarget.checked)}

@@ -432,7 +432,7 @@
       >
         {@render fields("rh", false)}
         <label>
-          <input type="checkbox" bind:checked={late} />
+          <input id="rh-late" type="checkbox" bind:checked={late} />
           {TEXT.allergyLate}
         </label>
         {#if late}
