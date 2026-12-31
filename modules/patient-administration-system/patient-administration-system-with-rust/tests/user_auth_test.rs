@@ -1166,6 +1166,13 @@ async fn administrator_only_routes_refuse_a_user_without_the_admin_attribute() {
         ("GET", "/api/admin/subscriptions"),
         ("POST", "/api/admin/subscriptions/1"),
         ("PUT", "/api/admin/messaging/pause"),
+        // The outbox: its rows can name a person and a suspected condition.
+        ("GET", "/api/admin/outbox/unpublished"),
+        ("GET", "/api/admin/outbox/dead-letters"),
+        ("POST", "/api/admin/outbox/dead-letters/1/replay"),
+        ("POST", "/api/admin/outbox/dead-letters/1/skip"),
+        // A route added under /api/admin later is closed until somebody decides otherwise.
+        ("GET", "/api/admin/a-route-added-later"),
         // Record holds and retention dispositions.
         ("GET", "/api/record-holds"),
         ("POST", "/api/record-holds/1/release"),
@@ -1177,6 +1184,12 @@ async fn administrator_only_routes_refuse_a_user_without_the_admin_attribute() {
         // Audit reads and bulk exports.
         ("GET", "/api/audit/recent"),
         ("GET", "/api/audit/export"),
+        ("GET", "/api/patients/1/audit"),
+        ("GET", "/api/patients/1/audit/local"),
+        ("GET", "/api/practitioners/1/audit"),
+        // The dashboard shows recent audit entries, in its own panel and in the whole page.
+        ("GET", "/dashboard"),
+        ("GET", "/dashboard/audit"),
         ("GET", "/api/patients/export.csv"),
         ("GET", "/api/patients/1/subject-access"),
         ("GET", "/fhir/$export"),
@@ -1204,6 +1217,8 @@ async fn administrator_only_routes_refuse_a_user_without_the_admin_attribute() {
         ("GET", "/api/tolerances"),
         ("GET", "/api/tolerances/status"),
         ("GET", "/api/patients"),
+        ("POST", "/api/audit/reads"),
+        ("GET", "/dashboard/wards"),
         ("POST", "/api/echo"),
     ] {
         let (st, _) = call(&app, method, path, Some(&write), &[]).await;

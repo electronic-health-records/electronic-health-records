@@ -62,6 +62,12 @@ and add its link here.
 - Update the [UI specification](electronic-health-record-ui-with-svelte/spec/index.md), the privacy page's line about `ehr.draft`, `H-025`, and add `H-115` (`open`) in [hazard-log.csv](governance/clinical-safety/hazard-log.csv).
 - Not done / not verified: no run in a real browser or with a live sign-in; no clinician has reviewed it; the new words are machine-written and unreviewed in every language but English.
 
+## 2026-12-31 — Patient administration: keep the outbox and the audit panel for administrators (audit finding 8, PAS H-36)
+
+- A verified read-only or write token could read the event outbox, whose rows can name a person and a suspected condition, and the latest audit entries on the dashboard. Everything under `/api/admin` now needs `access=admin` or the service token, by prefix, and so do `/dashboard`, `/dashboard/audit` and the audit of one patient or practitioner.
+- A caller that used a write token for dead-letter replay or skip, or opened the dashboard without the administrator attribute, now gets 403.
+- Not done: the staff suspicion routes still show suspicions by design, the separate operator front-end has no roles and still shows its audit panel, and no deployment or Clinical Safety Officer checked the new row.
+
 ## 2026-12-31 — Patient administration: the settings start-up test checks all five subsystems (audit finding 27)
 
 - The test set `PAS_WORKING_DAYS`, which is not a setting, and checked two of the five names, so three checks could be deleted with it green. It now uses `PAS_NON_WORKING_DAYS` and asserts all five. Deleting the suspicion profile, triage target or calendar check makes it fail.

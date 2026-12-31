@@ -533,8 +533,9 @@ fn is_service(claims: &Claims) -> bool {
     has_attr(claims, "svc", "true")
 }
 
-/// Setting or clearing a tolerance, acknowledging its alert (TOL-1), reading operational metrics (QUAL-16),
-/// managing event subscriptions (NEW-4), reading audit logs or bulk patient exports, and changing clinical/safety
+/// Setting or clearing a tolerance, acknowledging its alert (TOL-1), everything under `/api/admin` (metrics, jobs,
+/// event subscriptions, the messaging pause and the outbox), reading audit logs (the dashboard's audit panel
+/// included) or bulk patient exports, and changing clinical/safety
 /// governance gates (no-show reviews/rollout, urgent follow-up policies, virtual-ok approvals, deprivation lookup,
 /// identity proofing writes) belong to the project administrator.
 /// Reading tolerances and running the tolerance check stay open to any caller the policy lets in.
@@ -550,14 +551,10 @@ pub fn administrator_only(method: &Method, path: &str) -> bool {
         .strip_prefix("/api/tolerances/")
         .is_some_and(|m| m != "status" && m != "evaluate");
     let ack = rest.starts_with("/api/tolerance-alerts/") && rest.ends_with("/acknowledge");
-    // The operational numbers (QUAL-16) are for the administrator too.
-    let metrics =
-        (rest == "/api/admin/metrics" || rest == "/api/admin/jobs") && *method == Method::GET;
-    // Who may be sent notifications about patients is an administrator's decision (NEW-4).
-    let subscriptions =
-        rest == "/api/admin/subscriptions" || rest.starts_with("/api/admin/subscriptions/");
-    // Stopping every message to patients, seeing whether they are stopped, and starting them again (FR-248).
-    let messaging_pause = rest == "/api/admin/messaging/pause";
+    // Everything under `/api/admin`, by every method: operational numbers (QUAL-16), who is sent notifications
+    // (NEW-4), the messaging pause (FR-248) and the outbox, whose rows can name a person and a suspected condition.
+    // By prefix, so that a route added later is closed until somebody decides otherwise.
+    let admin = rest == "/api/admin" || rest.starts_with("/api/admin/");
     // Holding a patient's records, and deciding to keep or dispose of them, reads included (FR-254).
     let retention = rest == "/api/record-holds"
         || rest.starts_with("/api/record-holds/")
@@ -577,15 +574,20 @@ pub fn administrator_only(method: &Method, path: &str) -> bool {
         || rest.starts_with("/fhir/$export-status/")
         || rest.starts_with("/fhir/$export-file/");
     // A subject access export (OEMR-2) is everything held about one person, so it is an export too.
+    // The audit of one record, and the dashboard, which shows the latest audit entries, are audit reads too.
+    let record_audit = (rest.starts_with("/api/patients/")
+        || rest.starts_with("/api/practitioners/"))
+        && (rest.ends_with("/audit") || rest.ends_with("/audit/local"));
     let audit_or_export = *method == Method::GET
         && (rest.starts_with("/api/audit/")
+            || record_audit
+            || rest == "/dashboard"
+            || rest == "/dashboard/audit"
             || rest.starts_with("/api/patients/export.")
             || (rest.starts_with("/api/patients/") && rest.ends_with("/subject-access")));
     (tolerance && matches!(*method, Method::PUT | Method::DELETE))
         || (ack && *method == Method::POST)
-        || metrics
-        || subscriptions
-        || messaging_pause
+        || admin
         || retention
         || governance_write
         || audit_or_export
@@ -815,6 +817,15 @@ mod tests {
             (&get, "/api/admin/subscriptions"),
             (&delete, "/api/admin/subscriptions/1"),
             (&get, "/api/admin/messaging/pause"),
+            (&post, "/api/admin/metrics"),
+            (&get, "/api/admin"),
+            (&get, "/api/admin/outbox/unpublished"),
+            (&post, "/api/admin/outbox/dead-letters/1/replay"),
+            (&get, "/api/patients/1/audit"),
+            (&get, "/api/patients/1/audit/local"),
+            (&get, "/api/practitioners/1/audit"),
+            (&get, "/dashboard"),
+            (&get, "/dashboard/audit"),
             (&get, "/api/record-holds"),
             (&delete, "/api/record-holds/1"),
             (&get, "/api/retention-dispositions"),
@@ -842,8 +853,13 @@ mod tests {
             (&get, "/api/tolerance-alerts/1/acknowledge"),
             (&post, "/api/tolerance-alerts/1"),
             (&post, "/api/work-items/1/acknowledge"),
-            (&post, "/api/admin/metrics"),
+            (&get, "/api/administrators"),
             (&get, "/api/patients/1"),
+            (&get, "/api/patients/1/auditor"),
+            (&get, "/api/encounters/1/audit"),
+            (&get, "/dashboard/wards"),
+            (&get, "/dashboard/outbox"),
+            (&post, "/api/audit/reads"),
             (&get, "/api/encounters/1/record-holds"),
             (&get, "/api/encounters/1/retention-dispositions"),
             (&get, "/api/noshow/reviews"),
@@ -1095,8 +1111,6 @@ mod tests {
             (Method::GET, "/api/tolerances/status"),
             (Method::POST, "/api/tolerances/evaluate"),
             (Method::GET, "/api/tolerance-alerts"),
-            (Method::GET, "/api/admin/outbox/unpublished"),
-            (Method::POST, "/api/admin/metrics"),
             (Method::PUT, "/api/letter-templates/1"),
             (Method::GET, "/api/patients/abc/export"),
         ] {

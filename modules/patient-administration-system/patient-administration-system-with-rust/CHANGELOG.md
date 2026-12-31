@@ -5,6 +5,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- **Audit finding 8 (H-36)**. `/api/admin/*` by prefix, `/dashboard`, `/dashboard/audit` and the per-record audit reads are administrator-only. Write tokens can no longer replay or skip dead letters.
 - **AD-102 (FR-139, H-08, H-15)**. Commit the link claim, action and optional voice receipt together. An exact redelivery before expiry gets the original answer. No replay for old callers without a press ID. Migration 109 does not recover earlier actions. No live carrier test.
 
 - **AD-99 (FR-270, H-35)**. Exercise the read-only follow-up report on synthetic merge histories and request mismatches. No change to merge behaviour or testing on live data.

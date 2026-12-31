@@ -7,6 +7,12 @@ the member crates at a point in time. For per-crate detail, see:
 - [`patient-administration-system-frontend/CHANGELOG.md`](patient-administration-system-frontend/CHANGELOG.md)
 - [`patient-administration-system-ui-with-svelte/CHANGELOG.md`](patient-administration-system-ui-with-svelte/CHANGELOG.md)
 
+## 2026-12-31 — Keep the outbox and the audit panel for administrators (audit finding 8, PAS H-36)
+
+- A verified read-only or write token could read the event outbox, whose rows can name a person and a suspected condition, and the latest audit entries on the dashboard. Everything under `/api/admin` now needs `access=admin` or the service token, by prefix, and so do `/dashboard`, `/dashboard/audit` and the audit of one patient or practitioner.
+- A caller that used a write token for dead-letter replay or skip, or opened the dashboard without the administrator attribute, now gets 403.
+- Not done: the staff suspicion routes still show suspicions by design, the separate operator front-end has no roles and still shows its audit panel, and no deployment or Clinical Safety Officer checked the new row.
+
 ## 2026-12-31 — The settings start-up test checks all five subsystems (audit finding 27)
 
 - The test set `PAS_WORKING_DAYS`, which is not a setting, and checked two of the five names, so three checks could be deleted with it green. It now uses `PAS_NON_WORKING_DAYS` and asserts all five. Deleting the suspicion profile, triage target or calendar check makes it fail.
