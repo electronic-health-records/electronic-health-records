@@ -37,7 +37,7 @@
   }
 
   const placed = $derived.by((): Map<string, Placed> => {
-    const map = new Map<string, Placed>();
+    const entries: [string, Placed][] = [];
     for (let position = 0; position <= maxPosition; position += 1) {
       let y = MARGIN;
       const atPosition = graph.nodes
@@ -51,7 +51,7 @@
         );
       for (const node of atPosition) {
         const nodeHeight = Math.max(4, node.value * PIXELS_PER_INSTANCE);
-        map.set(node.id, {
+        entries.push([node.id, {
           id: node.id,
           label: node.label,
           position: node.position,
@@ -59,11 +59,11 @@
           x: MARGIN + position * COLUMN_WIDTH,
           y,
           height: nodeHeight,
-        });
+        }]);
         y += nodeHeight + 6;
       }
     }
-    return map;
+    return new Map(entries);
   });
 
   const height = $derived(

@@ -224,7 +224,7 @@
             <ul class="stack">
                 {#each instances as instance (instance.pid)}
                     <li class="surface row">
-                        <a href={`/board`}>{instance.subject_ref}</a>
+                        <a href="/board">{instance.subject_ref}</a>
                         <span class="muted">{instance.status}</span>
                         <span class="muted">{instance.urgency}</span>
                         <span class="muted small">{instance.enrolled_on}</span>

@@ -83,6 +83,12 @@ and add its link here.
 - The test set `PAS_WORKING_DAYS`, which is not a setting, and checked two of the five names, so three checks could be deleted with it green. It now uses `PAS_NON_WORKING_DAYS` and asserts all five. Deleting the suspicion profile, triage target or calendar check makes it fail.
 - Test only: no behaviour changed.
 
+## 2026-12-31 — Lint the care pathway UI with ESLint (audit of 31 December, finding 33)
+
+- The care pathway UI's `lint` only checked format. It now runs ESLint with the config and versions the other UIs use, and the nine errors that found are fixed, none excepted: five unkeyed `each` blocks, two `Map`s changed after being made, a needless mustache and a rethrown error that dropped its cause.
+- [test_ui_lint.py](scripts/test_ui_lint.py), in `docs-gates`, fails when a UI's `lint` does not run ESLint; it named this one before the change. The lockfile gains 106 packages and moves no version.
+- Not done / not verified: the lint, type check, unit tests and a build ran; the browser tests did not. `svelte-check` still warns of 16 deprecations.
+
 ## 2026-12-31 — Run the tests that read a document when it changes (audit of 31 December, finding 10)
 
 - A change to a feature file the service executes, the HL7 samples page, or a document a module's tests read was classed as documents only: no test job ran and `ci-ok` was green. [ci-changes.sh](scripts/ci-changes.sh) now runs the reading project for `spec/features/`, the samples page, nine patient administration documents and pages, a care pathway crate's README, and the vaccinations and nutrition READMEs that `crate_pages` reads (the last two, and `operations/`, were not in the report).

@@ -46,7 +46,7 @@
             await repo.update(pid, updated, version);
         } catch (err) {
             if (err instanceof ApiError && err.status === 412) {
-                throw new Error(t("edit.changedElsewhere"));
+                throw new Error(t("edit.changedElsewhere"), { cause: err });
             }
             throw err;
         }

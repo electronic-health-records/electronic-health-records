@@ -83,8 +83,10 @@
       if (request !== latestRead) return;
       const firstNew = items.length;
       // Inserts between offset-based pages can repeat a pair.
-      const byId = new Map(items.map((item) => [item.id, item]));
-      for (const item of page.items) byId.set(item.id, item);
+      // A later read of the same pair replaces the earlier one, in its place.
+      const byId = new Map(
+        [...items, ...page.items].map((item) => [item.id, item]),
+      );
       items = [...byId.values()];
       next = page.next;
       if (
