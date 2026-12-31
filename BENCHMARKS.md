@@ -97,8 +97,9 @@ the link, login, TLS, lost packets, the HL7 feed, the mix, a longer run, and mor
   (706 ms) and broke it at 64 (1,149 ms), where the run stopped. No request failed. Throughput did not rise with
   workers past 4 (132 a second at 4, 80 to 144 from 8 to 64), and moved about from level to level.
 - **Soak** (the mix, open loop at 50 a second, 3 minutes in 30 s windows, not the profile's 10): 9,000 requests,
-  none failed or dropped, p95 12.9 ms; the last window's p95 was 1.06 times the first's, so no drift showed in 3
-  minutes. A 10 minute or longer soak was not run.
+  none failed or dropped, p95 12.9 ms overall. By window the p95 was 9.35, 33.66, 15.96, 15.14, 12.86 and 9.95 ms.
+  The drift rule compares the last with the first (1.06 times), which are the two lowest; the second was 3.6 times the
+  first. Three minutes of uneven windows say little about drift. A 10 minute or longer soak was not run.
 - **Pool size** (register, then read, at 32 workers, one 10 s run each, a fresh database each time):
 
 | Pool | Register per second | Register p95 ms | Read per second | Read p95 ms |
@@ -115,7 +116,8 @@ the link, login, TLS, lost packets, the HL7 feed, the mix, a longer run, and mor
 
 `run-local.sh` sampled `pg_stat_activity` five times a second during each run. In the standard run, of 35,000
 samples of busy sessions, **29,300 (84 percent) were waiting on `Lock advisory`**, the audit chain's lock; 4,700
-were running. The stress, soak and pool runs show the same order (`*-waits.txt` beside the results). With a pool
+were running. The stress and pool runs show the same order (`*-waits.txt` beside the results); no wait events
+were kept for the soak. With a pool
 of 50 more sessions waited on the lock than with 20, and no more work was done.
 
 This moves CQ-18 from a hypothesis towards a finding: most of the database's time under load is spent queueing for
@@ -168,7 +170,7 @@ ever returns that many (it returns at most 50).
 - The tree was dirty (the harness itself, not the service), so `dirty` is true in the JSON.
 - The database ran on the same host as the service, not in the Podman VM the 2026-10-30 run used, so the two runs
   do not compare directly.
-- One CI run, read above; the scheduled nightly run has not happened yet.
+- One CI run had been read when this was written; the first scheduled nightly ran the next day and is read above.
 
 ## The 2026-10-30 run
 **One laptop run on 2026-10-30, kept for comparison. Not a capacity claim.** Nothing here says what a deployment can carry; it says what

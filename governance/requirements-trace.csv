@@ -3,7 +3,7 @@ FR-1.1,electronic-health-record-matcher-with-rust/tests/main/matching.rs::compar
 FR-1.2,electronic-health-record-service-with-rust/tests/http_patients.rs::a_likely_duplicate_is_409_with_candidates_and_an_override_needs_a_reason; electronic-health-record-service-with-rust/tests/candidate_recall.rs::which_kinds_of_duplicate_are_retrieved_and_which_are_never_looked_at,3 of 19 kinds of duplicate are never looked at
 FR-1.3,electronic-health-record-service-with-rust/tests/links_store.rs::property_unmerging_everything_restores_every_record_exactly; electronic-health-record-service-with-rust/tests/links_store.rs::bad_merges_are_refused_with_a_reason,
 FR-1.4,electronic-health-record-service-with-rust/tests/patients_store.rs::search_finds_current_versions_by_name_prefix_birth_date_and_identifier,No search by a name that sounds alike
-FR-1.5,,
+FR-1.5,electronic-health-record-service-with-rust/tests/http_patient_match.rs::match_answers_the_stored_record_with_a_score_and_grade_links_nothing_and_audits_ids_only; electronic-health-record-service-with-rust/tests/http_patient_match.rs::match_leaves_out_a_patient_whose_refusal_of_disclosure_hides_them,R4 only; the tests need PostgreSQL
 FR-2.1,electronic-health-record-service-with-rust/tests/audit_chain.rs::appended_rows_form_an_intact_chain_keyed_and_unkeyed; electronic-health-record-service-with-rust/tests/audit_coverage.rs::a_successful_read_of_a_patient_record_leaves_an_audit_row; electronic-health-record-service-with-rust/tests/http_audit_refusal.rs::a_write_whose_audit_row_cannot_be_written_is_refused_on_every_covered_route,The chain has no witness outside (QA-11)
 FR-2.2,electronic-health-record-service-with-rust/tests/audit_chain.rs::the_audit_search_filters_pages_newest_first_and_refuses_bad_criteria,
 FR-3.1,electronic-health-record-service-with-rust/tests/patients_store.rs::versions_cannot_be_changed_or_removed; electronic-health-record-service-with-rust/tests/entries_store.rs::a_list_as_at_a_time_is_what_the_record_held_then,
@@ -13,7 +13,7 @@ FR-3.4,electronic-health-record-service-with-rust/src/terminology.rs::validate_c
 FR-3.5,electronic-health-record-ui-with-svelte/tests/unit/patient-banner.test.ts::never reads as no allergies while they are unknown; electronic-health-record-ui-with-svelte/tests/unit/summary.test.ts::keeps a newest reading with no value rather than showing an older value as current; electronic-health-record-ui-with-svelte/tests/e2e/patients.spec.ts::a small screen keeps identity and allergies in sight and the page usable,"The summary shows no result or medicine"
 FR-4.1,electronic-health-record-service-with-rust/electronic-health-record-domain/src/policy.rs::invariants_hold_across_the_whole_matrix; electronic-health-record-service-with-rust/tests/http_roles.rs::roles_consent_and_break_glass_through_the_router,The permission table is unreviewed
 FR-4.2,electronic-health-record-service-with-rust/tests/break_glass_store.rs::a_grant_ends_at_four_hours_to_the_microsecond_and_is_overdue_just_after_the_limit; electronic-health-record-service-with-rust/tests/break_glass_store.rs::a_grant_waits_for_review_by_someone_else_and_is_reviewed_once,
-FR-4.3,electronic-health-record-service-with-rust/electronic-health-record-domain/src/masking.rs::what_is_withheld_changes_nothing_in_the_answer,In part: three lists only; no screen and no other record carries a label
+FR-4.3,electronic-health-record-service-with-rust/electronic-health-record-domain/src/masking.rs::what_is_withheld_changes_nothing_in_the_answer,In part: six lists only; screens show and set labels on two of them; no other record carries a label
 FR-4.4,,
 FR-4.5,electronic-health-record-service-with-rust/tests/audit_chain.rs::the_patient_log_is_one_patients_rows_newest_first_in_pages_without_detail,
 FR-4.6,electronic-health-record-service-with-rust/electronic-health-record-domain/src/policy.rs::break_glass_shows_a_labelled_record_and_does_not_override_a_consent_refusal; electronic-health-record-service-with-rust/electronic-health-record-domain/src/masking.rs::break_the_glass_shows_everything_labels_that_cannot_be_read_included,"In part: three lists can carry a label, a refusal of consent is not lifted (OQ-PI8), and nothing asks whether a life or a limb is at risk"
@@ -54,4 +54,4 @@ FR-9.3,,
 FR-9.4,,
 FR-9.5,electronic-health-record-ui-with-svelte/tests/e2e/budgets.spec.ts::budget: record an allergy from the search page,
 FR-9.6,electronic-health-record-service-with-rust/tests/chaos_api.rs::no_route_panics_answers_500_or_leaks_internals_under_hostile_input,
-FR-9.7,,
+FR-9.7,scripts/test_backup_restore_drill.sh::a good restore passes,"In part: a restore drill script only; no scheduled backup, no point-in-time recovery and no witnessed restore"

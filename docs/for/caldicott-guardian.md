@@ -25,7 +25,7 @@ The log of who opened their record, and whether it was printed.
 
 ## What needs your judgement
 
-- Labels that hide an entry work on three lists only, and not on allergies.
+- Labels that hide an entry work on six lists only, and not on allergies.
 - Paper, photographs of a screen and what is copied by hand are outside every control. A print is recorded.
 - When figures about groups of patients may be released, and how small numbers are hidden (OQ-AR1 in
   [open questions](../../spec/16-open-questions.md)).

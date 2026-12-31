@@ -3,7 +3,7 @@
 Build open-source electronic health record (EHR) software that is **safe, standards-native, auditable and usable**.
 
 - **Safe**: an append-only longitudinal record; wrong-patient and missed-result hazards designed against, not patched.
-- **Standards-native**: FHIR R4 is both the data model and the API; SNOMED CT, LOINC and UCUM for codes.
+- **Standards-native**: FHIR R4 is the target for both the data model and the API; SNOMED CT, LOINC and UCUM for codes. As built, the record is kept in its own append-only tables, and only part of it is answered as FHIR.
 - **Worldwide and equitable**: the target is every country, region and federation, not the United States or the United
   Kingdom alone. UK and US material in this repository is the first worked example, not the boundary. Standards,
   protocols, conventions and locales get **equitable capability**: no country's way is the built-in default that others

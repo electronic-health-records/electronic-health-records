@@ -11,6 +11,7 @@
   spec/14-implementation-status.md: while it holds counts and no table of features, no sentence may send a reader there
   for what is built
   a few sentences once true and now false (DENIALS) stay gone while the thing they deny is in the tree
+  SECURITY.md: the sentence about unauthenticated paths names each of them (the health probes aside)
 
 History (changelogs, task lists, plans, audits) and translations are not read. It reads only what is named above; it
 does not prove that any other sentence is true.
@@ -142,6 +143,8 @@ DENIALS = (
     (r"(?:nothing|no clinical record) carries a label", "spec/schema-map.md", "entry_labels"),
     (r"no clinical record (?:exists )?yet", "spec/schema-map.md", "allergy_versions"),
     (r"no code exists yet", f"{SERVICE}/Cargo.toml", "electronic-health-record"),
+    # The record is kept in its own tables and mapped to FHIR; only Patient is written as FHIR.
+    (r"FHIR R4 (?:as|is) both (?:the )?data model", "spec/schema-map.md", "allergy_versions"),
 )
 HISTORY = re.compile(r"(^|/)(CHANGELOG[^/]*|tasks\.md|plan\.md|NEWS\.md)$|^docs/audits/|^modules/|(^|/)locales/(?!en-)|^spec/" + STATUS)
 
@@ -189,7 +192,17 @@ def denials(root):
             for found in [pattern.search(" ".join(sentences(text)))] if found]
 
 
-CHECKS = (diagram, api_surface, built_status, denials)
+def security(root):
+    """SECURITY.md names each path that needs no token where it lists them."""
+    if not os.path.isfile(os.path.join(root, "SECURITY.md")):
+        return []
+    _, public = served(root)
+    return [f"SECURITY.md: {p} needs no token, and the sentence about unauthenticated paths leaves it out"
+            for s in sentences(read(root, "SECURITY.md")) if "unauthenticated path" in s
+            for p in public_named(s, public)]
+
+
+CHECKS = (diagram, api_surface, built_status, denials, security)
 
 
 def main(argv):

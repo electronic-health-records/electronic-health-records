@@ -1,7 +1,7 @@
 # Electronic Health Record
 
 Open-source electronic health record software: a safe, append-only, audited longitudinal patient record,
-with FHIR R4 as both data model and API, and explainable patient identity matching.
+with FHIR R4 (and read-only R5) views of part of the record, and explainable patient identity matching.
 
 > **Pre-release scaffold. Not for clinical use. Do not enter real patient data.** Not clinically validated.
 > What is built is stated feature by feature in each project's specification, the
@@ -92,7 +92,7 @@ Development only, on `127.0.0.1` only, with made-up people.
 
 ## Run the API from a fresh clone
 
-`compose.yaml` runs the API with its database and cache, **for this machine only**: nothing in it is encrypted between the
+`compose.yaml` runs the API with its database (and starts a Redis cache that nothing in the stack reads yet), **for this machine only**: nothing in it is encrypted between the
 containers, and it listens on `127.0.0.1` alone. Login is enforced, so the API needs the public keys of
 whatever issues your tokens; without them it refuses to start.
 

@@ -109,7 +109,7 @@ Checked by tests where a test is named (this is a pre-release scaffold, see
 
 - Login enforcement is **on** by default; the service refuses to start without token verification keys, and refuses
   `production` with login off (`auth::tests`).
-- Health probes and `/metrics` are the only unauthenticated paths (`auth::tests`, `tests/route_census.rs`).
+- Health probes, `/_dependencies` and `/metrics` (404 unless turned on) are the only unauthenticated paths (`auth::tests`, `tests/route_census.rs`).
 - Keycloak access tokens are accepted only with the right signature, issuer, audience, expiry and verified email, and
   a half-configured Keycloak stops the service starting (`tests/keycloak_guard.rs`).
 - The audit table refuses `UPDATE`, `DELETE` and `TRUNCATE` (`tests/audit_immutable.rs`, needs Postgres); audit rows

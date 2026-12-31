@@ -9,6 +9,9 @@
 
 ### 5.2 Clinical resources (planned)
 
+This is the planned shape. What is built keeps its records in their own append-only tables ([schema map](schema-map.md)) and
+maps some of them to FHIR ([API surface](09-api-surface.md)).
+
 FHIR R4, one resource type per concept: Condition, AllergyIntolerance, MedicationRequest/Statement, Immunization,
 Observation, DiagnosticReport, ServiceRequest, Encounter, EpisodeOfCare, Composition/DocumentReference,
 Questionnaire(Response), CarePlan, Goal, CareTeam, Task, Appointment/Slot/Schedule, Consent, Provenance, AuditEvent.

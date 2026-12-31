@@ -5,7 +5,7 @@ A request to clinicians, clinical safety officers, privacy officers, integrators
 ## What is proposed
 
 Open-source electronic health record software that is **safe, standards-native and auditable**: an
-append-only longitudinal record, FHIR R4 as both the data model and the API, explainable patient identity
+append-only longitudinal record, FHIR R4 as the standard face of the record (as built, the record is kept in its own tables and part of it is answered as FHIR), explainable patient identity
 matching, and a clinician UI designed against the documented causes of clinician burnout. The research
 and decisions are in [`plan.md`](plan.md); the backlog is [`tasks.md`](tasks.md).
 

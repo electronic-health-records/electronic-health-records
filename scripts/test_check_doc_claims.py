@@ -118,6 +118,17 @@ class Claims(unittest.TestCase):
         files["CHANGELOG.md"] = files.pop("guide.md")
         self.assertEqual(self.run_on(files=files).returncode, 0)
 
+    def test_security_names_each_public_path(self):
+        files = {"SECURITY.md": "Health probes and `/metrics` are the only unauthenticated\npaths.\n"}
+        self.assert_fails("/_dependencies needs no token", files)
+        files = {"SECURITY.md": "Health probes, `/_dependencies` and `/metrics` are the only unauthenticated paths.\n"}
+        self.assertEqual(self.run_on(files=files).returncode, 0)
+
+    def test_fhir_is_not_called_the_data_model_of_a_record_with_its_own_tables(self):
+        files = {"guide.md": "A record, with FHIR R4 as both data model and API.\n",
+                 "spec/schema-map.md": "## allergy_versions\n"}
+        self.assert_fails("data model", files)
+
 
 if __name__ == "__main__":
     unittest.main()

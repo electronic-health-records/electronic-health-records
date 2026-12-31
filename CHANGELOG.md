@@ -4,6 +4,15 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-31 — Correct the smaller documentation claims (audit finding 36)
+
+- "FHIR R4 as both data model and API" is gone from the [README](README.md), `llms.txt`, [RFC.md](RFC.md) and [purpose and vision](spec/01-purpose-and-vision.md): the record is kept in its own tables and part of it is answered as FHIR. The vision still names FHIR as the target for both; [the domain model](spec/05-domain-model.md) says what is built.
+- [SECURITY.md](SECURITY.md) lists `/_dependencies` among the unauthenticated paths. The README and FAQ say the compose stack starts a cache that nothing in it reads.
+- [BENCHMARKS.md](BENCHMARKS.md) no longer cites a soak waits file that does not exist or says the nightly has not run, and gives the soak's p95 window by window, the worst (33.66 ms) included.
+- The [service specification](electronic-health-record-service-with-rust/spec/index.md) called the metrics both built and not built, and counted three counters. [The requirements trace](spec/requirements-trace.md) now names tests for FR-1.5 and FR-9.7 and says what each lacks; "three lists" for labels is now six.
+- [check-doc-claims.py](scripts/check-doc-claims.py) also holds SECURITY.md's list of unauthenticated paths against `openapi.json`, and the FHIR sentence.
+- Not done / not verified: `compose.yaml` still passes `SMTP_*` settings that nothing reads and still runs the unused cache; the comment at the top of `metrics.rs` still says there are no labels. The benchmarks were not run again, and the traced tests were not run for this change. Translated pages were not changed.
+
 ## 2026-12-31 — Say where "what is built" is written, and stop denying features that exist (audit finding 17)
 
 - The [README](README.md), [AGENTS.md](AGENTS.md), [SECURITY.md](SECURITY.md), `llms.txt`, the tutorials, the agent skills and other pages sent readers to [spec/14-implementation-status.md](spec/14-implementation-status.md) for what is built. That page holds counts. They now point at each project's specification.

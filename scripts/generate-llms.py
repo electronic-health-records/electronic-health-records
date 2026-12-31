@@ -16,7 +16,7 @@ REPO = "https://github.com/electronic-health-records/electronic-health-records"
 NAME = "Electronic Health Record"
 SUMMARY = (
     "Open-source electronic health record software: a safe, append-only, audited longitudinal patient record "
-    "with FHIR R4 as both data model and API, and explainable patient identity matching. A Rust matcher library, "
+    "with FHIR R4 (and read-only R5) views of part of the record, and explainable patient identity matching. A Rust matcher library, "
     "a Rust service (Axum, PostgreSQL), a SvelteKit 3 / Svelte 5 UI, and scaffolds of iOS (SwiftUI) and Android (Jetpack Compose) apps, specified in spec/. "
     "Pre-release scaffold (milestone M0): NOT FOR CLINICAL USE; do not enter real patient data; no accreditation, "
     "certification or clinical validation is claimed."
