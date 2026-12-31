@@ -7,7 +7,8 @@ Written 2026-12-18 from the files it links. Where this page and a linked file di
 
 On made-up patients only: find and register a patient, see allergies, vital signs, problems, results typed in by hand,
 referrals, refusals of treatment, reasonable adjustments and implants, and open a record in an emergency with a reason.
-What is built, item by item: [implementation status](../../spec/14-implementation-status.md).
+What is built, item by item: the [service's specification](../../electronic-health-record-service-with-rust/spec/index.md) and the [clinician UI's](../../electronic-health-record-ui-with-svelte/spec/index.md).
+The generated [counts](../../spec/14-implementation-status.md) list no features.
 
 ## What they could not do
 

@@ -3,8 +3,9 @@
 Open-source electronic health record software: a safe, append-only, audited longitudinal patient record,
 with FHIR R4 as both data model and API, and explainable patient identity matching.
 
-> **Pre-release scaffold. Not for clinical use. Do not enter real patient data.** Not clinically validated;
-> see [`spec/14-implementation-status.md`](spec/14-implementation-status.md) for exactly what is built,
+> **Pre-release scaffold. Not for clinical use. Do not enter real patient data.** Not clinically validated.
+> What is built is stated feature by feature in each project's specification, the
+> [service's](electronic-health-record-service-with-rust/spec/index.md) first, then the [clinician UI's](electronic-health-record-ui-with-svelte/spec/index.md) and the [matcher's](electronic-health-record-matcher-with-rust/spec/index.md). See also
 > [the path to production](governance/production-readiness.md) for what production means and what must be done first,
 > and [adoption](spec/adoption/index.md) for what a buyer asks and where each answer is.
 

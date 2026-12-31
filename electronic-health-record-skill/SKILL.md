@@ -38,4 +38,4 @@ Use `127.0.0.1`, not `localhost`. Login is on: the API will not start without th
 
 ## Where to look
 
-`spec/14-implementation-status.md` (what exists), `governance/production-readiness.md` (the road to production), `README.md`, `spec/index.md`, `llms.txt`.
+`spec/14-implementation-status.md` (generated counts), `governance/production-readiness.md` (the road to production), `README.md`, `spec/index.md`, `llms.txt`.

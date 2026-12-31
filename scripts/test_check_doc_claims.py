@@ -95,6 +95,29 @@ class Claims(unittest.TestCase):
         files = {"spec/09-api-surface.md": surface(*rows, sentence="All routes except the three probes require a valid bearer token (built).")}
         self.assert_fails("/_dependencies needs no token", files)
 
+    def test_the_counts_page_is_not_where_what_is_built_is_said(self):
+        status = "spec/14-implementation-status.md"
+        for page in ("> Not for use;\n> see [`spec/14`](spec/14-implementation-status.md) for exactly what is\n> built.\n",
+                     "- [Status](spec/14-implementation-status.md) says exactly what is.\n",
+                     "| What is built | `spec/14-implementation-status.md` |\n",
+                     "Built for the routes listed in\n`spec/14-implementation-status.md`.\n"):
+            with self.subTest(page=page):
+                files = {status: "| Fact | Value |\n|---|---|\n", "guide.md": page}
+                self.assert_fails("it lists no features", files)
+        files[status] = "| Capability | Built |\n|---|---|\n"
+        self.assertEqual(self.run_on(files=files).returncode, 0)
+        counts = {status: "| Fact | Value |\n|---|---|\n",
+                  "guide.md": "Counts are in [status](spec/14-implementation-status.md). What is built is in the specs.\n"}
+        self.assertEqual(self.run_on(files=counts).returncode, 0)
+
+    def test_a_denial_of_what_exists_fails_only_while_it_exists(self):
+        files = {"guide.md": "A proposal, nothing stores a\nreferral yet.\n"}
+        self.assertEqual(self.run_on(files=files).returncode, 0)
+        files["spec/schema-map.md"] = "## referral_versions\n"
+        self.assert_fails("nothing stores a referral", files)
+        files["CHANGELOG.md"] = files.pop("guide.md")
+        self.assertEqual(self.run_on(files=files).returncode, 0)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -25,7 +25,7 @@ The rules the pages show are held by the service's tests
 
 After these:
 
-- **What is built and what is not:** [implementation status](../../spec/14-implementation-status.md).
+- **What is built and what is not:** the specifications of the [service](../../electronic-health-record-service-with-rust/spec/index.md), the [clinician UI](../../electronic-health-record-ui-with-svelte/spec/index.md) and the [matcher](../../electronic-health-record-matcher-with-rust/spec/index.md), feature by feature.
 - **How the software is meant to work:** the [specification](../../spec/index.md).
 - **What must be true before any real use:** [the path to production](../../governance/production-readiness.md). On
   2026-12-10 no line of it is done.

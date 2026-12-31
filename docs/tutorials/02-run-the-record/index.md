@@ -174,7 +174,7 @@ and the [interface](../../../electronic-health-record-ui-with-svelte/README.md).
   without optimisation. [The path to production](../../../governance/production-readiness.md) lists what a real
   deployment needs; none of it is done.
 - **Most of an electronic health record is not built**: no notes, orders, medications, results feed or scheduling.
-  [Implementation status](../../../spec/14-implementation-status.md) says exactly what is.
+  The [service's specification](../../../electronic-health-record-service-with-rust/spec/index.md) says, feature by feature, what is.
 - The HL7 v2 feed, the patient's own view (**My record**), merging two records and emergency access are built and are
   not covered here.
 

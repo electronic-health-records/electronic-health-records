@@ -2,7 +2,7 @@ How to ask a question that gets a good answer
 
 This category is for questions with answers: how to run, test, configure, or understand Electronic Health Record. When a reply solves your question, please mark it as the answer, so the next person with the same question finds it quickly.
 
-Before you ask, check [the README](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md), [AGENTS.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md) (which lists the easy-to-miss traps, such as ports, Podman, and clock drift), and [the implementation status](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md), which says what is built and what is not.
+Before you ask, check [the README](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md), [AGENTS.md](https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md) (which lists the easy-to-miss traps, such as ports, Podman, and clock drift), and each project's `spec/index.md`, which says what is built and what is not.
 
 ## Checklist for your question
 

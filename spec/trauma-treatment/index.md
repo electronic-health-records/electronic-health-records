@@ -225,9 +225,9 @@ Link: [protected information](../access-control/protected-information.md), inclu
 | Pathway, rehabilitation, follow-up | Direction only; referral loop built | Pathway; timers beyond referrals | spec [5.2.1](../05-domain-model.md), `referral_timeouts.rs` |
 | Medicines, transfusion | Not built | Whole area | `tasks.md` RC-5; grep of `src` |
 | Labels | Six: `R`, `V`, `PSY`, `HIV`, `SUD`, `ETH` | No `SDV`, `VIO`, `PSYTHPN`; `ETH` defect (H-045) | `policy.rs` `Label` |
-| Label on records | None (SE-4) | Nothing is masked in practice | [protected information](../access-control/protected-information.md) |
+| Label on records | On six lists only (SE-4) | No note, narrative or result can be masked | [protected information](../access-control/protected-information.md) |
 | Fine-grained survivor control | Consent permits by role, purpose, label and time; refusals respected | Named-person access; relationship test on labels | `consent.rs`, `policy.rs` |
-| Break-glass | Shows everything, in the engine (OQ-PI2) | Nothing carries a label yet | `break_glass.rs` |
+| Break-glass | Shows everything, in the engine (OQ-PI2) | Labels are on six lists only | `break_glass.rs` |
 | Therapy note class, audience | None | All of it | grep of `src` |
 | Disclosure request log | Audit logs access; nothing logs a police request | All of it | `audit.rs` (by name), grep of `src` |
 | Third-party mark, serious-harm review | None | All of it | grep of `src` |

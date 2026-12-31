@@ -16,9 +16,9 @@ Functional correctness for an EHR is mostly about identity and data: the right p
 
 ## What the project says today
 
-- **Scope is a scaffold.** `spec/07-non-functional-requirements.md` opens by saying nothing is measured, and `spec/06-functional-requirements.md` says that at M0 none of FR-1 to FR-8 is met except FR-1.1 in part. The statement of what is built is in `spec/14-implementation-status.md` and `tasks.md`.
-- **Built (per the specs, which I read but did not re-run):** the matcher with an explainable score (FR-1.1, NFR-9 determinism), a duplicate check at registration (ID-4), an audited patient register, hash-chained audit, policy checks, an HL7 ADT feed over MLLP (off unless configured), and a read-only FHIR R4 and R5 facade for Patient, AllergyIntolerance and Observation. No clinical record exists yet.
-- **Planned:** record core (FR-3), documentation (FR-5), orders and results (FR-6), care pathways (FR-8.8 to FR-8.11) and the rest. Functional appropriateness is argued in `spec/pathway-design.md`, `spec/care-settings.md`, `spec/triage` and `spec/usability`, none built.
+- **Scope is a scaffold.** `spec/07-non-functional-requirements.md` opens by saying nothing is measured, and `spec/06-functional-requirements.md` says that most requirements with a test are met in part or not at all. What is built is stated feature by feature in each project's `spec/index.md`, and listed against `tasks.md`.
+- **Built (per the specs, which I read but did not re-run):** the matcher with an explainable score (FR-1.1, NFR-9 determinism), a duplicate check at registration (ID-4), an audited patient register, hash-chained audit, policy checks, an HL7 ADT feed over MLLP (off unless configured), and FHIR R4 and R5 views of part of the record. A clinical record is built in part (allergies, vital signs, problems, results, referrals, vaccinations and more: the service specification), and nobody has validated it.
+- **Planned:** the rest of the record core (FR-3), documentation (FR-5), orders (FR-6), care pathways (FR-8.8 to FR-8.11) and the rest. Functional appropriateness is argued in `spec/pathway-design.md`, `spec/care-settings.md`, `spec/triage` and `spec/usability`, none built.
 - **Benchmark view.** `spec/benchmark.md` (2026-10-30) says plainly that functionally the repository is an M0 to M1 scaffold while the comparator field is not, and treats that gap as the roadmap.
 - **Guards that bear on correctness.** Census tests (routes, OpenAPI, policy, config), the HL7 FHIR validator as an oracle for what the service writes (`tests/fhir_validator.rs`, CI job `fhir-validator`), database-gated tests for the append-only rules, and NFR-12 (no computed score may reduce what a patient is offered; its tripwire reads names, not behaviour, so it is not proof).
 - **A labelled matching corpus is planned, not built** (ID-1 acceptance asks for 200 or more pairs including twins and transposed dates).
@@ -46,7 +46,7 @@ Functional correctness for an EHR is mostly about identity and data: the right p
 
 ## Gaps and risks
 
-1. No clinical record yet, so almost all functional claims are plans.
+1. The clinical record is built in part and not validated, so no functional claim has been tried by the people who would rely on it.
 2. No labelled matching corpus, so matcher correctness is argued from unit tests only.
 3. Conformance to UK Core and US Core is by validator, not by an external test kit (Inferno planned after IO-2).
 4. NFR-12's tripwire reads column names and cannot prove a score does not reduce care.

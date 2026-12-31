@@ -19,7 +19,7 @@ Entry point for AI coding agents at the repository root. Twenty-two projects liv
 | Android app (Kotlin, Jetpack Compose, Lily Design System for Kotlin; a scaffold) | `electronic-health-record-mobile-app-with-kotlin` | [AGENTS.md](electronic-health-record-mobile-app-with-kotlin/AGENTS.md) |
 
 Service 0.6.0, domain 0.6.1, matcher 0.15.0, care-pathway-matcher 0.2.0, revenue-cycle-management 0.2.0, vaccination-safety 0.1.1, nutrition-safety 0.1.1 (crates.io). The record's service, domain and matcher versions there are still the previous ones (HO-17). Rust 1.101.0 (pinned in `rust-toolchain.toml`; minimum supported 1.99 for the services, which axa 0.32 needs, and 1.99 for the matcher), Node 26, pnpm, Podman.
-**NOT FOR CLINICAL USE.** This is a scaffold (milestone M0), not clinically validated — do not enter real patient data; see [`spec/14-implementation-status.md`](spec/14-implementation-status.md) for what is and is not built.
+**NOT FOR CLINICAL USE.** This is a scaffold (milestone M0), not clinically validated — do not enter real patient data; see each project's `spec/index.md` (the [service's](electronic-health-record-service-with-rust/spec/index.md) first) for what is and is not built.
 
 ## How work is done here
 

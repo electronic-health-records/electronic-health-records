@@ -248,9 +248,9 @@ Open:
 | Observation order, holder, handover | None | All of it | grep of `src` and `migration` found no such term |
 | Timers and loop-back | Built for referrals: configured periods, no default, a worklist | Not generalised; pathway not built | `referral_timeouts.rs`, spec [5.2.1](../05-domain-model.md) |
 | Roles | Eleven: clinician, nurse, pharmacist, allied-health, receptionist, clinical-admin, patient, proxy, auditor, integrator, clinical-safety-officer | **No healthcare support worker or observer, though they do most of this work.** No bank, agency or visiting-observer shape | `policy.rs` `Role` |
-| Mental health label | `PSY`: unmasked for clinician, nurse, allied health, patient | Pharmacist masked; a proxy sees the mask; nothing carries a label yet (SE-4) | `policy.rs` `unmasked_for` |
-| Emergency access | Break-glass lifts a missing relationship and, in the engine, every label (OQ-PI2) | Nothing carries a label yet | `break_glass.rs`, `policy.rs` |
-| Mask | Tells the care team how many, and anyone else nothing (OQ-PI5) | A library nothing calls | `policy.rs` `Obligation::Mask` |
+| Mental health label | `PSY`: unmasked for clinician, nurse, allied health, patient | Pharmacist masked; a proxy sees the mask; a label can be set on six lists only, problems among them (SE-4) | `policy.rs` `unmasked_for` |
+| Emergency access | Break-glass lifts a missing relationship and, in the engine, every label (OQ-PI2) | Labels are on six lists only; nothing this page asks for carries one by itself | `break_glass.rs`, `policy.rs` |
+| Mask | Tells the care team how many, and anyone else nothing (OQ-PI5) | Applied to six lists ([masking](../access-control/masking.md)), and to no note or narrative | `policy.rs` `Obligation::Mask` |
 | Proxy | Scoped, dated, revocable authority | No hidden-from list; no young-person rule | `proxy.rs` |
 | Sharing decision log | Consent records and permits exist | No per-occasion disclosure record | `consent.rs` |
 | Amendment | Patient route for `Observation` and `AllergyIntolerance` | No route for narrative or a plan, as those do not exist | `service spec` RC-4, `amendment.rs` |

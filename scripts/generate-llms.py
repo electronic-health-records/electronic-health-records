@@ -42,10 +42,10 @@ STACK = {
 # (section, [(title, path, description)])
 SECTIONS = [
     ("Start here", [
-        ("README", "README.md", "What the project is, the three subprojects, how to run the API from a fresh clone."),
+        ("README", "README.md", "What the project is, its subprojects, how to run the API from a fresh clone."),
         ("AGENTS", "AGENTS.md", "How work is done here: spec first, one commit per item, the gates, and the things that are easy to get wrong."),
         ("Specification index", "spec/index.md", "Entry point to the specification."),
-        ("Implementation status", "spec/14-implementation-status.md", "Generated: exactly what is built and how many tests pass."),
+        ("Implementation status", "spec/14-implementation-status.md", "Generated: counts of tests, routes, hazards and task boxes; it lists no features."),
         ("Schema map", "spec/schema-map.md", "Generated: every table and view the migrations create, with columns."),
         ("Data dictionary", "spec/data-quality/dictionary.md", "Generated: every field a person writes into a patient's record, with its meaning, what absence means and its rules."),
         ("Tasks", "tasks.md", "The task queue with what landed, what is open and what was not verified."),
@@ -67,8 +67,8 @@ SECTIONS = [
         ("Containerization with Podman", "spec/containerization-with-podman/project.md", "Rootless Podman, FROM scratch runtimes, supply-chain inventory, scanning, signed OCI archives and independence tests (PD-1 to PD-6)."),
         ("Compliance", "spec/12-compliance.md", "The regulatory position and what is not claimed."),
         ("Benchmark", "spec/benchmark.md", "Where the repository stands against open-source EHR and FHIR systems."),
-        ("Closed-loop referral (draft)", "spec/interoperability/closed-loop-referral.md", "A draft referral state model and the unmatched-outcome design; a proposal, nothing stores a referral yet."),
-        ("Protected information", "spec/access-control/protected-information.md", "Especially sensitive information and every route it can leak by; a proposal, not built."),
+        ("Closed-loop referral (draft)", "spec/interoperability/closed-loop-referral.md", "A draft referral state model and the unmatched-outcome design; an unreviewed proposal, which the referral store and routes follow."),
+        ("Protected information", "spec/access-control/protected-information.md", "Especially sensitive information and every route it can leak by; built only in part, as labels on six lists."),
         ("System quality attributes", "docs/index.md", "Twelve pages on quality attributes, from ISO/IEC 25010:2023."),
         ("Duties and rights", "docs/duties-and-rights/index.md", "Who may write, share, see and remove a health record, patient or provider, in 71 countries and territories, with sources by region; not legal advice, unreviewed."),
         ("Tutorials", "docs/tutorials/index.md", "Eight tutorials run as written: match two records; run the whole record locally with made-up patients; a duplicate, a merge and the audit trail; emergency access and its review; the patient's own view; a patient arrives by HL7 v2; exploring the API; the record as FHIR."),
@@ -148,7 +148,7 @@ SECTIONS = [
         ("Intensive care unit spec", "modules/intensive-care-unit/spec/index.md", "SOFA, CAM-ICU, the ICU Liberation bundle and validated readings, as a library, a service and a UI; the record does not use it."),
         ("Patient administration AGENTS", "modules/patient-administration-system/AGENTS.md", "Working in the standalone patient administration module."),
         ("Patient administration spec", "modules/patient-administration-system/spec/index.md", "Appointments, waiting lists and reminders; administrative, not clinical; the record does not call it."),
-        ("Service AGENTS", "electronic-health-record-service-with-rust/AGENTS.md", "Working in the loco.rs service."),
+        ("Service AGENTS", "electronic-health-record-service-with-rust/AGENTS.md", "Working in the record's service."),
         ("Service spec", "electronic-health-record-service-with-rust/spec/index.md", "What the service does, row by row."),
         ("UI AGENTS", "electronic-health-record-ui-with-svelte/AGENTS.md", "Working in the SvelteKit UI."),
         ("UI spec", "electronic-health-record-ui-with-svelte/spec/index.md", "What each page does."),

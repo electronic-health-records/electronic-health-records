@@ -190,7 +190,10 @@ sentences that name it, and the failure lists them.
 README's diagram a solid line means built, so a solid line from the phone apps needs an HTTP client in them, and a solid
 line into the outbox needs a caller of `outbox::enqueue` in the service. In the [API surface](09-api-surface.md), a
 row marked planned may name no path that `openapi.json` serves, every served FHIR path has a row, and each path that
-needs no token is named. Only what it names is read: it does not show that any other sentence is true.
+needs no token is named. While [implementation status](14-implementation-status.md) holds counts and no table of features,
+no sentence may send a reader there for the list of built features; and a few sentences that were once true stay gone. Changelogs,
+task lists, plans, audits and translations are not read. Only what it names is read: it does not show that any other
+sentence is true.
 
 `scripts/check-publish-age-waivers.py` (EH-28, in the `docs-gates` gate) keeps [the register of publish-age
 waivers](../docs/security/publish-age-waivers.md): each `minimumReleaseAgeExclude` entry is named there, and each

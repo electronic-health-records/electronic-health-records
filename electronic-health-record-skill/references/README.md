@@ -3,7 +3,7 @@
 The skill is for people who run and use the project. It points to these documents:
 
 - [README.md](../../README.md) (what the project is and how to start it)
-- [spec/index.md](../../spec/index.md) (the specification) and [spec/14-implementation-status.md](../../spec/14-implementation-status.md) (what is built)
+- [spec/index.md](../../spec/index.md) (the specification) and [spec/14-implementation-status.md](../../spec/14-implementation-status.md) (generated counts)
 - [spec/09-api-surface.md](../../spec/09-api-surface.md) (the routes and the `Accepts-version` header)
 - [governance/production-readiness.md](../../governance/production-readiness.md) (the road to production)
 - [CHANGELOG.md](../../CHANGELOG.md) (what changed and what was not verified)

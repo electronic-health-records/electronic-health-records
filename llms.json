@@ -28,7 +28,7 @@
           "title": "README",
           "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md",
           "path": "README.md",
-          "description": "What the project is, the three subprojects, how to run the API from a fresh clone."
+          "description": "What the project is, its subprojects, how to run the API from a fresh clone."
         },
         {
           "title": "AGENTS",
@@ -46,7 +46,7 @@
           "title": "Implementation status",
           "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md",
           "path": "spec/14-implementation-status.md",
-          "description": "Generated: exactly what is built and how many tests pass."
+          "description": "Generated: counts of tests, routes, hazards and task boxes; it lists no features."
         },
         {
           "title": "Schema map",
@@ -171,13 +171,13 @@
           "title": "Closed-loop referral (draft)",
           "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/interoperability/closed-loop-referral.md",
           "path": "spec/interoperability/closed-loop-referral.md",
-          "description": "A draft referral state model and the unmatched-outcome design; a proposal, nothing stores a referral yet."
+          "description": "A draft referral state model and the unmatched-outcome design; an unreviewed proposal, which the referral store and routes follow."
         },
         {
           "title": "Protected information",
           "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/access-control/protected-information.md",
           "path": "spec/access-control/protected-information.md",
-          "description": "Especially sensitive information and every route it can leak by; a proposal, not built."
+          "description": "Especially sensitive information and every route it can leak by; built only in part, as labels on six lists."
         },
         {
           "title": "System quality attributes",
@@ -650,7 +650,7 @@
           "title": "Service AGENTS",
           "url": "https://github.com/electronic-health-records/electronic-health-records/blob/main/electronic-health-record-service-with-rust/AGENTS.md",
           "path": "electronic-health-record-service-with-rust/AGENTS.md",
-          "description": "Working in the loco.rs service."
+          "description": "Working in the record's service."
         },
         {
           "title": "Service spec",

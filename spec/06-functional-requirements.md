@@ -1,6 +1,6 @@
 ## 6. Functional Requirements
 
-Requirement IDs `FR-n.m` map to tasks in [`../tasks.md`](../tasks.md). Status is in [14](14-implementation-status.md).
+Requirement IDs `FR-n.m` map to tasks in [`../tasks.md`](../tasks.md). Status is in each project's `spec/index.md`.
 The tests behind each, and what each lacks, are in the generated [trace](requirements-trace.md); a requirement with a
 test is not for that reason met, and most are met in part or not at all.
 

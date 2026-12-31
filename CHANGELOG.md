@@ -4,6 +4,13 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2026-12-31 — Say where "what is built" is written, and stop denying features that exist (audit finding 17)
+
+- The [README](README.md), [AGENTS.md](AGENTS.md), [SECURITY.md](SECURITY.md), `llms.txt`, the tutorials, the agent skills and other pages sent readers to [spec/14-implementation-status.md](spec/14-implementation-status.md) for what is built. That page holds counts. They now point at each project's specification.
+- Correct sentences that denied what exists: the root [spec index](spec/index.md) ("No code exists yet"), `llms.txt` ("nothing stores a referral yet"), [protected information](spec/access-control/protected-information.md) and [access control](spec/access-control/index.md) (masking, consent, break-the-glass), [functional suitability](docs/functional-suitability/index.md) ("No clinical record exists yet", and a sentence attributed to the requirements that they do not contain), and the label rows of the suicide-watch, trauma and analytics pages.
+- [check-doc-claims.py](scripts/check-doc-claims.py) now fails on a sentence that sends a reader to the counts for what is built, and on each of those denials while what it denies is in the tree.
+- Not done / not verified: only the English pages were corrected. The translated agent skills and discussion templates still name the counts page. The corrected pages were not re-read for every other stale statement, and no clinician or data protection officer read them.
+
 ## 2026-12-31 — Stop the API surface page calling served routes "planned" (audit finding 16)
 
 - [spec/09-api-surface.md](spec/09-api-surface.md) marked `/api/patients`, `/api/patients/{id}`, the FHIR R4 types and `Patient/$match` as planned. They are served. The rows now say what `openapi.json` serves, `/fhir/R5/Immunization` is listed, and the paths that need no token name `/_dependencies` and `/metrics` beside the health probes.

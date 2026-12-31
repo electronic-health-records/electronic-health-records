@@ -124,8 +124,8 @@ Checked by tests where a test is named (this is a pre-release scaffold, see
 ## 8. What it does not claim
 
 No third party has audited it, and no certification (ONC, DTAC, DSPT, DCB0129, HIPAA) is claimed. Roles, consent,
-break-the-glass and a hash-chained audit trail are built for the routes listed in
-`spec/14-implementation-status.md` and refuse a write whose audit row cannot be written; a per-subject request limit
+break-the-glass and a hash-chained audit trail are built for the record's routes (the
+[service's specification](electronic-health-record-service-with-rust/spec/index.md) says what each does) and refuse a write whose audit row cannot be written; a per-subject request limit
 exists (`src/rate_limit.rs`, in the process only). A lockout of a client address after too many refused sign-ins exists
 (`src/lockout.rs`) and is **off** unless `LOCKOUT_CLIENT_ADDRESS_AFTER_COUNT` is set; read H-049 in the hazard log before
 you set it. A clinical record is built in part, and nobody has validated it. A limit shared between replicas and a

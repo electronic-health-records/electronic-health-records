@@ -9,7 +9,7 @@ Discussions are now open for Electronic Health Record, open-source software for 
 - A Rust library that compares two patient identity records and explains the result, field by field.
 - A Rust service with a REST and FHIR API, PostgreSQL storage, and an audit trail that cannot be edited.
 - A SvelteKit clinician UI that talks to the service through its own proxy.
-- A specification, a backlog, and a hazard log, all kept with the code. [The implementation status](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md) says exactly what is built and tested.
+- A specification, a backlog, and a hazard log, all kept with the code. [The implementation status](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md) counts the tests, routes and hazards. Each project's specification says what is built.
 
 ## Where to go for what
 

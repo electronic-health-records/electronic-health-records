@@ -13,10 +13,10 @@
 
 ## Start here
 
-- [README](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md): What the project is, the three subprojects, how to run the API from a fresh clone.
+- [README](https://github.com/electronic-health-records/electronic-health-records/blob/main/README.md): What the project is, its subprojects, how to run the API from a fresh clone.
 - [AGENTS](https://github.com/electronic-health-records/electronic-health-records/blob/main/AGENTS.md): How work is done here: spec first, one commit per item, the gates, and the things that are easy to get wrong.
 - [Specification index](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/index.md): Entry point to the specification.
-- [Implementation status](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md): Generated: exactly what is built and how many tests pass.
+- [Implementation status](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/14-implementation-status.md): Generated: counts of tests, routes, hazards and task boxes; it lists no features.
 - [Schema map](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/schema-map.md): Generated: every table and view the migrations create, with columns.
 - [Data dictionary](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/data-quality/dictionary.md): Generated: every field a person writes into a patient's record, with its meaning, what absence means and its rules.
 - [Tasks](https://github.com/electronic-health-records/electronic-health-records/blob/main/tasks.md): The task queue with what landed, what is open and what was not verified.
@@ -39,8 +39,8 @@
 - [Containerization with Podman](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/containerization-with-podman/project.md): Rootless Podman, FROM scratch runtimes, supply-chain inventory, scanning, signed OCI archives and independence tests (PD-1 to PD-6).
 - [Compliance](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/12-compliance.md): The regulatory position and what is not claimed.
 - [Benchmark](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/benchmark.md): Where the repository stands against open-source EHR and FHIR systems.
-- [Closed-loop referral (draft)](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/interoperability/closed-loop-referral.md): A draft referral state model and the unmatched-outcome design; a proposal, nothing stores a referral yet.
-- [Protected information](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/access-control/protected-information.md): Especially sensitive information and every route it can leak by; a proposal, not built.
+- [Closed-loop referral (draft)](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/interoperability/closed-loop-referral.md): A draft referral state model and the unmatched-outcome design; an unreviewed proposal, which the referral store and routes follow.
+- [Protected information](https://github.com/electronic-health-records/electronic-health-records/blob/main/spec/access-control/protected-information.md): Especially sensitive information and every route it can leak by; built only in part, as labels on six lists.
 - [System quality attributes](https://github.com/electronic-health-records/electronic-health-records/blob/main/docs/index.md): Twelve pages on quality attributes, from ISO/IEC 25010:2023.
 - [Duties and rights](https://github.com/electronic-health-records/electronic-health-records/blob/main/docs/duties-and-rights/index.md): Who may write, share, see and remove a health record, patient or provider, in 71 countries and territories, with sources by region; not legal advice, unreviewed.
 - [Tutorials](https://github.com/electronic-health-records/electronic-health-records/blob/main/docs/tutorials/index.md): Eight tutorials run as written: match two records; run the whole record locally with made-up patients; a duplicate, a merge and the audit trail; emergency access and its review; the patient's own view; a patient arrives by HL7 v2; exploring the API; the record as FHIR.
@@ -121,7 +121,7 @@
 - [Intensive care unit spec](https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/intensive-care-unit/spec/index.md): SOFA, CAM-ICU, the ICU Liberation bundle and validated readings, as a library, a service and a UI; the record does not use it.
 - [Patient administration AGENTS](https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/patient-administration-system/AGENTS.md): Working in the standalone patient administration module.
 - [Patient administration spec](https://github.com/electronic-health-records/electronic-health-records/blob/main/modules/patient-administration-system/spec/index.md): Appointments, waiting lists and reminders; administrative, not clinical; the record does not call it.
-- [Service AGENTS](https://github.com/electronic-health-records/electronic-health-records/blob/main/electronic-health-record-service-with-rust/AGENTS.md): Working in the loco.rs service.
+- [Service AGENTS](https://github.com/electronic-health-records/electronic-health-records/blob/main/electronic-health-record-service-with-rust/AGENTS.md): Working in the record's service.
 - [Service spec](https://github.com/electronic-health-records/electronic-health-records/blob/main/electronic-health-record-service-with-rust/spec/index.md): What the service does, row by row.
 - [UI AGENTS](https://github.com/electronic-health-records/electronic-health-records/blob/main/electronic-health-record-ui-with-svelte/AGENTS.md): Working in the SvelteKit UI.
 - [UI spec](https://github.com/electronic-health-records/electronic-health-records/blob/main/electronic-health-record-ui-with-svelte/spec/index.md): What each page does.

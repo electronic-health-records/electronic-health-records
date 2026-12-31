@@ -8,7 +8,12 @@
   FHIR path is named in a row, and each public path (the health probes aside) is named where the page says which paths
   need no token
 
-It reads only what is named above; it does not prove that any other sentence is true.
+  spec/14-implementation-status.md: while it holds counts and no table of features, no sentence may send a reader there
+  for what is built
+  a few sentences once true and now false (DENIALS) stay gone while the thing they deny is in the tree
+
+History (changelogs, task lists, plans, audits) and translations are not read. It reads only what is named above; it
+does not prove that any other sentence is true.
 
 usage: check-doc-claims.py [ROOT]     exit 0 when they agree, 1 otherwise
 """
@@ -16,6 +21,7 @@ usage: check-doc-claims.py [ROOT]     exit 0 when they agree, 1 otherwise
 import json
 import os
 import re
+import subprocess
 import sys
 
 APPS = ("electronic-health-record-mobile-app-with-swift", "electronic-health-record-mobile-app-with-kotlin")
@@ -124,7 +130,66 @@ def api_surface(root):
     return found
 
 
-CHECKS = (diagram, api_surface)
+STATUS = "14-implementation-status"
+# A table of features has one of these as a column.
+FEATURE_TABLE = re.compile(r"^\|(?:[^|\n]*\|)*?\s*(?:Capability|Feature)\s*\|", re.M)
+CLAIMS_BUILT = re.compile(r"(?i)\bexactly what\b|\bwhat (?:is|exists)\b[^.|]{0,40}\bbuilt\b|\bwhat is built\b"
+                          r"|\bwhat exists\b|\bbuilt, item by item\b|\broutes listed in\b|\bsays what is\b")
+# (a sentence that is no longer true, the file and words that show it is not)
+DENIALS = (
+    (r"nothing stores a referral", "spec/schema-map.md", "referral_versions"),
+    (r"no route masks", f"{SERVICE}/src/controllers/entries.rs", "masking"),
+    (r"(?:nothing|no clinical record) carries a label", "spec/schema-map.md", "entry_labels"),
+    (r"no clinical record (?:exists )?yet", "spec/schema-map.md", "allergy_versions"),
+    (r"no code exists yet", f"{SERVICE}/Cargo.toml", "electronic-health-record"),
+)
+HISTORY = re.compile(r"(^|/)(CHANGELOG[^/]*|tasks\.md|plan\.md|NEWS\.md)$|^docs/audits/|^modules/|(^|/)locales/(?!en-)|^spec/" + STATUS)
+
+
+def pages(root):
+    """The Markdown and text files that describe the project as it is now."""
+    if os.path.exists(os.path.join(root, ".git")):
+        out = subprocess.run(["git", "-C", root, "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+                             capture_output=True, check=True).stdout
+        paths = out.decode().split("\0")
+    else:
+        paths = [os.path.relpath(os.path.join(base, f), root) for base, _, files in os.walk(root) for f in files]
+    for path in sorted(paths):
+        if path.endswith((".md", ".txt")) and not HISTORY.search(path) and os.path.isfile(os.path.join(root, path)):
+            yield path, read(root, path)
+
+
+def sentences(text):
+    """Each sentence, with a paragraph's lines joined; a list item and a table row stand alone."""
+    units = [""]
+    for line in text.splitlines():
+        line = re.sub(r"^\s*>\s?", "", line).strip()
+        if not line or re.match(r"[-*] |\d+\. |\||#", line):
+            units.append(line)
+        else:
+            units[-1] = f"{units[-1]} {line}"
+    for unit in units:
+        yield from re.split(r"(?<=[.!?]) +(?=[A-Z\[`*])", unit.strip())
+
+
+def built_status(root):
+    """Sentences that send a reader to the counts for what is built."""
+    status = os.path.join(root, "spec", STATUS + ".md")
+    if not os.path.isfile(status) or FEATURE_TABLE.search(read(root, f"spec/{STATUS}.md")):
+        return []
+    return [f"{path}: sends a reader to spec/{STATUS}.md for what is built, and it lists no features: {s[:110]}"
+            for path, text in pages(root) for s in sentences(text) if STATUS in s and CLAIMS_BUILT.search(s)]
+
+
+def denials(root):
+    live = [(re.compile("(?i)" + words), words) for words, path, shows in DENIALS
+            if os.path.isfile(os.path.join(root, path)) and shows in read(root, path)]
+    return [f"{path}: says \"{found.group(0)}\", which is no longer true"
+            for path, text in pages(root) for pattern, _ in live
+            for found in [pattern.search(" ".join(sentences(text)))] if found]
+
+
+CHECKS = (diagram, api_surface, built_status, denials)
 
 
 def main(argv):
