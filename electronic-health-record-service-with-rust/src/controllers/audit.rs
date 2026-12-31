@@ -12,10 +12,11 @@
 //! encrypted, expires and is logged); `GET /api/audit/exports/{id}` says where it stands and
 //! `GET /api/audit/exports/{id}/file` fetches it until it expires. Only the auditor who asked sees the job.
 
-use super::common::authorize;
+use super::common::{audit_refused, authorize};
 use crate::api_error::ApiError;
 use crate::audit::{self, Action, Chain, Event, Head, Verdict};
 use crate::auth::Agent;
+use crate::patients_store::StoreError;
 use crate::policy::{self, Purpose, Resource, Subject};
 use crate::pool::Pool;
 use axa::prelude::*;
@@ -503,12 +504,28 @@ async fn own_job(
     .map_err(|r| Box::new(r.into_response()))?;
     match crate::exports::get(&ctx.pool(), id).await {
         Ok(Some(job)) if job.kind == "audit" && job.requested_by == agent.0 => Ok(job),
-        Ok(_) => Err(Box::new(ApiError::not_found().into_response())),
+        Ok(_) => {
+            // Somebody trying ids, their own or another auditor's, is seen (the answer says the same for both).
+            let refused = StoreError::NotFound;
+            audit_refused(
+                &ctx.pool(),
+                agent,
+                Purpose::Audit,
+                Action::Read,
+                "ExportJob",
+                None,
+                &refused,
+            )
+            .await
+            .map_err(|r| Box::new(r.into_response()))?;
+            Err(Box::new(ApiError::not_found().into_response()))
+        }
         Err(e) => Err(Box::new(ApiError::from(&e).into_response())),
     }
 }
 
-/// `GET /api/audit/exports/{id}`: where the caller's export job stands. Not audited: it says nothing of the trail.
+/// `GET /api/audit/exports/{id}`: where the caller's export job stands. An answer about their own job is not audited
+/// (it says nothing of the trail); a try that finds none is, as a refusal.
 async fn export_job(
     State(ctx): State<AppContext>,
     Extension(agent): Extension<Agent>,

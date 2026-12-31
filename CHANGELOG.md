@@ -159,6 +159,12 @@ and add its link here.
 - The interaction check dropped a blank entry from the medication list and did not say so, so a list with an unnamed medicine could come back with nothing found and nothing unchecked. It is now listed in `unchecked`, once, as an empty string, and a blank name in the knowledge base matches no blank medicine.
 - Not done / not verified: nothing calls the crate yet, so no screen shows it; a caller has to word the empty string as "a medicine with no name"; no pharmacist or clinician has reviewed this.
 
+## 2026-12-31 — Refused token and export-job calls leave an audit row (audit finding 20, H-010)
+
+- Revoking or describing a token that is not there (or at a version it has left), and asking for an export job or its file that is not the caller's own, answered 404 or 409 and left no row ([api_tokens.rs](electronic-health-record-service-with-rust/src/controllers/api_tokens.rs), [audit.rs](electronic-health-record-service-with-rust/src/controllers/audit.rs)).
+- Red first: the four routes were added to `tests/audit_attribution.rs`, and the first of them left no row.
+- Not done: a version conflict on a token was not tested on its own, nor another auditor's job with login on; no census finds the next route that forgets.
+
 ## 2026-12-31 — An HL7 list setting of only commas stops the start, and the log says what a client CA does (audit findings 19 and 21, H-021)
 
 - `EHR_MLLP_TLS_CLIENT_NAMES`, `_SENDING_APPLICATIONS`, `_VERSIONS`, `_EVENTS` or `_PATIENT_ID_TYPES` set to `,` gave an empty list, which turns the check off. Each is now a start error. With a client CA and no names the log said the CA was missing; it now says any certificate from it is taken ([mllp.rs](electronic-health-record-service-with-rust/src/mllp.rs)). `mllp::Config` has a new public field, `client_ca`.

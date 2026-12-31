@@ -11,7 +11,9 @@
 //! name and scopes, never the token; a list is audited with the count. A write and its audit row are one
 //! transaction. A token signs in through `auth::authenticate` (`Bearer ehr_...`), as `token:<name>` with its scopes.
 
-use super::common::{Access, audit_resource, authorize, begin, commit, purpose_of, store_failure};
+use super::common::{
+    Access, audit_refused, audit_resource, authorize, begin, commit, purpose_of, store_failure,
+};
 use crate::api_error::ApiError;
 use crate::api_tokens_store::{self as store, NewToken};
 use crate::audit::Action;
@@ -252,6 +254,20 @@ async fn change(
         Err(e) => {
             let _ = tx.rollback().await;
             tracing::debug!(token = %token_id, "token {what} refused");
+            // A try on a token that is not there, or at a version it has left, leaves a row like any other refusal.
+            if let Err(r) = audit_refused(
+                &ctx.pool(),
+                agent,
+                purpose,
+                Action::Update,
+                RESOURCE,
+                None,
+                &e,
+            )
+            .await
+            {
+                return r.into_response();
+            }
             failure(e)
         }
     }

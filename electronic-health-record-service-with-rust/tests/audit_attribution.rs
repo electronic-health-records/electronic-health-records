@@ -277,6 +277,22 @@ async fn a_try_that_finds_nothing_is_audited_as_a_refusal() {
             ("GET", format!("/fhir/R4/Condition/{none}"), Value::Null),
             ("GET", format!("/fhir/R4/Device/{none}"), Value::Null),
             ("GET", format!("/fhir/R5/Device/{none}"), Value::Null),
+            (
+                "POST",
+                format!("/api/tokens/{none}/revoke"),
+                json!({ "expected_version": 1, "reason": "a test" }),
+            ),
+            (
+                "POST",
+                format!("/api/tokens/{none}/description"),
+                json!({ "expected_version": 1, "description": "a test" }),
+            ),
+            ("GET", format!("/api/audit/exports/{none}"), Value::Null),
+            (
+                "GET",
+                format!("/api/audit/exports/{none}/file"),
+                Value::Null,
+            ),
         ] {
             let before = newest(&db).await;
             let asked = server.method(
