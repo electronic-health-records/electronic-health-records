@@ -939,6 +939,18 @@ pub async fn patient_log(
                    AND ($6::bool IS NULL OR (agent = $7) = $6)
                    AND ($8::bool IS NULL OR (outcome <> 0) = $8)
                    AND ($9::text IS NULL OR purpose_of_use = $9)
+                   -- What somebody else wrote and the patient has not been told of is left out (H-090, H-054), in the
+                   -- query, so that a page is never short by it. It appears, at its own time, once they are told.
+                   AND (agent = $7 OR action::text NOT IN ('C', 'U', 'D') OR NOT (
+                         (resource_ref IS NOT DISTINCT FROM 'Disclosure' AND NOT EXISTS (
+                             SELECT 1 FROM disclosure_current d
+                             WHERE d.disclosure_id = (detail->>'disclosure')::uuid
+                               AND d.told = 'yes' AND d.state = 'recorded'))
+                      OR (resource_ref IS NOT DISTINCT FROM 'Condition'
+                          AND detail->>'suspicion' IS NOT DISTINCT FROM 'true' AND NOT EXISTS (
+                             SELECT 1 FROM referral_suspicion_current s
+                             WHERE s.referral_id = (detail->>'referral')::uuid
+                               AND s.body->>'patient_told' = 'told'))))
                  ORDER BY id DESC LIMIT $3"
             )))
 .bind(format!("Patient/{}", patient_id.to_lowercase()))

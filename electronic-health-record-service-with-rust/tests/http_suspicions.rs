@@ -604,3 +604,116 @@ async fn a_suspicion_keeps_its_point_of_suspicion_and_follows_its_pathway() {
     })
     .await;
 }
+
+/// A patient not told of a suspicion does not learn from their access log that one was written (audit of 2026-12-31,
+/// finding 2; H-054). Once they are told, what was done is there.
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
+async fn the_access_log_leaves_out_a_suspicion_the_patient_was_not_told_of() {
+    let idp = TestIdp::start().await;
+    let map: Value = ["clinical-admin", "clinician", "patient"]
+        .iter()
+        .map(|r| ((*r).to_string(), json!({ "role": [r] })))
+        .collect();
+    let db_url = std::env::var("DB_URL").expect("DB_URL must be set for --ignored tests");
+    let role_map = map.to_string();
+    let settings: Vec<(&str, &str)> = vec![
+        ("DB_URL", &db_url),
+        ("EHR_REQUIRE_AUTH", "true"),
+        ("EHR_KEYCLOAK_URL", &idp.base_url),
+        ("EHR_KEYCLOAK_REALM", REALM),
+        ("EHR_KEYCLOAK_AUDIENCES", AUDIENCE),
+        ("EHR_KEYCLOAK_ROLE_MAP", &role_map),
+    ];
+    let token = |role: &str, sub: &str| {
+        idp.token(|c| {
+            c["realm_access"] = json!({ "roles": [role] });
+            c["sub"] = json!(sub);
+        })
+    };
+    const DOCTOR: &str = "0c4f1e2a-0000-4000-8000-0000000000e1";
+    const PERSON: &str = "0c4f1e2a-0000-4000-8000-0000000000e2";
+    let admin = token("clinical-admin", "0c4f1e2a-0000-4000-8000-0000000000e0");
+    let doctor = token("clinician", DOCTOR);
+    let person = token("patient", PERSON);
+
+    request_with::<App, _, _>(&settings, |server, _ctx| async move {
+        let (ah, av) = bearer(&admin);
+        let (dh, dv) = bearer(&doctor);
+        let (ph, pv) = bearer(&person);
+        let family = format!("untold{}", nanos());
+        let made = server
+            .post("/api/patients")
+            .add_header(ah.clone(), av.clone())
+            .json(&json!({ "patient": serde_json::to_value(Patient {
+                names: vec![HumanName { family: Some(family.clone()), given: vec![family], goes_by: None, no_middle_name: false }],
+                birth_date: Some(dob()),
+                ..Default::default()
+            }).unwrap(), "override_reason": "a new test patient" }))
+            .await;
+        assert_eq!(made.status_code(), StatusCode::CREATED, "{}", made.text());
+        let pid = made.json::<Value>()["id"].as_str().unwrap().to_string();
+        for (subject, kind) in [(DOCTOR, "care-team"), (PERSON, "self")] {
+            let rel = server
+                .post(&format!("/api/patients/{pid}/relationships"))
+                .add_header(ah.clone(), av.clone())
+                .json(&json!({ "relationship": { "subject": subject, "kind": kind, "status": "active" },
+                               "reason": "test" }))
+                .await;
+            assert_eq!(rel.status_code(), StatusCode::CREATED, "{}", rel.text());
+        }
+        let referred = server
+            .post(&format!("/api/patients/{pid}/referrals"))
+            .add_header(dh.clone(), dv.clone())
+            .json(&json!({ "referral": { "recipient": "Colorectal clinic", "reason": "bleeding",
+                           "question": "please assess", "priority": "urgent" } }))
+            .await;
+        assert_eq!(referred.status_code(), StatusCode::CREATED, "{}", referred.text());
+        let rid = referred.json::<Value>()["id"].as_str().unwrap().to_string();
+        let url = format!("/api/patients/{pid}/referrals/{rid}/suspicion");
+        let mut suspicion = json!({
+            "condition": "Suspected lower gastrointestinal cancer",
+            "point_of_suspicion": "2026-11-09T09:30:00Z",
+            "source": "clinician", "by": "Dr Gwen Hughes",
+            "grounds": { "kind": "criterion", "detail": "NG12 unexplained rectal bleeding" },
+            "patient_told": "not-told",
+            "pathway": "suspected-cancer-wales", "pathway_version": 1
+        });
+        let raised = server
+            .post(&url)
+            .add_header(dh.clone(), dv.clone())
+            .json(&json!({ "suspicion": suspicion }))
+            .await;
+        assert_eq!(raised.status_code(), StatusCode::CREATED, "{}", raised.text());
+
+        let writes = async || {
+            let log = server
+                .get(&format!("/api/me/patients/{pid}/access-log"))
+                .add_header(ph.clone(), pv.clone())
+                .add_header(
+                    HeaderName::from_static("x-purpose-of-use"),
+                    HeaderValue::from_static("patient-access"),
+                )
+                .await;
+            assert_eq!(log.status_code(), StatusCode::OK, "{}", log.text());
+            log.json::<Value>()["entries"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|e| e["by"] == "staff" && e["what"] == "problems and conditions" && e["did"] != "viewed")
+                .map(|e| e["did"].as_str().unwrap().to_string())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(writes().await, Vec::<String>::new());
+
+        suspicion["patient_told"] = json!("told");
+        let amended = server
+            .put(&url)
+            .add_header(dh.clone(), dv.clone())
+            .json(&json!({ "suspicion": suspicion, "expected_version": 1, "reason": "told today" }))
+            .await;
+        assert_eq!(amended.status_code(), StatusCode::OK, "{}", amended.text());
+        assert_eq!(writes().await, ["changed", "created"]);
+    })
+    .await;
+}

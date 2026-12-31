@@ -159,6 +159,13 @@ and add its link here.
 - The interaction check dropped a blank entry from the medication list and did not say so, so a list with an unnamed medicine could come back with nothing found and nothing unchecked. It is now listed in `unchecked`, once, as an empty string, and a blank name in the knowledge base matches no blank medicine.
 - Not done / not verified: nothing calls the crate yet, so no screen shows it; a caller has to word the empty string as "a medicine with no name"; no pharmacist or clinician has reviewed this.
 
+## 2026-12-31 — The patient's access log no longer shows what they were not told (audit finding 2, H-090, H-054)
+
+- EHDS-4 named the kind of data in every row, so "staff created, outside disclosures" beside an empty disclosure list told a patient or proxy that something was being withheld. The log, in the answer and the CSV, now leaves out what somebody else created or changed about a disclosure not told (or entered in error), and about a suspicion that does not say the patient was told ([audit.rs](electronic-health-record-service-with-rust/src/audit.rs)). The rows appear, at their own times, once the patient is told. The audit trail itself is unchanged.
+- Red first: both tests failed with the filter taken out.
+- Chosen over labelling such rows "record", which would now be said of these rows alone and so would give them away. **For the maintainer and a Clinical Safety Officer:** whether the log may be incomplete in this way.
+- Not done: nothing is withheld for held test results, because holding a result (PP-1) is not built, so FH-4 stays open; a suspicion carried to a replacement and told there leaves the old referral's rows out; rows of reading are still shown.
+
 ## 2026-12-31 — One compare request can no longer break the audit chain (audit finding 1, H-009)
 
 - A detail number that PostgreSQL writes back in another form (an exponent such as `1e-7`, or a negative zero) is now refused before anything is written ([audit.rs](electronic-health-record-service-with-rust/src/audit.rs)). A matcher score is recorded as fixed-place text in `detail.score` (compare) and `detail.match_score` (merge and unmerge), so those two are now strings in the trail.

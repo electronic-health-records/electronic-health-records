@@ -44,6 +44,22 @@ fn told() -> Value {
 }
 
 /// Kept from the patient for now: the police, in the public interest.
+/// What the access log says staff did to outside disclosures, reading aside, newest first.
+fn staff_writes(log: &str) -> Vec<String> {
+    serde_json::from_str::<Value>(log).unwrap()["entries"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|e| {
+            e["by"] == "staff"
+                && e["what"] == "outside disclosures"
+                && e["refused"] == false
+                && e["did"] != "viewed"
+        })
+        .map(|e| e["did"].as_str().unwrap().to_string())
+        .collect()
+}
+
 fn withheld() -> Value {
     json!({ "what": "WOMBAT letters", "to": "the police", "why": "a serious crime", "basis": "public-interest",
         "compelled": false, "decided_by": "Dr F, Caldicott guardian", "disclosed_at": "2026-12-03T09:00:00Z",
@@ -253,6 +269,35 @@ async fn staff_record_and_the_patient_reads_only_what_they_were_told() {
         assert_eq!(call(&narrow, "patient-access", list.clone(), None).await.0, StatusCode::FORBIDDEN);
         assert_eq!(call(&proxy, "patient-access", list.clone(), Some(json!({ "disclosure": told() }))).await.0, StatusCode::FORBIDDEN);
 
+        // The access log says no more than the list (audit of 2026-12-31, finding 2): staff's writing of a disclosure is
+        // there only for one the patient was told of, in the answer and in the file, for the patient and the proxy.
+        let log = format!("/api/me/patients/{pid}/access-log");
+        for who in [&own, &proxy] {
+            let (status, text) = call(who, "patient-access", log.clone(), None).await;
+            assert_eq!(status, StatusCode::OK, "{text}");
+            assert_eq!(staff_writes(&text), ["created"], "{text}");
+            // Nor the refusal of the administrator, who is not on the treating team, to record one not told.
+            let entries = serde_json::from_str::<Value>(&text).unwrap()["entries"].clone();
+            assert!(
+                !entries.as_array().unwrap().iter().any(|e| e["what"] == "outside disclosures"
+                    && e["refused"] == true
+                    && e["purpose"] == "operations"),
+                "{text}"
+            );
+            let (status, csv) = call(who, "patient-access", format!("{log}?format=csv"), None).await;
+            assert_eq!(status, StatusCode::OK, "{csv}");
+            let rows: Vec<&str> = csv
+                .lines()
+                .filter(|l| {
+                    l.contains(",staff,")
+                        && l.contains(",outside disclosures,false,")
+                        && !l.contains(",viewed,")
+                })
+                .collect();
+            assert_eq!(rows.len(), 1, "{csv}");
+            assert!(rows[0].contains(",created,"), "{csv}");
+        }
+
         // Only the administrator records that the patient was told; then the patient reads it.
         let tell = format!("{list}/{withheld_id}/told");
         let body = json!({ "expected_version": 1, "told_at": "2026-12-05T09:00:00Z" });
@@ -261,6 +306,9 @@ async fn staff_record_and_the_patient_reads_only_what_they_were_told() {
         assert_eq!(status, StatusCode::OK, "{text}");
         let (_, text) = call(&own, "patient-access", list.clone(), None).await;
         assert_eq!(serde_json::from_str::<Value>(&text).unwrap()["disclosures"].as_array().unwrap().len(), 2);
+        // Once told, what was done about it is in the log, at the times it was done.
+        let (_, text) = call(&own, "patient-access", log, None).await;
+        assert_eq!(staff_writes(&text), ["changed", "created", "created"], "{text}");
     })
     .await;
 }
