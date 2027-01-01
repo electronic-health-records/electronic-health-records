@@ -37,6 +37,10 @@
 - **Before upgrading:** the first sweep deletes the files of every job that has already expired and ended. Copy any you still need; the API has not served them since they expired.
 - **Not done / not verified:** a file that no job's row names is not looked for. With the local store on disks that machines do not share, a sweep on one machine takes another's file for already gone and forgets it. Deleting from an S3 store was compiled and not run.
 
+## 2026-12-27 — The service image lists its crates
+
+- The image ships `Cargo.lock` for scanners, and its build runs `--version` once, so that a missing library fails the build. It still has a shell and a package manager.
+
 ## 2026-12-27 — Review open enrolments (AD-49, H-006)
 
 - The [operator check](operations/ad-49-open-enrolments.sql) finds open enrolments left on retired or missing pathways and groups repeated enrolments by person and live pathway. It omits person references. It cannot tell whether a repeat was deliberate or restore a missing enrolment.

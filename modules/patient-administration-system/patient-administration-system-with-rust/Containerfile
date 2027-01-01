@@ -67,6 +67,8 @@ COPY --from=builder /out/patient-administration-system /usr/local/bin/pas
 COPY --from=builder /out/pas-token-issuer /usr/local/bin/pas-token-issuer
 # The migrations of this very version: `--entrypoint pas-migrate <image> up` (FND-65).
 COPY --from=builder /out/pas-migrate /usr/local/bin/pas-migrate
+# The crates inside the program, for vulnerability scanners.
+COPY --from=builder /app/Cargo.lock /usr/share/doc/patient-administration-system/Cargo.lock
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD ["curl", "-fsS", "http://127.0.0.1:8080/api/health"]

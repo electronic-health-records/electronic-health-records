@@ -557,6 +557,11 @@ and add its link here.
 - Not done: the older rows come from the changelogs' words, and no lock file was re-read. A waiver given on a command
   line and written nowhere is not caught, and nothing checks the age of a locked package.
 
+## 2026-12-28 — Two module images list their crates
+
+- **Changed:** the care pathway and patient administration service images ship their `Cargo.lock`, as the record's API image does, so that a scanner sees the crates and not only the Debian packages. The care pathway build also runs `--version` once, so that a missing library fails the build.
+- **Not done / not verified:** both images still run on `debian:13-slim`, with a shell and a package manager. The patient administration service has no `--version`, so its build does not run it. CI does not scan either image. amd64 was not built.
+
 ## 2026-12-28 — A version written in a document is checked against its manifest (EH-27)
 
 - `scripts/check-versions.py`, in the docs gate and the pre-push check, fails when a sentence that states a current version
