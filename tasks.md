@@ -60,6 +60,36 @@ Conventions:
 
 ---
 
+## Handoff 2027-01-01
+
+**Where things stand.** `main` holds `5eefe7d14` and this note on GitHub, GitLab and Codefloe. All 36 findings of the
+[audit of 31 December](docs/audits/2026-12-31.md#what-was-fixed-31-december-2026) were fixed, apart from the limits listed
+there. The [nightly run of 1 January](https://github.com/electronic-health-records/electronic-health-records/actions/runs/53128643579)
+passed at `8ca572afa`, the real-stack sign-in tests and the tutorials included. Nothing was tagged, released, published or
+deployed, and no pull request was merged. No clinician or Clinical Safety Officer has reviewed a fix.
+
+- [ ] **HO-21 (S, maintainer) — Release current `main`; this replaces the versions in HO-17.** HO-17's 0.6.0 was prepared
+  before the audit fixes and later breaking changes, and was never tagged. Proposed, not yet approved: tag `v0.7.0`
+  (service and clinician UI), matcher 0.15.0, domain 0.7.0, service crate 0.7.0, `revenue-cycle-management` 0.3.0. Check
+  the proposal with `cargo semver-checks` (not run), and whether any other published library changed its API. Then follow
+  the [release checklist](operations/release/checklist.md): dated changelog entries, trainer notes for the version, a
+  refreshed list of exploited vulnerabilities, `ci-ok` on the commit, a signed tag on the three mirrors, the images and
+  attestations checked, and only then the crates. No live environment to deploy to is recorded in this repository.
+  **Acceptance:** as HO-17, for these versions.
+- [ ] **HO-22 (S, maintainer) — Open pull requests.** [#49](https://github.com/electronic-health-records/electronic-health-records/pull/49)
+  (list the crates in two module images) had no failed check on 1 January; whether it merges cleanly with `main` was not
+  checked. Dependabot had 12 open (#50 to #61); check the two-day publish-age wait before taking one.
+  **Acceptance:** each is merged, or closed with the reason.
+- [ ] **HO-23 (S, clinician and Clinical Safety Officer) — Decisions the audit left.** Whether a disease with no vaccine
+  dose of its own should stay unknown (finding 5, H-109), and what to do about a sign-out while the session store is down,
+  which may leave the session (H-025). **Acceptance:** each decision is recorded by the person who may make it.
+- [ ] **HO-24 (M) — Limits the audit fixes left.** The patient's access log omits entries about what they have not yet
+  been told (finding 2); a dose with a two-word unit gives no quantity (4); the compose stack signs nobody in by itself
+  (23); there is no sign-in limit by address (24). Audit chains already broken stay broken (1). The new translations are
+  machine-written and unreviewed. **Acceptance:** each is fixed, or recorded as accepted by whoever may accept it.
+
+---
+
 ## Handoff 2026-12-29
 
 **Where to resume.** The last code change is `d84641089` on `main` at GitHub, GitLab and Codefloe.
