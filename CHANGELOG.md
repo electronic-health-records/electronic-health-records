@@ -4,6 +4,10 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2027-01-01 — Mutation tests run with cargo-nextest
+
+`scripts/mutants.sh` and a hand-typed `cargo mutants` run the tests with cargo-nextest, in the patient administration copy too, which kills a test that a mutant makes hang, even one that ignores `SIGTERM`. Install `cargo-nextest` to run them. **Not done / not verified** — no full mutation run: a sample of each crate only. Nextest runs no documentation tests.
+
 ## 2026-12-31 — Add idle processor and database transaction budget to load harness (FH-8)
 
 - Add `idle` budget (`max_cpu_percent: 5`, `max_db_tx_per_second: 2`) to [budgets.json](scripts/load/budgets.json), pure idle sampling/evaluation helpers (`parsePsCpuSeconds`, `summariseIdle`, `checkIdleBudget`) in [lib.mjs](scripts/load/lib.mjs), and `--profile idle` (plus `--idle-seconds`, `--service-pid`, `--db-url`, `--psql`) in [run.mjs](scripts/load/run.mjs) failing closed on missing or backwards counters (`ER-7`).
