@@ -71,6 +71,13 @@ pub fn late(began_unix: Option<i64>, had: &Had, rule: &Rule) -> Late {
         Some(Some(after)) if after > rule.within_seconds => Late::LongAfter,
         // Between two doses, or not long after the last.
         Some(Some(after)) if after >= 0_i64 || first.is_some() => Late::MayBeDue,
+        // No time for the last: it was no earlier than the first, so near the first is near enough.
+        None if first
+            .and_then(|f| began.checked_sub(f))
+            .is_some_and(|after| after <= rule.within_seconds) =>
+        {
+            Late::MayBeDue
+        }
         _ => Late::Unknown,
     }
 }

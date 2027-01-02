@@ -1,5 +1,9 @@
 # Changelog — Immunotherapy
 
+## 2027-01-02 — A symptom near the first dose may be due
+
+- **Fixed:** with no time for the last dose, a symptom soon after the first read as unknown.\n- **Not done or not verified:** no clinician has reviewed it.
+
 ## 2026-12-26 — The module starts
 
 - **Added:** `immunotherapy-safety` (`late`: whether a new symptom can come from immunotherapy that somebody had, perhaps months ago; `stay`: whether somebody may leave after an injection that can set off a severe reaction). Three hazards, none accepted or closed.

@@ -100,3 +100,11 @@ fn a_rule_that_makes_no_sense_is_unknown() {
         );
     }
 }
+
+#[test]
+fn a_symptom_soon_after_the_first_dose_may_be_due_whatever_the_last_one_was() {
+    let no_last = doses(Some(1000), None);
+    assert_eq!(late(Some(1050), &no_last, &rule()), Late::MayBeDue);
+    assert_eq!(late(Some(1100), &no_last, &rule()), Late::MayBeDue);
+    assert_eq!(late(Some(1101), &no_last, &rule()), Late::Unknown);
+}
