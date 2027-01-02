@@ -50,6 +50,7 @@
   "appointments.title": "予約",
   "appointments.calendarLabel": "予約",
   "appointments.generic": "予約",
+  "appointments.range": "{from}から{to}までの予約を読み込みました。それ以外の日付は、予約があっても空欄に見えます。",
   "col.date": "日付",
   "col.time": "時刻",
   "col.reason": "理由",

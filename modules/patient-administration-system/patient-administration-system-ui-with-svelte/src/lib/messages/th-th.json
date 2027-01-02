@@ -50,6 +50,7 @@
   "appointments.title": "นัดหมาย",
   "appointments.calendarLabel": "นัดหมาย",
   "appointments.generic": "นัดหมาย",
+  "appointments.range": "โหลดการนัดหมายตั้งแต่ {from} ถึง {to} แล้ว วันอื่นจะดูว่างแม้มีการนัดหมายไว้",
   "col.date": "วันที่",
   "col.time": "เวลา",
   "col.reason": "เหตุผล",

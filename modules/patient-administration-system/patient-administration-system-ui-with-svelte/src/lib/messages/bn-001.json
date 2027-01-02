@@ -50,6 +50,7 @@
   "appointments.title": "অ্যাপয়েন্টমেন্ট",
   "appointments.calendarLabel": "অ্যাপয়েন্টমেন্ট",
   "appointments.generic": "অ্যাপয়েন্টমেন্ট",
+  "appointments.range": "{from} থেকে {to} পর্যন্ত অ্যাপয়েন্টমেন্ট লোড করা হয়েছে। অ্যাপয়েন্টমেন্ট বুক করা থাকলেও অন্য তারিখগুলো খালি দেখায়।",
   "col.date": "তারিখ",
   "col.time": "সময়",
   "col.reason": "কারণ",

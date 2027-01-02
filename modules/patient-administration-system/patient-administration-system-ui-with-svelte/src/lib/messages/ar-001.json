@@ -50,6 +50,7 @@
   "appointments.title": "المواعيد",
   "appointments.calendarLabel": "المواعيد",
   "appointments.generic": "موعد",
+  "appointments.range": "حُمّلت المواعيد من {from} إلى {to}. تبدو التواريخ الأخرى فارغة حتى عندما تكون هناك مواعيد محجوزة.",
   "col.date": "التاريخ",
   "col.time": "الوقت",
   "col.reason": "السبب",

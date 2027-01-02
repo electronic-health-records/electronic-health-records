@@ -50,6 +50,7 @@
   "appointments.title": "अपॉइंटमेंट",
   "appointments.calendarLabel": "अपॉइंटमेंट",
   "appointments.generic": "अपॉइंटमेंट",
+  "appointments.range": "{from} से {to} तक की अपॉइंटमेंट लोड की गई हैं। अपॉइंटमेंट बुक होने पर भी दूसरी तारीखें खाली दिखती हैं।",
   "col.date": "तारीख़",
   "col.time": "समय",
   "col.reason": "कारण",

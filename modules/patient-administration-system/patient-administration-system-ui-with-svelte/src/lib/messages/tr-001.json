@@ -50,6 +50,7 @@
   "appointments.title": "Randevular",
   "appointments.calendarLabel": "Randevular",
   "appointments.generic": "Randevu",
+  "appointments.range": "{from} ile {to} arasındaki randevular yüklendi. Diğer tarihler, randevu olsa bile boş görünür.",
   "col.date": "Tarih",
   "col.time": "Saat",
   "col.reason": "Neden",

@@ -50,6 +50,7 @@
   "appointments.title": "Ajanvaraukset",
   "appointments.calendarLabel": "Ajanvaraukset",
   "appointments.generic": "Ajanvaraus",
+  "appointments.range": "Ajat väliltä {from}–{to} on ladattu. Muut päivät näyttävät tyhjiltä, vaikka aikoja olisi varattu.",
   "col.date": "Päivämäärä",
   "col.time": "Kellonaika",
   "col.reason": "Syy",

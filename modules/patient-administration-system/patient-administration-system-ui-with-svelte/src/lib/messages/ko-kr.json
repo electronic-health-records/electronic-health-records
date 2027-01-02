@@ -50,6 +50,7 @@
   "appointments.title": "예약",
   "appointments.calendarLabel": "예약",
   "appointments.generic": "예약",
+  "appointments.range": "{from}부터 {to}까지의 예약을 불러왔습니다. 다른 날짜는 예약이 있어도 비어 있는 것처럼 보입니다.",
   "col.date": "날짜",
   "col.time": "시간",
   "col.reason": "사유",

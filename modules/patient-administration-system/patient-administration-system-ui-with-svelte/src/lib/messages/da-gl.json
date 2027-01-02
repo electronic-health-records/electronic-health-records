@@ -50,6 +50,7 @@
   "appointments.title": "Aftaler",
   "appointments.calendarLabel": "Aftaler",
   "appointments.generic": "Aftale",
+  "appointments.range": "Aftaler fra {from} til {to} er indlæst. Andre datoer ser tomme ud, også når der er booket aftaler.",
   "col.date": "Dato",
   "col.time": "Tidspunkt",
   "col.reason": "Årsag",

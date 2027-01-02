@@ -50,6 +50,7 @@
   "appointments.title": "Citas",
   "appointments.calendarLabel": "Citas",
   "appointments.generic": "Cita",
+  "appointments.range": "Se han cargado las citas del {from} al {to}. Las demás fechas aparecen vacías aunque haya citas reservadas.",
   "col.date": "Fecha",
   "col.time": "Hora",
   "col.reason": "Motivo",

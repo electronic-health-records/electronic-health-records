@@ -50,6 +50,7 @@
   "appointments.title": "Miadi",
   "appointments.calendarLabel": "Miadi",
   "appointments.generic": "Miadi",
+  "appointments.range": "Miadi kuanzia {from} hadi {to} imepakiwa. Tarehe nyingine huonekana tupu hata kama kuna miadi iliyowekwa.",
   "col.date": "Tarehe",
   "col.time": "Saa",
   "col.reason": "Sababu",

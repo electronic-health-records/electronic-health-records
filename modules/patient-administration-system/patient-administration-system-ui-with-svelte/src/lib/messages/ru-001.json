@@ -50,6 +50,7 @@
   "appointments.title": "Приёмы",
   "appointments.calendarLabel": "Приёмы",
   "appointments.generic": "Приём",
+  "appointments.range": "Загружены записи с {from} по {to}. Другие даты выглядят пустыми, даже если на них есть записи.",
   "col.date": "Дата",
   "col.time": "Время",
   "col.reason": "Причина",

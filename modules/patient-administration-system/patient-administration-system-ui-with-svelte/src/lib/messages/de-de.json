@@ -50,6 +50,7 @@
   "appointments.title": "Termine",
   "appointments.calendarLabel": "Termine",
   "appointments.generic": "Termin",
+  "appointments.range": "Geladen sind die Termine von {from} bis {to}. Andere Tage sehen leer aus, auch wenn Termine gebucht sind.",
   "col.date": "Datum",
   "col.time": "Uhrzeit",
   "col.reason": "Grund",

@@ -50,6 +50,7 @@
   "appointments.title": "Consultas",
   "appointments.calendarLabel": "Consultas",
   "appointments.generic": "Consulta",
+  "appointments.range": "Foram carregadas as consultas de {from} a {to}. As outras datas parecem vazias mesmo quando há consultas marcadas.",
   "col.date": "Data",
   "col.time": "Hora",
   "col.reason": "Motivo",

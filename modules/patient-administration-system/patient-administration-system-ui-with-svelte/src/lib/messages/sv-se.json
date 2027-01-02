@@ -50,6 +50,7 @@
   "appointments.title": "Tider",
   "appointments.calendarLabel": "Tider",
   "appointments.generic": "Tid",
+  "appointments.range": "Bokningar från {from} till {to} har lästs in. Andra datum ser tomma ut även när det finns bokningar.",
   "col.date": "Datum",
   "col.time": "Tid",
   "col.reason": "Orsak",

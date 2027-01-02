@@ -50,6 +50,7 @@
   "appointments.title": "Rendez-vous",
   "appointments.calendarLabel": "Rendez-vous",
   "appointments.generic": "Rendez-vous",
+  "appointments.range": "Les rendez-vous du {from} au {to} sont chargés. Les autres dates paraissent vides même lorsque des rendez-vous sont pris.",
   "col.date": "Date",
   "col.time": "Heure",
   "col.reason": "Motif",

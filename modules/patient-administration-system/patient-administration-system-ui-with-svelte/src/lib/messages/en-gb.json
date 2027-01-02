@@ -50,6 +50,7 @@
   "appointments.title": "Appointments",
   "appointments.calendarLabel": "Appointments",
   "appointments.generic": "Appointment",
+  "appointments.range": "Appointments from {from} to {to} are loaded. Other dates look empty even when appointments are booked.",
   "col.date": "Date",
   "col.time": "Time",
   "col.reason": "Reason",

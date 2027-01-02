@@ -50,6 +50,7 @@
   "appointments.title": "Tímabókanir",
   "appointments.calendarLabel": "Tímabókanir",
   "appointments.generic": "Bókaður tími",
+  "appointments.range": "Tímar frá {from} til {to} hafa verið sóttir. Aðrar dagsetningar virðast auðar þótt tímar séu bókaðir.",
   "col.date": "Dagsetning",
   "col.time": "Tími",
   "col.reason": "Ástæða",

@@ -50,6 +50,7 @@
   "appointments.title": "Janji temu",
   "appointments.calendarLabel": "Janji temu",
   "appointments.generic": "Janji temu",
+  "appointments.range": "Janji temu dari {from} sampai {to} telah dimuat. Tanggal lain tampak kosong meskipun ada janji temu yang sudah dipesan.",
   "col.date": "Tanggal",
   "col.time": "Waktu",
   "col.reason": "Alasan",

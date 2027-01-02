@@ -10,7 +10,7 @@ The block below is generated from the repository by [`scripts/generate-status.sh
 | Server route registrations | 358 |
 | Migrations | 109 |
 | UI page routes | 20 |
-| UI unit test files | 37 |
+| UI unit test files | 38 |
 | UI browser spec files | 28 |
 | UI locale catalogues | 66 |
 | Functional requirements | 282 |

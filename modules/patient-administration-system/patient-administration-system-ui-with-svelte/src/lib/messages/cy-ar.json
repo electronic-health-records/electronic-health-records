@@ -50,6 +50,7 @@
   "appointments.title": "Apwyntiadau",
   "appointments.calendarLabel": "Apwyntiadau",
   "appointments.generic": "Apwyntiad",
+  "appointments.range": "Mae'r apwyntiadau o {from} i {to} wedi'u llwytho. Mae dyddiadau eraill yn edrych yn wag hyd yn oed pan fydd apwyntiadau wedi'u trefnu.",
   "col.date": "Dyddiad",
   "col.time": "Amser",
   "col.reason": "Rheswm",

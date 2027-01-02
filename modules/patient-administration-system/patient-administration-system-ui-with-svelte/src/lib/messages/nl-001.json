@@ -50,6 +50,7 @@
   "appointments.title": "Afspraken",
   "appointments.calendarLabel": "Afspraken",
   "appointments.generic": "Afspraak",
+  "appointments.range": "De afspraken van {from} tot en met {to} zijn geladen. Andere datums lijken leeg, ook als er afspraken zijn geboekt.",
   "col.date": "Datum",
   "col.time": "Tijd",
   "col.reason": "Reden",

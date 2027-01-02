@@ -50,6 +50,7 @@
   "appointments.title": "Lịch hẹn",
   "appointments.calendarLabel": "Lịch hẹn",
   "appointments.generic": "Lịch hẹn",
+  "appointments.range": "Đã tải lịch hẹn từ {from} đến {to}. Các ngày khác trông như trống ngay cả khi có lịch hẹn.",
   "col.date": "Ngày",
   "col.time": "Giờ",
   "col.reason": "Lý do",

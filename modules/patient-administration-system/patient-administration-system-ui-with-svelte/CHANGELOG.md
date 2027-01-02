@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- The staff calendar says which days it has loaded (31 back, 62 ahead). It can be moved to any month, and one outside that range looked as if nothing were booked (FR-275). What is loaded is unchanged. The sentence is machine-written in every language but English. Unit test of the load; not seen in a browser.
+
 - Choosing a new time from a reply link said "that time has just been taken" for any failure. It says so only for a conflict; otherwise "That could not be done. Try again." (FR-275). Unit test; not tried in a browser.
 
 - A patient's visits to come are read to the end of the list. Only the first page (100) was shown, and nothing said that there were more (NFR-23). Unit test; not tried against a real PAS or in a browser.

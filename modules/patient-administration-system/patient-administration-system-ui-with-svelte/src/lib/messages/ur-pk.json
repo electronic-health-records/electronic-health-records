@@ -50,6 +50,7 @@
   "appointments.title": "ملاقاتیں",
   "appointments.calendarLabel": "ملاقاتیں",
   "appointments.generic": "ملاقات",
+  "appointments.range": "{from} سے {to} تک کی اپائنٹمنٹس لوڈ کی گئی ہیں۔ دوسری تاریخیں خالی نظر آتی ہیں، چاہے اپائنٹمنٹس بک ہوں۔",
   "col.date": "تاریخ",
   "col.time": "وقت",
   "col.reason": "وجہ",

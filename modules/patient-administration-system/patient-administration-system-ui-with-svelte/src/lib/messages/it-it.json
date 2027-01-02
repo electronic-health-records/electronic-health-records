@@ -50,6 +50,7 @@
   "appointments.title": "Appuntamenti",
   "appointments.calendarLabel": "Appuntamenti",
   "appointments.generic": "Appuntamento",
+  "appointments.range": "Sono stati caricati gli appuntamenti dal {from} al {to}. Le altre date appaiono vuote anche quando ci sono appuntamenti prenotati.",
   "col.date": "Data",
   "col.time": "Ora",
   "col.reason": "Motivo",

@@ -50,6 +50,7 @@
   "appointments.title": "Vastuvõtuajad",
   "appointments.calendarLabel": "Vastuvõtuajad",
   "appointments.generic": "Vastuvõtt",
+  "appointments.range": "Laaditud on vastuvõtud {from} kuni {to}. Muud kuupäevad paistavad tühjad ka siis, kui vastuvõtte on broneeritud.",
   "col.date": "Kuupäev",
   "col.time": "Kellaaeg",
   "col.reason": "Põhjus",

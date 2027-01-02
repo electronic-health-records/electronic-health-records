@@ -50,6 +50,7 @@
   "appointments.title": "预约",
   "appointments.calendarLabel": "预约",
   "appointments.generic": "预约",
+  "appointments.range": "已加载 {from} 至 {to} 的预约。其他日期即使有预约也会显示为空。",
   "col.date": "日期",
   "col.time": "时间",
   "col.reason": "就诊原因",

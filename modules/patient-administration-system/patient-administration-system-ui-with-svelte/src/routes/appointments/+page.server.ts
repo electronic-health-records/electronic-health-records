@@ -18,9 +18,9 @@ export const load: PageServerLoad = async ({ locals, fetch }) => {
   const zone = requireClinicTimeZone();
   const now = Date.now();
   const f = signedInFetch(fetch, locals);
-  const appointments = await fromPas(
-    appointmentsBetween(f, new Date(now - 31 * DAY).toISOString(), new Date(now + 62 * DAY).toISOString()),
-  );
+  const from = now - 31 * DAY;
+  const to = now + 62 * DAY;
+  const appointments = await fromPas(appointmentsBetween(f, new Date(from).toISOString(), new Date(to).toISOString()));
   // The no-show flag is support for the front desk (CAP-12). It is only ever an addition to the page: while the
   // score is off, or if asking fails, the calendar is exactly what it was.
   let noshow: NoShowItem[] = [];
@@ -45,5 +45,7 @@ export const load: PageServerLoad = async ({ locals, fetch }) => {
   } catch {
     adjustments = [];
   }
-  return { appointments, noshow, adjustments, today: todayIn(zone, now), timeZone: zone };
+  // The calendar can be moved to any month; only these days were asked for, so the page says so.
+  const loaded = { from: todayIn(zone, from), to: todayIn(zone, to) };
+  return { loaded, appointments, noshow, adjustments, today: todayIn(zone, now), timeZone: zone };
 };

@@ -50,6 +50,7 @@
   "appointments.title": "預約",
   "appointments.calendarLabel": "預約",
   "appointments.generic": "預約",
+  "appointments.range": "已載入 {from} 至 {to} 的預約。其他日期即使有預約也會顯示為空白。",
   "col.date": "日期",
   "col.time": "時間",
   "col.reason": "就診原因",
