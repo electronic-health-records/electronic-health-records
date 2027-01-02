@@ -4,7 +4,7 @@ emergency-department/emergency-flow-with-rust	none
 operating-theatre/theatre-safety-with-rust	shared
 maternity-neonatal/maternity-observations-with-rust	shared
 paediatrics/paediatrics-safety-with-rust	shared
-task-management/ward-tasks-with-rust	none
+task-management/ward-tasks-with-rust	shared
 patient-flow/patient-flow-with-rust	none
 vaccinations/vaccination-safety-with-rust	original
 nutrition/nutrition-safety-with-rust	original

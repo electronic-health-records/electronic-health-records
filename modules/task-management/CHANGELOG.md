@@ -1,5 +1,10 @@
 # Changelog — Task management and handover
 
+## 2027-01-02 — A handover to nobody named is not complete
+
+- **Fixed (clinical, H-001):** `to: "N/A"`, acknowledged by `N/A`, read as a complete handover.
+- **Not done or not verified:** A person whose name is one of these words, such as `Na`, cannot be named. No screen calls this crate. No clinician has reviewed the change.
+
 ## 2027-01-02 — A handover to oneself in other capitals
 
 - **Fixed:** `alice` handing over to `Alice` read as complete.

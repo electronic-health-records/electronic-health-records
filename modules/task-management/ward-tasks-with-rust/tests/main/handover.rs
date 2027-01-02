@@ -148,3 +148,21 @@ fn a_handover_to_oneself_written_in_other_capitals_is_not_complete() {
     same.to = "Alice".into();
     assert!(!status(&same, AT, AT + 10, 60).complete);
 }
+
+/// TM-5: "distinct named people". A word typed where nobody was named names nobody.
+#[test]
+fn a_word_for_nothing_names_nobody() {
+    for nobody in ["unknown", "N/A", "-", "tbc"] {
+        let mut to_nobody = h(vec![item("a", true, Some(nobody))]);
+        to_nobody.to = nobody.into();
+        let s = status(&to_nobody, AT, AT + 100, 60);
+        assert!(!s.complete, "{nobody:?}");
+        assert_eq!((s.unacknowledged, s.urgent_overdue), (1, 1), "{nobody:?}");
+        let mut from_nobody = h(vec![item("a", false, Some("bob"))]);
+        from_nobody.from = nobody.into();
+        assert!(
+            !status(&from_nobody, AT, AT + 10, 60).complete,
+            "{nobody:?}"
+        );
+    }
+}

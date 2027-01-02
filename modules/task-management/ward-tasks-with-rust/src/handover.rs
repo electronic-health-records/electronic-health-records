@@ -5,6 +5,7 @@
 //! only when the outgoing person **declared** that there is nothing to hand over; an empty list that nobody declared is not.
 //! An urgent item that stays unacknowledged past a deadline is counted on its own.
 
+use crate::blank::says_nothing;
 use serde::{Deserialize, Serialize};
 
 /// An acknowledgement.
@@ -55,10 +56,6 @@ pub struct Status {
     pub complete: bool,
 }
 
-fn blank(s: &str) -> bool {
-    s.trim().is_empty()
-}
-
 /// The status of a handover made at `handed_over_unix`, looked at `now`, with a response deadline in seconds for urgent
 /// items. Pure.
 #[must_use]
@@ -69,7 +66,7 @@ pub fn status(
     urgent_deadline_seconds: i64,
 ) -> Status {
     let mut problems = Vec::new();
-    if blank(&h.from) || blank(&h.to) {
+    if says_nothing(&h.from) || says_nothing(&h.to) {
         problems.push("the outgoing or the incoming person is not named".to_string());
     } else if h.from.trim().to_lowercase() == h.to.trim().to_lowercase() {
         problems.push("a handover to oneself is no handover".to_string());
@@ -82,7 +79,7 @@ pub fn status(
     }
     let acknowledged_by_to = |i: &Item| {
         i.acknowledged.as_ref().is_some_and(|a| {
-            !blank(&a.by)
+            !says_nothing(&a.by)
                 && a.by.trim() == h.to.trim()
                 && (handed_over_unix..=now).contains(&a.at_unix)
         })
