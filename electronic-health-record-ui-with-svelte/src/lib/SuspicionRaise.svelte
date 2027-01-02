@@ -24,12 +24,15 @@
     pathways,
     entryZone,
     done,
+    refused,
   }: {
     patientId: string;
     referralId: string;
     pathways: Pathway[];
     entryZone: string | undefined;
     done: () => void;
+    /** Says a refusal where the reload it causes cannot take it away. */
+    refused?: (message: string | null) => void;
   } = $props();
 
   const busy = new Busy();
@@ -51,6 +54,7 @@
     }
     await busy.run(async () => {
       message = null;
+      refused?.(null);
       const res = await call(
         "POST",
         `/api/patients/${patientId}/referrals/${referralId}/suspicion`,
@@ -58,7 +62,14 @@
       );
       await handle(res, (m) => (message = m), {
         ok: { say: TEXT.raiseDone, then: done },
-        conflict: { say: TEXT.referralChanged, then: done },
+        conflict: {
+          say: TEXT.referralChanged,
+          then: () => {
+            refused?.(TEXT.referralChanged);
+            if (refused) message = null;
+            done();
+          },
+        },
       });
     });
   }

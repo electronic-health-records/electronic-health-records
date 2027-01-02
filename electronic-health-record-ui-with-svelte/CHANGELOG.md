@@ -1,5 +1,10 @@
 # Changelog
 
+## 2027-01-02 — A refused correction of a suspected diagnosis still says so after the reload (RS-1)
+
+- **Fixed:** when somebody else had changed a suspicion first, the refusal message disappeared as the newer version was read, and the refused correction looked saved. The same for raising one that somebody else had just raised.
+- **Not done or not verified:** what had been typed is still lost. Raising is not tested.
+
 ## 2027-01-02 — A correction goes against the version its form was filled from (ERV-6, H-108)
 
 - **Fixed:** on fluid balance, nutrition and vaccinations, a correction was sent with the version the list showed at the moment of saving. If the list had been read again meanwhile (adding or lifting a label does that), the old form replaced somebody else's correction without a conflict.

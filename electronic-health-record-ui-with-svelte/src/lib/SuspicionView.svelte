@@ -16,6 +16,7 @@
   import SuspicionRaise from "./SuspicionRaise.svelte";
   import SuspicionEnd from "./SuspicionEnd.svelte";
   import SuspicionAmend from "./SuspicionAmend.svelte";
+  import Said from "./Said.svelte";
 
   let {
     patientId,
@@ -33,6 +34,8 @@
 
   let res = $state<SuspicionLoad | null>(null);
   let reloads = $state(0);
+  // A refused write reloads, which rebuilds the form that said so: kept here, or it looks saved (RS-1).
+  let refusal = $state<string | null>(null);
   let ticket = 0;
   let shown = "";
   $effect(() => {
@@ -40,7 +43,7 @@
     const mine = ++ticket;
     const [p, r] = [patientId, referralId];
     // Another patient's or referral's suspicion is never left on screen while this one loads.
-    if (shown !== `${p}/${r}`) res = null;
+    if (shown !== `${p}/${r}`) res = refusal = null;
     shown = `${p}/${r}`;
     void loadSuspicion(p, r).then((loaded) => {
       if (mine === ticket) res = loaded;
@@ -48,6 +51,7 @@
   });
 </script>
 
+<Said bind:message={refusal} />
 {#if res === null}
   <p>{TEXT.loading}</p>
 {:else if res.status === 403}
@@ -196,6 +200,7 @@
           version={c.version}
           current={c.suspicion as unknown as Record<string, unknown>}
           done={() => reloads++}
+          refused={(m) => (refusal = m)}
         />
       {/key}
     {/if}
@@ -214,5 +219,6 @@
     {referralId}
     pathways={res.pathways}
     done={() => reloads++}
+    refused={(m) => (refusal = m)}
   />
 {/if}
