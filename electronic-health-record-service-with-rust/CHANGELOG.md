@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- **Fixed (H-021)** — An HL7 feed dropped a phone number sent in XTN.5 to XTN.7 or XTN.12 without a warning, and skipped a hospital number whose authority was only a universal ID. Both are read now. Not done: messages already applied are not read again, and no real sender was tried.
 - **Fixed (H-021)** — An HL7 date written with dashes or slashes (`1980-03-14`) was cut to its year and accepted without a warning. It is now no date, and warned of as one.
 - **Fixed (H-046)** — A message reporting a death and refused for its sender settings (processing id, application, version or event) did not say that the death was not recorded. It does now. Not done: dates already stored as a year alone were not searched or changed.
 - **Fixed (H-050)** — A result with an `issued` time in the future (a mistyped year, say) was accepted and stayed above every newer result. It is now refused. Not done: results already stored were not searched or changed.

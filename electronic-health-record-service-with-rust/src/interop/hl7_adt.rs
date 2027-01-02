@@ -296,6 +296,30 @@ fn repetitions(message: &er7::Message, field: &str, probes: &[&str]) -> Vec<usiz
         .collect()
 }
 
+/// The number in repetition `n` of PID-13: XTN.1 as older versions write it, else XTN.12 (unformatted), else the
+/// country code, area code and local number (XTN.5 to XTN.7) that newer versions send apart.
+fn phone_number(message: &er7::Message, n: usize) -> String {
+    let part = |c: u8| get(message, &format!("PID-13[{n}].{c}"));
+    let whole = [part(1), part(12)].into_iter().find(|v| !v.is_empty());
+    whole.unwrap_or_else(|| {
+        let local = part(7);
+        if local.is_empty() {
+            return local;
+        }
+        let country = part(5);
+        let country = if country.is_empty() {
+            country
+        } else {
+            format!("+{}", country.trim_start_matches('+'))
+        };
+        [country, part(6), local]
+            .into_iter()
+            .filter(|v| !v.is_empty())
+            .collect::<Vec<_>>()
+            .join(" ")
+    })
+}
+
 /// The trimmed text at an HL7 path in a message, or an empty string when the path is absent or unreadable.
 fn get(message: &er7::Message, path: &str) -> String {
     message
@@ -512,7 +536,11 @@ pub fn patient_from_adt_with(
     let mut identifiers = Vec::new();
     for n in repetitions(&message, "PID-3", &[".1"]) {
         let value = get(&message, &format!("PID-3[{n}].1"));
-        let authority = get(&message, &format!("PID-3[{n}].4.1"));
+        // The namespace, or where a sender gives none, the universal ID: either names who issued the number.
+        let mut authority = get(&message, &format!("PID-3[{n}].4.1"));
+        if authority.is_empty() {
+            authority = get(&message, &format!("PID-3[{n}].4.2"));
+        }
         let kind = get(&message, &format!("PID-3[{n}].5"))
             .trim()
             .to_ascii_uppercase();
@@ -548,18 +576,19 @@ pub fn patient_from_adt_with(
     }
 
     let mut telecom = Vec::new();
-    for n in repetitions(&message, "PID-13", &[".1", ".4"]) {
+    for n in repetitions(&message, "PID-13", &[".1", ".4", ".7", ".12"]) {
         let email = get(&message, &format!("PID-13[{n}].4"));
-        let number = get(&message, &format!("PID-13[{n}].1"));
+        let number = phone_number(&message, n);
+        if !number.is_empty() && number != email {
+            telecom.push(Telecom {
+                system: "phone".into(),
+                value: number,
+            });
+        }
         if !email.is_empty() {
             telecom.push(Telecom {
                 system: "email".into(),
                 value: email,
-            });
-        } else if !number.is_empty() {
-            telecom.push(Telecom {
-                system: "phone".into(),
-                value: number,
             });
         }
     }
@@ -1197,6 +1226,55 @@ mod tests {
             i.warnings.iter().any(|w| w.contains("PID-8")),
             "{:?}",
             i.warnings
+        );
+    }
+
+    #[test]
+    fn an_authority_given_only_as_a_universal_id_is_an_authority() {
+        let text = ADT.replace("M-1^^^LOCAL", "M-1^^^&1.2.840.1&ISO");
+        let i = patient_from_adt(&text).unwrap();
+        assert!(
+            i.patient
+                .identifiers
+                .iter()
+                .any(|x| x.system == "urn:hl7v2:1.2.840.1" && x.value == "M-1"),
+            "{:?}",
+            i.patient.identifiers
+        );
+    }
+
+    #[test]
+    fn a_phone_number_in_the_newer_components_is_read_beside_any_email() {
+        let phones = |pid13: &str| {
+            let mut segments: Vec<String> = ADT.split('\r').map(str::to_string).collect();
+            for s in &mut segments {
+                if s.starts_with("PID|") {
+                    let mut f: Vec<&str> = s.split('|').collect();
+                    f.resize(f.len().max(14), "");
+                    f[13] = pid13;
+                    *s = f.join("|");
+                }
+            }
+            let read = patient_from_adt(&segments.join("\r")).unwrap();
+            read.patient
+                .telecom
+                .into_iter()
+                .map(|t| format!("{}={}", t.system, t.value))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            phones("^PRN^PH^^^^^^^^^+44 20 7946 0000"),
+            ["phone=+44 20 7946 0000"]
+        );
+        assert_eq!(phones("^PRN^PH^^44^20^79460000"), ["phone=+44 20 79460000"]);
+        assert_eq!(
+            phones("020 7946 0000^PRN^PH^ann@example.org"),
+            ["phone=020 7946 0000", "email=ann@example.org"]
+        );
+        // Some senders put the address in the first component too: it is one address, not a number.
+        assert_eq!(
+            phones("ann@example.org^NET^Internet^ann@example.org"),
+            ["email=ann@example.org"]
         );
     }
 
