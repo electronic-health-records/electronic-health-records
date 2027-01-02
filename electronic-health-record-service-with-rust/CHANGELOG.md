@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **Fixed (H-021)** — An HL7 date written with dashes or slashes (`1980-03-14`) was cut to its year and accepted without a warning. It is now no date, and warned of as one.
+- **Fixed (H-046)** — A message reporting a death and refused for its sender settings (processing id, application, version or event) did not say that the death was not recorded. It does now. Not done: dates already stored as a year alone were not searched or changed.
 - **Fixed (H-050)** — A result with an `issued` time in the future (a mistyped year, say) was accepted and stayed above every newer result. It is now refused. Not done: results already stored were not searched or changed.
 - **Fixed (H-020)** — After a merge, a task or a referral reply of the merged-away record linked to that record, whose page shows no chart. Both lists now name the surviving record. Not done: the recipient inbox, worklist and other lists were not all checked for the same.
 - **Fixed (H-055)** — A lapsed watch-list entry stayed on its owner's lapsed list after they added the patient again, though the page says adding again takes it off. It now leaves that list (also when added on another record of the same chart). The entry stays on the patient's history, still lapsed.

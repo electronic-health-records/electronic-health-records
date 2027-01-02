@@ -3170,6 +3170,20 @@ async fn a_dry_run_names_text_that_is_not_hl7_a_type_not_taken_and_a_wrong_proce
         wrong.reasons.iter().any(|r| r == WRONG_PROCESSING_ID),
         "{wrong:?}"
     );
+
+    // One that reports a death says that the death was not recorded, here as for any other refusal (H-046).
+    let died = format!("{}Y", "|".repeat(22));
+    let dead = adt("A08", &tag("D"), &tag("mrn"), &tag("Kind"), &dob(), &died);
+    let dry = adt_feed::dry_run(&db, &dead, &who(Some('T'))).await;
+    let live = adt_feed::process(&db, &dead, &who(Some('T')), "A1", "20261117090000")
+        .await
+        .expect("an answer");
+    for said in [dry.reasons.join(" "), live] {
+        assert!(
+            said.contains("reports a death, which was not recorded"),
+            "{said}"
+        );
+    }
 }
 
 /// A valid national number that no other test or earlier run is likely to hold.

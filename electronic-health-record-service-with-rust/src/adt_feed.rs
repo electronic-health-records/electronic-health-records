@@ -1072,8 +1072,8 @@ pub async fn dry_run(db: &PgPool, text: &str, who: &FeedIdentity) -> DryRun {
                 };
                 ("refused", reasons, Err(answer_for(r.clone(), true, who)))
             }
-            Ok(_) if not_for_here.is_some() => {
-                let why = not_for_here.unwrap_or(WRONG_PROCESSING_ID).to_string();
+            Ok(inbound) if not_for_here.is_some() => {
+                let why = refused_here(not_for_here, inbound);
                 (
                     "refused",
                     vec![why.clone()],
@@ -1206,6 +1206,16 @@ async fn audit_refusal(
     }
 }
 
+/// Why a message this feed does not take is refused. One that reports a death says first that it was not recorded, so that
+/// the words survive the cut of `MSA-3` (H-046).
+fn refused_here(not_for_here: Option<&'static str>, inbound: &Inbound) -> String {
+    let why = not_for_here.unwrap_or(WRONG_PROCESSING_ID);
+    match inbound.death {
+        Some(_) => format!("{}; {why}", hl7_adt::DEATH_NOT_APPLIED),
+        None => why.to_string(),
+    }
+}
+
 /// The answer to a refusal: a kept one is `AR` (or `AE` by setting) with [`KEPT_NOTE`] first; one that was not kept
 /// stays as the reader said (`AE`, so the sender tries again, or `AR` for a type not handled).
 fn answer_for(rejection: Rejection, kept: bool, who: &FeedIdentity) -> Rejection {
@@ -1293,7 +1303,7 @@ pub async fn process(
     };
     let outcome: Result<Inbound, Rejection> = match &read {
         Ok(inbound) if not_for_here.is_some() => {
-            let why = not_for_here.unwrap_or(WRONG_PROCESSING_ID).to_string();
+            let why = refused_here(not_for_here, inbound);
             let refusal = Refusal::Unsupported(why.clone());
             let kept =
                 audit_refusal(db, who, &inbound.event, &inbound.control_id, &refusal, text).await;

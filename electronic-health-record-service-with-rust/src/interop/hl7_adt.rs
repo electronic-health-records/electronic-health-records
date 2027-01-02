@@ -177,13 +177,30 @@ fn sex(code: &str) -> Option<AdministrativeSex> {
     }
 }
 
-/// `YYYY`, `YYYYMM` or `YYYYMMDD` (anything after, such as a time, is ignored) as ISO 8601. A placeholder (the year 0000) is
-/// no date (ER-12).
+/// Whether `rest` is what HL7 allows after a date and time: a fraction of a second, an offset from UTC, or both.
+fn is_fraction_or_offset(rest: &str) -> bool {
+    let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
+    let (fraction, offset) = match rest.find(['+', '-']) {
+        Some(at) => rest.split_at(at),
+        None => (rest, ""),
+    };
+    let fraction_ok = fraction.is_empty() || fraction.strip_prefix('.').is_some_and(digits);
+    let offset_ok = offset.is_empty() || offset.get(1..).is_some_and(|o| o.len() == 4 && digits(o));
+    fraction_ok && offset_ok
+}
+
+/// `YYYY`, `YYYYMM` or `YYYYMMDD`, with a time, a fraction or an offset after it ignored, as ISO 8601. A placeholder (the
+/// year 0000) is no date (ER-12), and so is a date written any other way, such as `1980-03-14`: reading its first digits
+/// would keep the year and lose the rest without a word.
 fn birth_date(ts: &str) -> Option<String> {
     if is_placeholder(ts) {
         return None;
     }
     let digits: String = ts.chars().take_while(char::is_ascii_digit).collect();
+    let rest = ts.trim_end().get(digits.len()..).unwrap_or("");
+    if !rest.is_empty() && (digits.len() < 8 || !is_fraction_or_offset(rest)) {
+        return None;
+    }
     // The digits are ASCII, so `get` finds each part; `?` is for the compiler.
     let year = digits.get(..4)?;
     match digits.len() {
@@ -810,6 +827,28 @@ mod tests {
 
     #[test]
     fn a_birth_date_of_five_or_seven_digits_is_none_and_longer_ones_are_cut_to_the_day() {
+        // A date written some other way is no date: it is never cut down to its year.
+        for other in [
+            "1980-03-14",
+            "1980/03/14",
+            "14.03.1980",
+            "1980 03 14",
+            "1980-0314",
+            "198003-14",
+        ] {
+            assert_eq!(birth_date(other), None, "{other:?}");
+        }
+        for timed in [
+            "19800314+0100",
+            "198003141230-0500",
+            "19800314123000.0000+0100",
+        ] {
+            assert_eq!(
+                birth_date(timed).as_deref(),
+                Some("1980-03-14"),
+                "{timed:?}"
+            );
+        }
         assert_eq!(birth_date("1980").as_deref(), Some("1980"));
         assert_eq!(birth_date("198003").as_deref(), Some("1980-03"));
         assert_eq!(birth_date("19800314123000").as_deref(), Some("1980-03-14"));
