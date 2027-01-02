@@ -3,6 +3,12 @@
 /** A plain non-negative decimal: Number() alone would read "0x10" and "1e3" too. */
 const DECIMAL = /^\d+(\.\d+)?$/;
 
+/** The number a field holds, or null. Four hundred digits are a plain decimal and no number. */
+function decimal(text: string): number | null {
+  const value = DECIMAL.test(text) ? Number(text) : Number.NaN;
+  return Number.isFinite(value) ? value : null;
+}
+
 export const SOFA_NUMBERS = [
   "pao2_fio2_mmhg",
   "platelets_10e9_per_l",
@@ -74,8 +80,9 @@ export function parseSofa(data: FormData): Parsed<SofaField> {
   for (const field of SOFA_NUMBERS) {
     const text = typed(field);
     if (text === "") continue;
-    if (DECIMAL.test(text)) parsed.body[field] = Number(text);
-    else parsed.invalid.push(field);
+    const value = decimal(text);
+    if (value === null) parsed.invalid.push(field);
+    else parsed.body[field] = value;
   }
   const gcs = typed("glasgow_coma_scale");
   if (gcs !== "") {
@@ -88,16 +95,22 @@ export function parseSofa(data: FormData): Parsed<SofaField> {
   // The rates are asked for only when a catecholamine is given, and then every one is: a drug not running is typed as 0,
   // so that a blank is never read as "not running".
   const catecholamines = typed("catecholamines");
+  // Every rate is read whatever was chosen: one typed beside "none running" or "not recorded" contradicts the choice,
+  // and dropping it would score a patient on a catecholamine as on none.
+  const rates: Partial<Record<Rate, number>> = {};
+  for (const rate of RATES) {
+    const text = typed(rate);
+    const value = decimal(text);
+    if (catecholamines === "given") {
+      if (value === null) parsed.invalid.push(rate);
+      else rates[rate] = value;
+    } else if (text !== "" && value !== 0) parsed.invalid.push(rate);
+  }
   if (catecholamines === "none") {
-    parsed.body.vasopressors = Object.fromEntries(RATES.map((r) => [r, 0]));
-  } else if (catecholamines === "given") {
-    const rates: Record<string, number> = {};
-    for (const rate of RATES) {
-      const text = typed(rate);
-      if (DECIMAL.test(text)) rates[rate] = Number(text);
-      else parsed.invalid.push(rate);
-    }
-    if (RATES.every((r) => r in rates)) parsed.body.vasopressors = rates;
+    if (!RATES.some((r) => parsed.invalid.includes(r)))
+      parsed.body.vasopressors = Object.fromEntries(RATES.map((r) => [r, 0]));
+  } else if (catecholamines === "given" && RATES.every((r) => r in rates)) {
+    parsed.body.vasopressors = rates;
   }
   return parsed;
 }

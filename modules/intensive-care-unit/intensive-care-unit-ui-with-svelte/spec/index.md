@@ -10,7 +10,7 @@
 
 1. Every page shows the "not for clinical use, adult patients only" notice.
 2. Each form posts to its own server, which calls the service. Nothing typed is stored, put in an address or logged by this project's code; answers are `no-store`.
-3. An empty field is left out of the request, never sent as 0, false or done. When a catecholamine is running every rate must be typed, because a blank is not read as "not running". Not done and not applicable need a reason.
+3. An empty field is left out of the request, never sent as 0, false or done. When a catecholamine is running every rate must be typed, because a blank is not read as "not running". A rate other than 0 typed when none is said to be running, or when that is not recorded, stops the calculation. Not done and not applicable need a reason.
 4. A field that does not hold what it should stops the calculation and is named, at the top and beside it. What was typed stays.
 5. With no total, the page says so and gives the floor and why each organ was not scored. A RASS of -4 or -5 is never shown as negative.
 6. When the service cannot be reached, the page says that nothing was calculated.

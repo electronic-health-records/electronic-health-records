@@ -9,6 +9,11 @@ and add its link here.
 - Move `minimatch` from 11.0.21 to 11.0.31 (GHSA-p9q2-3w37-w9wr, moderate) in the lockfiles of the clinical decision support, intensive care, patient administration and revenue cycle UIs, with the lockfile changes of pull requests 50 to 53. It is a development dependency of the lint tools. 11.0.33 was not taken: it was under two days old.
 - Verified in each: frozen install, lint, `svelte-check`, unit tests and `pnpm audit`. Not run locally: browser tests. The other open dependency pull requests are untouched.
 
+## 2027-01-02 — The SOFA form no longer drops a typed catecholamine rate (ICU H-010)
+
+- With "None running" or "Not recorded" chosen, a rate typed below was discarded. With "None running", a norepinephrine rate of 0.5 was scored as no catecholamine (cardiovascular 0 where 4 was due). The form now stops, names the field and keeps what was typed. A number too large to hold is also refused; it was sent as not recorded.
+- Verified: unit tests, lint, `svelte-check` and the UI's browser tests. Not done / not verified: no browser test of the new message, and no clinician has reviewed it. H-010 is not accepted or closed.
+
 ## 2026-12-31 — Add idle processor and database transaction budget to load harness (FH-8)
 
 - Add `idle` budget (`max_cpu_percent: 5`, `max_db_tx_per_second: 2`) to [budgets.json](scripts/load/budgets.json), pure idle sampling/evaluation helpers (`parsePsCpuSeconds`, `summariseIdle`, `checkIdleBudget`) in [lib.mjs](scripts/load/lib.mjs), and `--profile idle` (plus `--idle-seconds`, `--service-pid`, `--db-url`, `--psql`) in [run.mjs](scripts/load/run.mjs) failing closed on missing or backwards counters (`ER-7`).
