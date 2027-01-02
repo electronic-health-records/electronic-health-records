@@ -1,5 +1,10 @@
 # Changelog
 
+## 2027-01-02 — A misspelt audit filter is refused
+
+- **Changed:** `GET /api/audit`, `GET /api/audit/export` and `POST /api/audit/exports` answer 400 to a query key they do not read. Before, `patient_id=` instead of `patient=` was ignored and the answer held every patient's rows. A script that sends extra keys, such as a cache-busting one, now gets a 400.
+- **Not done or not verified:** other REST searches were not looked at for the same fault. The key is named back to the caller.
+
 ## 2027-01-02 — The watch list opens the record that holds the chart
 
 - **Fixed:** after a merge, a clinician's own watch list still linked to the merged-away record, which shows nothing filed since and cannot end the entry.

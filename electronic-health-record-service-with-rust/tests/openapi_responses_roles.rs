@@ -509,6 +509,14 @@ async fn real_responses_of_the_role_gated_routes_validate_against_the_served_sch
             &mut found,
         );
         assert!(found.is_empty(), "an exported row: {found:?}");
+        // A misspelt filter is refused: ignored, it would answer with everyone's rows.
+        for misspelt in [
+            format!("/api/audit?patient_id={pid}"),
+            format!("/api/audit/export?patient_id={pid}"),
+        ] {
+            let refused = get_audit(misspelt.clone()).await;
+            assert_eq!(refused.status_code(), StatusCode::BAD_REQUEST, "{misspelt}");
+        }
         let bad_format = get_audit("/api/audit/export?format=xml".to_string()).await;
         assert_eq!(
             bad_format.status_code(),

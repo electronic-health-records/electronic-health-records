@@ -988,6 +988,7 @@ pub async fn patient_log(
 
 /// Criteria for [`search`]. Every field narrows; none set returns the newest rows.
 #[derive(Debug, Default, Clone, PartialEq, Eq, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct AuditQuery {
     /// Who did it: the token `sub`, exactly.
     pub agent: Option<String>,
@@ -1020,7 +1021,7 @@ impl AuditQuery {
     ///
     /// # Errors
     ///
-    /// A message naming the key whose value is not a number or a boolean as required.
+    /// A message naming the unknown key, or the key whose value is not a number or a boolean as required.
     pub fn from_pairs(pairs: &[(String, String)]) -> Result<AuditQuery, String> {
         let mut q = AuditQuery::default();
         for (key, value) in pairs {
@@ -1047,7 +1048,9 @@ impl AuditQuery {
                 "before" if !value.is_empty() => {
                     q.before = Some(value.parse().map_err(|_| "before must be a row id")?);
                 }
-                _ => {}
+                // The export's own, and the typed criteria left empty.
+                "format" | "outcome" | "break_glass" | "before" => {}
+                other => return Err(format!("unknown criterion: {other}")),
             }
         }
         Ok(q)
@@ -1719,6 +1722,24 @@ pub async fn verify_archive(db: &PgPool, chain: &Chain, batch: i64) -> Result<Ve
 
 #[cfg(test)]
 mod tests {
+    /// A misspelt criterion would otherwise answer with everyone's rows, read as one patient's.
+    #[test]
+    fn a_criterion_that_is_not_read_is_refused_not_ignored() {
+        let pair = |k: &str, v: &str| (k.to_string(), v.to_string());
+        for key in ["patient_id", "Patient", "user", ""] {
+            let refused = super::AuditQuery::from_pairs(&[pair(key, "x")]);
+            assert!(refused.is_err(), "{key}: {refused:?}");
+        }
+        // An empty form field is no criterion, and `format` belongs to the export.
+        let empty = ["outcome", "break_glass", "before"].map(|k| pair(k, ""));
+        assert!(super::AuditQuery::from_pairs(&empty).is_ok());
+        assert!(super::AuditQuery::from_pairs(&[pair("format", "csv")]).is_ok());
+        let typed = serde_json::from_value::<super::AuditQuery>(serde_json::json!({
+            "patient_id": "x"
+        }));
+        assert!(typed.is_err(), "{typed:?}");
+    }
+
     /// AD-44: the reader is told that the log could not be read, and not that their date is wrong.
     #[tokio::test]
     async fn a_date_the_database_could_not_check_is_not_called_a_bad_date() {

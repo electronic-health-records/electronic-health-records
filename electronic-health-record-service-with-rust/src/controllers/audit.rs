@@ -239,7 +239,7 @@ async fn search(
         Ok(q) => q,
         Err(_) => {
             return ApiError::bad_request(
-                "a criterion has the wrong type: outcome and before are whole numbers, break_glass is true or false",
+                "a criterion is not one this search reads, or has the wrong type: outcome and before are whole numbers, break_glass is true or false",
             )
             .into_response();
         }
