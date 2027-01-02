@@ -86,3 +86,15 @@ fn a_finding_with_nobody_responsible_or_no_time_is_unknown() {
         Standing::Unknown { .. }
     ));
 }
+
+#[test]
+fn a_word_for_nobody_is_nobody_responsible() {
+    for word in ["unknown", "N/A", "?"] {
+        let mut f = finding(vec![told(word, 1010, true)]);
+        f.responsible = word.into();
+        assert!(
+            matches!(standing(&f, 2000), Standing::Unknown { .. }),
+            "{word}"
+        );
+    }
+}

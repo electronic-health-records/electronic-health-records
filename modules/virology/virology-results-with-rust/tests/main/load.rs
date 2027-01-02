@@ -95,3 +95,21 @@ fn a_change_of_exactly_the_least_counts_whatever_the_numbers() {
     }
     assert_eq!(of(Load::Is(40.0), Load::Is(4.01)), Change::Little);
 }
+
+#[test]
+fn loads_with_no_unit_or_no_test_named_are_not_compared() {
+    for word in ["", " ", "unknown"] {
+        for blank_unit in [true, false] {
+            let mut a = taken(Load::Is(1000.0));
+            let mut b = taken(Load::Is(10.0));
+            for t in [&mut a, &mut b] {
+                if blank_unit {
+                    t.unit = word.into();
+                } else {
+                    t.test = word.into();
+                }
+            }
+            assert!(none(&change(&a, &b, 1.0)), "{word:?} {blank_unit}");
+        }
+    }
+}

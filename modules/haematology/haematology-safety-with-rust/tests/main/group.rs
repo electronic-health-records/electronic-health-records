@@ -131,3 +131,14 @@ fn a_word_for_nobody_or_nothing_confirms_nothing() {
         assert!(matches!(of(&no_group), Group::Unknown { .. }), "{word}");
     }
 }
+
+#[test]
+fn capitals_and_spaces_do_not_make_one_person_two_or_one_sample_two() {
+    let one_person = [
+        sample("1", "Ann Lee", 0, "X"),
+        sample("2", "ann  lee", 60, "X"),
+    ];
+    assert_eq!(of(&one_person), not_confirmed());
+    let one_sample = [sample("s1", "ann", 0, "X"), sample("S1", "bo", 60, "X")];
+    assert_eq!(of(&one_sample), not_confirmed());
+}

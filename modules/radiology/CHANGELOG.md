@@ -1,5 +1,9 @@
 # Changelog — Radiology
 
+## 2027-01-02 — Unknown is nobody
+
+- **Fixed:** an urgent finding closed as told to `unknown`, and screening questions asked by `N/A` counted.\n- **Not done or not verified:** only words the shared list knows are refused.
+
 ## 2026-12-24 — The module starts
 
 - **Added:** `radiology-safety` (`screening`: what is against a scan, from the questions asked and the implants known; `side`: the side asked for, examined and reported; `finding`: whether an urgent finding was told, and until when). Three hazards, none accepted or closed.

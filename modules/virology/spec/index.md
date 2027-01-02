@@ -29,7 +29,7 @@
 | VIR-1 | A negative says "not found" only when its control passed and it was taken at least the window after the last contact, or somebody established that there was no contact. |
 | VIR-2 | A negative taken sooner is "too soon", with the first time at which another would count. An invalid, unclear or missing result, or one whose control did not pass, is Unknown. |
 | VIR-3 | A load under or over what a test can measure is not a number. It is compared only when the answer holds for every value it may have. |
-| VIR-4 | Loads by two tests or in two units are not compared. |
+| VIR-4 | Loads by two tests or in two units are not compared, nor are loads whose unit or test is not named. |
 | VIR-5 | No clinical content is built in. |
 
 ## Open questions

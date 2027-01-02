@@ -1,5 +1,6 @@
 //! An urgent finding: was the person responsible told, and until when may it wait?
 
+use crate::blank::says_nothing;
 use serde::{Deserialize, Serialize};
 
 /// Somebody was told.
@@ -57,7 +58,7 @@ pub fn standing(finding: &Finding, now: i64) -> Standing {
         reason: reason.to_string(),
     };
     let responsible = finding.responsible.trim();
-    if responsible.is_empty() {
+    if says_nothing(responsible) {
         return unknown("nobody is responsible for it");
     }
     if finding.within_seconds <= 0 || finding.found_unix > now {

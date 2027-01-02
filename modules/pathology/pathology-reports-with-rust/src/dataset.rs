@@ -70,7 +70,7 @@ fn applies(item: &Item, answers: &BTreeMap<String, Answer>) -> Option<bool> {
     };
     match answers.get(&only_if.item) {
         Some(Answer::Recorded { value }) if !value.trim().is_empty() => {
-            Some(value.trim() == only_if.is.trim())
+            Some(value.trim().to_lowercase() == only_if.is.trim().to_lowercase())
         }
         _ => None,
     }
@@ -95,6 +95,14 @@ pub fn lacking(items: &[Item], answers: &BTreeMap<String, Answer>) -> Lacking {
                 "{}: it depends on itself or on an item that is not there",
                 item.key
             ));
+        }
+        if item
+            .only_if
+            .as_ref()
+            .is_some_and(|on| on.is.trim().is_empty())
+        {
+            out.dataset
+                .push(format!("{}: the answer it depends on is blank", item.key));
         }
         match applies(item, answers) {
             Some(true) if !answered(answers.get(&item.key)) => out.missing.push(item.key.clone()),

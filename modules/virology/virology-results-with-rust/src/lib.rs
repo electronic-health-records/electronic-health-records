@@ -31,5 +31,6 @@
     )
 )]
 
+mod blank;
 pub mod detection;
 pub mod load;

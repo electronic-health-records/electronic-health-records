@@ -49,15 +49,23 @@ pub enum Group {
     },
 }
 
+/// A name or an identifier as compared: capitals and extra spaces do not make two of one.
+fn one_spelling(text: &str) -> String {
+    text.split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_lowercase()
+}
+
 fn apart(a: &Sample, b: &Sample, rule: Apart) -> bool {
-    a.id.trim() != b.id.trim()
+    one_spelling(&a.id) != one_spelling(&b.id)
         && a.taken_unix
             .checked_sub(b.taken_unix)
             .is_some_and(|s| s >= rule.least_seconds)
         && (!rule.by_two_people
             || (!says_nothing(&a.taken_by)
                 && !says_nothing(&b.taken_by)
-                && a.taken_by.trim() != b.taken_by.trim()))
+                && one_spelling(&a.taken_by) != one_spelling(&b.taken_by)))
 }
 
 /// The blood group of a patient, by their samples. Pure.

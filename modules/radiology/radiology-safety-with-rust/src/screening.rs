@@ -1,5 +1,6 @@
 //! What is against a scan, from the questions asked before it and the implants known. The questions are the caller's.
 
+use crate::blank::says_nothing;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -78,7 +79,7 @@ pub fn against(
         out.needs_a_person
             .push("there is no list of questions".to_string());
     }
-    let asked = asked.filter(|a| !a.by.trim().is_empty());
+    let asked = asked.filter(|a| !says_nothing(&a.by));
     if let Some(asked) = asked {
         let age = now.checked_sub(asked.at_unix);
         if age.is_none_or(|age| age < 0 || age > answers_hold_seconds) {

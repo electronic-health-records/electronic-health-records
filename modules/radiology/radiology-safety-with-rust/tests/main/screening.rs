@@ -42,6 +42,11 @@ fn a_question_nobody_asked_is_not_a_no() {
         ..asked(Some(Answer::No), 1000)
     };
     assert_eq!(with(Some(&nobody)).needs_a_person.len(), 2);
+    let unnamed = Asked {
+        by: "N/A".into(),
+        ..asked(Some(Answer::No), 1000)
+    };
+    assert_eq!(with(Some(&unnamed)).needs_a_person.len(), 2);
     assert!(!against(&[], None, Some(&[]), 100, 1000).is_nothing());
 }
 

@@ -1,5 +1,9 @@
 # Changelog — Haematology
 
+## 2027-01-02 — One person in two spellings is one person
+
+- **Fixed:** `Ann Lee` and `ann lee` counted as two people, so a group was confirmed by one.\n- **Not done or not verified:** the same person under a nickname or a login is still two. No clinician has reviewed it.
+
 ## 2026-12-25 - The word "unknown" is not an answer
 
 - **Fixed (clinical):** two samples of patients called "unknown" confirmed a blood group, and a wristband and a unit that both say "unknown" had nothing against them. A person who took a sample and is "unknown" counted as a second person. None of these is a match (H-001, H-002).

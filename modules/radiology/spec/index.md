@@ -26,7 +26,7 @@ Three things in imaging hurt people without anybody noticing at the time: an imp
 
 | Id | Requirement |
 |---|---|
-| RAD-1 | A scan has nothing against it only when each question was answered "no", by a named person, within the time the caller allows, and somebody asked about implants. Yes, not known and not asked each need a person to decide. |
+| RAD-1 | A scan has nothing against it only when each question was answered "no", by a named person (`unknown` or `N/A` names nobody), within the time the caller allows, and somebody asked about implants. Yes, not known and not asked each need a person to decide. |
 | RAD-2 | An implant that is unsafe stops the scan. One that is safe under conditions, or whose safety is not known, needs a person to decide. |
 | RAD-3 | The side asked for, examined and reported agree only when all three are recorded and the same. |
 | RAD-4 | An urgent finding is told only when the person responsible for it repeated it back, not before it was found. Telling anybody else leaves it open, and past its time it is overdue. |

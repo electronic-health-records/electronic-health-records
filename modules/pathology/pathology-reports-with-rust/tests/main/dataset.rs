@@ -97,3 +97,12 @@ fn a_dataset_that_cannot_be_used_completes_nothing() {
         assert!(!lacking(&bad, &answers).dataset.is_empty(), "{bad:?}");
     }
 }
+
+#[test]
+fn a_condition_holds_whatever_the_capitals_and_a_blank_one_is_a_fault() {
+    let l = with(&[("seen", value("Yes"))]);
+    assert_eq!(l.missing, ["how-much"]);
+    let blank = vec![item("seen", None), item("how-much", Some(("seen", " ")))];
+    let answers = BTreeMap::from([("seen".to_string(), value("yes"))]);
+    assert!(!lacking(&blank, &answers).is_complete());
+}

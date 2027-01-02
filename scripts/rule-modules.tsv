@@ -13,9 +13,9 @@ histology/histology-tracking-with-rust	original
 pathology/pathology-reports-with-rust	none
 gerontology/gerontology-assessment-with-rust	none
 psychology/psychology-measures-with-rust	none
-radiology/radiology-safety-with-rust	none
+radiology/radiology-safety-with-rust	shared
 neurology/neurology-safety-with-rust	none
-virology/virology-results-with-rust	none
+virology/virology-results-with-rust	shared
 haematology/haematology-safety-with-rust	original
 gynaecology/gynaecology-safety-with-rust	none
 urology/urology-safety-with-rust	none

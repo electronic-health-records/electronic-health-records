@@ -3,6 +3,7 @@
 //! A load under the limit of a test is somewhere from nothing to the limit. It is compared only when each value it may have
 //! gives the same answer.
 
+use crate::blank::says_nothing;
 use serde::{Deserialize, Serialize};
 
 /// A load.
@@ -66,6 +67,12 @@ pub fn change(first: &Taken, second: &Taken, least_powers: f64) -> Change {
     };
     if !least_powers.is_finite() || least_powers <= 0.0_f64 {
         return not("the least change cannot be used");
+    }
+    if [&first.unit, &first.test, &second.unit, &second.test]
+        .iter()
+        .any(|named| says_nothing(named))
+    {
+        return not("a unit or a test is not named");
     }
     if first.unit.trim() != second.unit.trim() || first.test.trim() != second.test.trim() {
         return not("they are in two units or by two tests");
