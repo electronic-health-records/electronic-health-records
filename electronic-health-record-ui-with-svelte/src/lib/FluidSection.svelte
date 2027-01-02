@@ -190,7 +190,9 @@
   }
 
   /** A new version of `s`: the change in the form, or that it was entered in error. */
-  async function change(s: StoredFluid) {
+  async function change(listed: StoredFluid) {
+    // The version the form was filled from, not a newer one that the list now shows (ERV-6).
+    const s = changing ?? listed;
     message = null;
     const made = changing
       ? built()

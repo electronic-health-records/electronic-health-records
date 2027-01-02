@@ -186,7 +186,9 @@
   }
 
   /** A new version of `s`: the change in the form, or that it was entered in error. */
-  async function change(s: StoredVaccination) {
+  async function change(listed: StoredVaccination) {
+    // The version the form was filled from, not a newer one that the list now shows (ERV-6).
+    const s = changing ?? listed;
     message = null;
     const built = changing
       ? buildVaccination(form, set, s.record)

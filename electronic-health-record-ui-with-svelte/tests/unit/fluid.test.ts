@@ -1,5 +1,11 @@
 import { readFileSync } from "node:fs";
-import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   BALANCE_STATES,
@@ -364,6 +370,63 @@ describe("the section", () => {
       target: { value: "estimated" },
     });
   }
+
+  it("sends a correction with the version its form was filled from, after the list was read again (ERV-6)", async () => {
+    const plain = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (url, init) =>
+      String(url).endsWith("/labels") && !init?.method?.startsWith("P")
+        ? Response.json({ labels: [], acts: [] })
+        : plain(url, init),
+    );
+    show();
+    await fireEvent.click(
+      await screen.findByRole("button", { name: STRINGS.plChange }),
+    );
+    // Somebody else corrects it meanwhile, and putting a label on it reads the list again.
+    list = {
+      entries: [{ ...stored("f1", { ...URINE, volume_ml: 777 }), version: 2 }],
+      completeness: "whole",
+    };
+    await fireEvent.click(screen.getByRole("button", { name: STRINGS.elOpen }));
+    const pick = async (id: string) => {
+      await waitFor(() => expect(document.getElementById(id)).not.toBeNull());
+      const select = document.getElementById(id) as HTMLSelectElement;
+      await fireEvent.change(select, {
+        target: { value: select.options[1]!.value },
+      });
+    };
+    await pick("el-add-f1");
+    await pick("el-add-basis-f1");
+    const reads = () =>
+      asked.filter((a) => a.method === "GET" && a.url.endsWith("-entries"))
+        .length;
+    const before = reads();
+    await fireEvent.click(screen.getByRole("button", { name: STRINGS.elAdd }));
+    await waitFor(() => expect(reads()).toBeGreaterThan(before));
+    await waitFor(() => expect(document.body.textContent).toContain("777 mL"));
+    await fireEvent.input(screen.getByLabelText(STRINGS.plWhy), {
+      target: { value: "misread" },
+    });
+    await fireEvent.click(
+      screen.getByRole("button", { name: STRINGS.rfSaveChange }),
+    );
+    await waitFor(() =>
+      expect(asked.find((a) => a.method === "PUT")?.body).toMatchObject({
+        expected_version: 1,
+      }),
+    );
+  });
+
+  it.each(["FluidSection", "NutritionSection", "VaccinationsSection"])(
+    "%s saves a correction against the version in its form",
+    (name) => {
+      const text = readFileSync(
+        `${process.cwd()}/src/lib/${name}.svelte`,
+        "utf8",
+      );
+      expect(text).toContain("const s = changing ?? listed;");
+    },
+  );
 
   it("retries an uncertain save with the same key and time after a recheck", async () => {
     const { rerender } = show();

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2027-01-02 — A correction goes against the version its form was filled from (ERV-6, H-108)
+
+- **Fixed:** on fluid balance, nutrition and vaccinations, a correction was sent with the version the list showed at the moment of saving. If the list had been read again meanwhile (adding or lifting a label does that), the old form replaced somebody else's correction without a conflict.
+- **Not done or not verified:** the behaviour is tested for fluid balance; for nutrition and vaccinations only the source line is checked. The form still shows the old values until it is opened again.
+
 ## 2027-01-02 — The emergency sheet says that a person has died, and the sheets mark entries written unseen (H-046, H-108)
 
 - **Fixed:** the emergency sheet, on screen and printed, said nothing of a reported or registered death, nor that the death could not be checked.
