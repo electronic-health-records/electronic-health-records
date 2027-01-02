@@ -109,3 +109,15 @@ fn a_rule_that_makes_no_sense_confirms_nothing() {
 fn a_check_made_this_moment_counts() {
     assert!(!checked(|c| c.unix = NOW));
 }
+
+#[test]
+fn a_word_for_nothing_names_no_checker_and_no_source() {
+    for word in ["unknown", "N/A", "-"] {
+        assert!(checked(|c| c.by = word.into()), "{word}");
+        let unsourced = Rule {
+            source: word.into(),
+            ..rule()
+        };
+        assert!(refused(&position(&tube(), &unsourced, NOW)), "{word}");
+    }
+}

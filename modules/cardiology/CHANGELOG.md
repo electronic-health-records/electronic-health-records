@@ -1,5 +1,9 @@
 # Changelog — Cardiology
 
+## 2027-01-02 — A time below zero is no rule
+
+- **Fixed:** a rule with a negative time after the start of pain was used.\n- **Not done or not verified:** no upper bound is set.
+
 ## 2026-12-26 — Count exact decimal changes in both directions (AD-69)
 
 - **Fixed (H-001)** An exact decimal change now counts up or down. The same comparison covers both ends of a result below the measuring limit. A scale too wide for checked subtraction gives Unknown.

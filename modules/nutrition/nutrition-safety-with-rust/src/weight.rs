@@ -4,6 +4,7 @@
 //! they allow for, is something to check (a unit, a scale, the wrong patient) before anybody acts on it. An answer built on an
 //! estimated weight says so.
 
+use crate::blank::says_nothing;
 use crate::exact::{decimal, ratio, shifted};
 use serde::{Deserialize, Serialize};
 
@@ -94,7 +95,7 @@ pub fn change(earlier: &Reading, later: &Reading, limits: &Limits) -> Change {
     let numbers = [limits.min_kg, limits.max_kg, limits.max_change_percent];
     if numbers.iter().any(|n| !n.is_finite() || *n <= 0.0_f64)
         || limits.min_kg > limits.max_kg
-        || limits.source.trim().is_empty()
+        || says_nothing(&limits.source)
     {
         return unknown("the limits have no source or are not usable numbers");
     }

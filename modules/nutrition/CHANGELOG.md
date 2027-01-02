@@ -1,5 +1,9 @@
 # Changelog — Nutrition
 
+## 2027-01-02 — A word for nothing is no name and no source
+
+- **Fixed:** a tube check by `unknown` confirmed the tube; `N/A` passed as the source of a tube rule, weight limits, a screening tool and criteria; a body mass index of zero or less graded as severe.\n- **Not done or not verified:** the published crate is unchanged. No clinician has reviewed it.
+
 ## 2026-12-25 - The word "unknown" is not an answer
 
 - **Fixed (clinical):** food was "may serve" for a patient whose allergy list says "unknown", or when an ingredient or the texture says so. It is Unknown (H-003).

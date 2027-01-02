@@ -6,6 +6,7 @@
 //!
 //! This says what the criteria say. **It is not a diagnosis**: a clinician makes one.
 
+use crate::blank::says_nothing;
 use crate::exact::{decimal, ratio, shifted};
 use crate::weight::Change;
 use serde::{Deserialize, Serialize};
@@ -170,7 +171,7 @@ pub fn bmi(kg: Option<f64>, height_cm: Option<f64>) -> Option<f64> {
 fn makes_sense(c: &Criteria) -> bool {
     let below = |severe: f64, low: f64| severe > 0.0_f64 && severe <= low && low.is_finite();
     let rising = |low: f64, severe: f64| low > 0.0_f64 && low <= severe && severe.is_finite();
-    !c.source.trim().is_empty()
+    !says_nothing(&c.source)
         && c.from_age_years >= 0
         && c.older_from_years >= c.from_age_years
         && c.recent_days > 0
@@ -204,8 +205,10 @@ fn weight_loss(change: &Change, c: &Criteria) -> Met {
 }
 
 fn low_bmi(found: &Findings, age: i64, c: &Criteria) -> Met {
-    let (Some(bmi), Some(reference)) = (found.bmi.filter(|b| b.is_finite()), found.reference)
-    else {
+    let (Some(bmi), Some(reference)) = (
+        found.bmi.filter(|b| b.is_finite() && *b > 0.0_f64),
+        found.reference,
+    ) else {
         return Met::Unknown;
     };
     let pick = |f: LowBmi| {

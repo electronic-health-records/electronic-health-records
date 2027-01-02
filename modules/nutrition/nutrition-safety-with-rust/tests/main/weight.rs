@@ -135,3 +135,13 @@ fn a_percentage_that_is_exact_in_decimals_is_exact() {
         );
     }
 }
+
+#[test]
+fn a_word_for_nothing_is_no_source_for_the_limits() {
+    let unsourced = Limits {
+        source: "N/A".into(),
+        ..limits()
+    };
+    let got = change(&at(Some(80.0), 1), &at(Some(80.0), 11), &unsourced);
+    assert!(matches!(got, Change::Unknown { .. }), "{got:?}");
+}

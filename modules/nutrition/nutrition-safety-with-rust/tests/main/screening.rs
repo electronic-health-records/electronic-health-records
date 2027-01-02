@@ -156,3 +156,13 @@ fn a_last_screening_that_makes_no_sense_is_unknown() {
         assert!(matches!(due(last, 100), Due::Unknown { .. }));
     }
 }
+
+#[test]
+fn a_tool_whose_source_says_nothing_gives_no_score() {
+    let unsourced = Tool {
+        source: "unknown".into(),
+        ..tool()
+    };
+    let got = score(&unsourced, &answers(&[("one", "some"), ("two", "some")]));
+    assert!(!matches!(got, Screening::Complete { .. }), "{got:?}");
+}

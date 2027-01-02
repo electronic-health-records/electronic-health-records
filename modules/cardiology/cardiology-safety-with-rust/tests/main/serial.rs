@@ -164,3 +164,13 @@ fn a_change_that_cannot_be_aligned_is_unknown() {
         Serial::Rose
     );
 }
+
+#[test]
+fn a_time_after_the_start_below_zero_is_no_rule() {
+    let bad = Rule {
+        after_start_seconds: -1,
+        ..rule()
+    };
+    let (a, b) = (sample(1000, Value::Is(5.0)), sample(1100, Value::Is(5.0)));
+    assert_eq!(compare(&a, &b, Some(600), &bad), Serial::Unknown(Why::Rule));
+}

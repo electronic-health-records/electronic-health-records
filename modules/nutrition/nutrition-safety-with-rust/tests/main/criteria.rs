@@ -324,3 +324,19 @@ fn a_body_mass_index_exactly_on_a_figure_is_not_below_it() {
         }
     }
 }
+
+#[test]
+fn a_body_mass_index_of_nothing_or_less_is_unknown_and_a_word_is_no_source() {
+    for bad in [0.0, -1.0] {
+        let f = Findings {
+            bmi: Some(bad),
+            ..well()
+        };
+        assert_eq!(assess(&f, &glim()).low_bmi, Met::Unknown, "{bad}");
+    }
+    let unsourced = Criteria {
+        source: "N/A".into(),
+        ..glim()
+    };
+    assert_ne!(assess(&well(), &unsourced).outcome, Outcome::NotMet);
+}

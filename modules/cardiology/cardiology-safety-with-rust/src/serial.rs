@@ -125,7 +125,10 @@ fn common_units<const N: usize>(values: [f64; N]) -> Option<([i128; N], i32)> {
 #[must_use]
 pub fn compare(first: &Sample, second: &Sample, start_unix: Option<i64>, rule: &Rule) -> Serial {
     let least = rule.least_change;
-    let usable = least.is_finite() && least > 0.0_f64 && rule.apart_seconds > 0_i64;
+    let usable = least.is_finite()
+        && least > 0.0_f64
+        && rule.apart_seconds > 0_i64
+        && rule.after_start_seconds >= 0_i64;
     if says_nothing(&rule.source) || !usable {
         return Serial::Unknown(Why::Rule);
     }

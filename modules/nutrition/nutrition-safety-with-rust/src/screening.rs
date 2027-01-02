@@ -3,6 +3,7 @@
 //! A question nobody answered is **missing**, never no points: the total is then not a score, and only the lowest band it can
 //! end in is told. A person nobody screened is due for screening, never at low risk.
 
+use crate::blank::says_nothing;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -90,7 +91,7 @@ fn usable(tool: &Tool) -> bool {
         .iter()
         .zip(tool.bands.iter().skip(1))
         .all(|(a, b)| a.from_points < b.from_points);
-    !tool.source.trim().is_empty()
+    !says_nothing(&tool.source)
         && distinct(tool.items.iter().map(|i| &i.id))
         && tool
             .items

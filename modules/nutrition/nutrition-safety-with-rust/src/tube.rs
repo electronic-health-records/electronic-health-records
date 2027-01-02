@@ -4,6 +4,7 @@
 //! beside it: not knowing where the tube ends is a reason not to feed. A check made before the tube was placed, or before it may
 //! have moved, does not hold.
 
+use crate::blank::says_nothing;
 use serde::{Deserialize, Serialize};
 
 /// Which checks count.
@@ -70,14 +71,14 @@ fn norm(s: &str) -> String {
 }
 
 fn confirmed_until(tube: &Tube, rule: &Rule, now: i64) -> Result<i64, &'static str> {
-    if rule.source.trim().is_empty() || rule.holds_seconds <= 0 {
+    if says_nothing(&rule.source) || rule.holds_seconds <= 0 {
         return Err("the rule has no source, or does not say how long a check holds");
     }
     let placed = tube
         .placed_unix
         .ok_or("when the tube was placed is not recorded")?;
     let check = tube.check.as_ref().ok_or("the position was not checked")?;
-    if check.by.trim().is_empty() {
+    if says_nothing(&check.by) {
         return Err("the check does not say who made it");
     }
     let method = norm(&check.method);
