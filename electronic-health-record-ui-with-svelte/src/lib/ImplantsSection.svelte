@@ -206,6 +206,7 @@
               {:else}
                 {#if !s.implant.removed_on}
                   <button
+                    disabled={busy.on}
                     type="button"
                     onclick={() => {
                       acting = { id: s.id, kind: "remove" };
@@ -217,6 +218,7 @@
                   </button>
                 {/if}
                 <button
+                  disabled={busy.on}
                   type="button"
                   onclick={() => {
                     acting = { id: s.id, kind: "error" };
@@ -242,7 +244,11 @@
                     <button type="submit" disabled={busy.on}>
                       {TEXT.rfSaveChange}
                     </button>
-                    <button type="button" onclick={() => (acting = null)}>
+                    <button
+                      disabled={busy.on}
+                      type="button"
+                      onclick={() => (acting = null)}
+                    >
                       {TEXT.rfCancel}
                     </button>
                   </form>

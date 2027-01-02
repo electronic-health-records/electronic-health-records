@@ -206,13 +206,18 @@
               >
                 {TEXT.deathConfirm}
               </button>
-              <button type="button" onclick={() => (open = null)}>
+              <button
+                disabled={busy.on}
+                type="button"
+                onclick={() => (open = null)}
+              >
                 {TEXT.deathCancel}
               </button>
             </form>
           {:else}
             {#each stepsFor(a.assertion.status) as to (to)}
               <button
+                disabled={busy.on}
                 type="button"
                 onclick={() => {
                   open = { id: a.id, version: a.version, to };
@@ -249,12 +254,16 @@
       <label for="death-reason">{TEXT.deathReason}</label>
       <input id="death-reason" bind:value={form.reason} autocomplete="off" />
       <button type="submit" disabled={busy.on}>{TEXT.deathReportSend}</button>
-      <button type="button" onclick={() => (reporting = false)}>
+      <button
+        disabled={busy.on}
+        type="button"
+        onclick={() => (reporting = false)}
+      >
         {TEXT.deathCancel}
       </button>
     </form>
   {:else}
-    <button type="button" onclick={() => (reporting = true)}>
+    <button disabled={busy.on} type="button" onclick={() => (reporting = true)}>
       {TEXT.deathReport}
     </button>
   {/if}

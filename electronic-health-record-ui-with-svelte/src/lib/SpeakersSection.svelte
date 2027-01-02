@@ -281,6 +281,7 @@
                 · {TEXT.anEnteredInError}
               {:else}
                 <button
+                  disabled={busy.on}
                   type="button"
                   onclick={() => {
                     marking = r.id;
@@ -297,7 +298,11 @@
                     <button type="submit" disabled={busy.on}>
                       {TEXT.rfSaveChange}
                     </button>
-                    <button type="button" onclick={() => (marking = null)}>
+                    <button
+                      disabled={busy.on}
+                      type="button"
+                      onclick={() => (marking = null)}
+                    >
                       {TEXT.rfCancel}
                     </button>
                   </form>
@@ -363,6 +368,7 @@
                 {/each}
               </select>
               <button
+                disabled={busy.on}
                 type="button"
                 onclick={() => (views = views.filter((_, idx) => idx !== i))}
               >
@@ -371,6 +377,7 @@
             </fieldset>
           {/each}
           <button
+            disabled={busy.on}
             type="button"
             onclick={() => (views = [...views, { about: "", says: "" }])}
           >

@@ -404,7 +404,11 @@
   <button type="button" disabled={on || !mayChange} onclick={confirm}>
     {TEXT.deathConfirm}
   </button>
-  <button type="button" onclick={() => (changing = null)}>
+  <button
+    disabled={con.on || rel.on}
+    type="button"
+    onclick={() => (changing = null)}
+  >
     {TEXT.vitalMarkErrorCancel}
   </button>
 {/snippet}

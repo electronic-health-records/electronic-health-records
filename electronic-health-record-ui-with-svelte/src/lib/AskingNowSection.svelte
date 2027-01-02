@@ -314,6 +314,7 @@
                 · {TEXT.anEnteredInError}
               {:else}
                 <button
+                  disabled={busy.on}
                   type="button"
                   onclick={() => {
                     marking = r.id;
@@ -330,7 +331,11 @@
                     <button type="submit" disabled={busy.on}>
                       {TEXT.rfSaveChange}
                     </button>
-                    <button type="button" onclick={() => (marking = null)}>
+                    <button
+                      disabled={busy.on}
+                      type="button"
+                      onclick={() => (marking = null)}
+                    >
                       {TEXT.rfCancel}
                     </button>
                   </form>
@@ -412,7 +417,7 @@
         />
         <label for="an-by">{TEXT.anBy}</label>
         <input id="an-by" bind:value={by} autocomplete="off" />
-        <button type="button" onclick={notKnownForTheRest}>
+        <button disabled={busy.on} type="button" onclick={notKnownForTheRest}>
           {TEXT.rfNotKnownRest}
         </button>
         <button type="submit" disabled={busy.on}>{TEXT.anSave}</button>

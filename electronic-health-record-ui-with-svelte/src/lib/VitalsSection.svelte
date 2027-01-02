@@ -470,6 +470,7 @@
                 {TEXT.vitalMarkErrorConfirm}
               </button>
               <button
+                disabled={busy.on}
                 type="button"
                 onclick={() => ((erroring = null), (errorWhy = ""))}
               >
@@ -477,6 +478,7 @@
               </button>
             {:else}
               <button
+                disabled={busy.on}
                 type="button"
                 onclick={() => ((erroring = o.id), (errorWhy = ""))}
               >

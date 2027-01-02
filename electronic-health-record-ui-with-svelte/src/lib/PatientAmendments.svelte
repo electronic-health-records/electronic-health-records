@@ -248,12 +248,17 @@
                 <button type="submit" disabled={busy.on}>
                   {TEXT.askDisagreeSend}
                 </button>
-                <button type="button" onclick={() => (stating = null)}>
+                <button
+                  disabled={busy.on}
+                  type="button"
+                  onclick={() => (stating = null)}
+                >
                   {TEXT.amendCancel}
                 </button>
               </form>
             {:else}
               <button
+                disabled={busy.on}
                 type="button"
                 onclick={() => (
                   (stating = a.id),

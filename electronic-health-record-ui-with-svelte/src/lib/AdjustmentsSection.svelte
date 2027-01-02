@@ -190,15 +190,27 @@
                   ? TEXT.adjustmentConfirmReview
                   : TEXT.adjustmentConfirmEnd}
               </button>
-              <button type="button" onclick={() => (open = null)}>
+              <button
+                disabled={busy.on}
+                type="button"
+                onclick={() => (open = null)}
+              >
                 {TEXT.adjustmentCancel}
               </button>
             </form>
           {:else}
-            <button type="button" onclick={() => start(a.id, "review")}>
+            <button
+              disabled={busy.on}
+              type="button"
+              onclick={() => start(a.id, "review")}
+            >
               {TEXT.adjustmentReview}
             </button>
-            <button type="button" onclick={() => start(a.id, "end")}>
+            <button
+              disabled={busy.on}
+              type="button"
+              onclick={() => start(a.id, "end")}
+            >
               {TEXT.adjustmentEnd}
             </button>
           {/if}
@@ -289,12 +301,20 @@
         <button type="submit" disabled={busy.on}>
           {TEXT.adjustmentSave}
         </button>
-        <button type="button" onclick={() => (recording = false)}>
+        <button
+          disabled={busy.on}
+          type="button"
+          onclick={() => (recording = false)}
+        >
           {TEXT.adjustmentCancel}
         </button>
       </form>
     {:else}
-      <button type="button" onclick={() => (recording = true)}>
+      <button
+        disabled={busy.on}
+        type="button"
+        onclick={() => (recording = true)}
+      >
         {TEXT.adjustmentAdd}
       </button>
     {/if}

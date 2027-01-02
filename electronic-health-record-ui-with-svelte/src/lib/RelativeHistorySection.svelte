@@ -312,6 +312,7 @@
   <h2 id="relatives-h">{TEXT.summaryElsewhereItems.relatives}</h2>
   <p role="note">{TEXT.rhIntro}</p>
   <button
+    disabled={busy.on}
     type="button"
     aria-expanded={open}
     onclick={() => {
@@ -367,6 +368,7 @@
             />
             {#if s.record.status !== "entered-in-error"}
               <button
+                disabled={busy.on}
                 type="button"
                 onclick={() => {
                   settle();
@@ -378,6 +380,7 @@
                 {TEXT.plChange}
               </button>
               <button
+                disabled={busy.on}
                 type="button"
                 onclick={() => {
                   settle();
@@ -409,7 +412,7 @@
                   <button type="submit" disabled={busy.on}>
                     {TEXT.rfSaveChange}
                   </button>
-                  <button type="button" onclick={settle}>
+                  <button disabled={busy.on} type="button" onclick={settle}>
                     {TEXT.rfCancel}
                   </button>
                 </form>

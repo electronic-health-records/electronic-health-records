@@ -202,13 +202,21 @@
               <button type="submit" disabled={busy.on}>
                 {TEXT.amendConfirm}
               </button>
-              <button type="button" onclick={() => (open = null)}>
+              <button
+                disabled={busy.on}
+                type="button"
+                onclick={() => (open = null)}
+              >
                 {TEXT.amendCancel}
               </button>
             </form>
           {:else}
             {#each stepsFor(a) as step (step)}
-              <button type="button" onclick={() => start(a, step)}>
+              <button
+                disabled={busy.on}
+                type="button"
+                onclick={() => start(a, step)}
+              >
                 {label[step]}
               </button>
             {/each}

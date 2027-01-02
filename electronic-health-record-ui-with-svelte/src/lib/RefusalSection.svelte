@@ -292,20 +292,36 @@
             </span>
           {/if}
           <WrittenUnseen of={r} />
-          <button type="button" onclick={() => startChange(r, "doubt")}>
+          <button
+            disabled={busy.on}
+            type="button"
+            onclick={() => startChange(r, "doubt")}
+          >
             {TEXT.rfDoubt}
           </button>
-          <button type="button" onclick={() => startChange(r, "withdrawal")}>
+          <button
+            disabled={busy.on}
+            type="button"
+            onclick={() => startChange(r, "withdrawal")}
+          >
             {TEXT.rfHeard}
           </button>
           {#if r.refusal.state === "doubted" && !r.refusal.withdrawal}
-            <button type="button" onclick={() => startChange(r, "stands")}>
+            <button
+              disabled={busy.on}
+              type="button"
+              onclick={() => startChange(r, "stands")}
+            >
               {TEXT.rfStands}
             </button>
           {:else if r.refusal.state === "doubted"}
             <span>{TEXT.rfHeardNote}</span>
           {/if}
-          <button type="button" onclick={() => startChange(r, "error")}>
+          <button
+            disabled={busy.on}
+            type="button"
+            onclick={() => startChange(r, "error")}
+          >
             {TEXT.rfError}
           </button>
           {#if changing === r.id}
@@ -345,7 +361,11 @@
               <button type="submit" disabled={busy.on}>
                 {TEXT.rfSaveChange}
               </button>
-              <button type="button" onclick={() => (changing = null)}>
+              <button
+                disabled={busy.on}
+                type="button"
+                onclick={() => (changing = null)}
+              >
                 {TEXT.rfCancel}
               </button>
             </form>

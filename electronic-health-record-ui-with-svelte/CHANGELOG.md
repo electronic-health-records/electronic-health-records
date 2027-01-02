@@ -1,5 +1,10 @@
 # Changelog
 
+## 2027-01-02 — The rest of the record locks its forms while a save is out
+
+- **Fixed:** the same fault as below, in fourteen more places, among them fluid balance and conditions in relatives, where a typed entry could be wiped and then recorded twice, and emergency access reviews, where one review's answers could be lost or its refusal shown under another. A new test fails if a saving component gains a button that is not locked and not named as harmless.
+- **Not done or not verified:** sending a referral still closes a note being typed on another one. "Enter another patient" on the add page can still remove a section that is saving. Select lists are not covered by the new test.
+
 ## 2027-01-02 — A slow save cannot be mistaken for another form's
 
 - **Fixed:** pressing another button while a save was out let its reply act on the wrong form. A new vital sign could be reported as "Correction saved" with the correction never sent; a typed problem correction could be cleared and read as saved; a second assessment form could be discarded; a failed vaccination or nutrition save could be silent. The buttons and the form choice that do this are now off while a save is out.

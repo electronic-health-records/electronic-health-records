@@ -154,7 +154,7 @@
           {:else}
             <p>{TEXT.glassNotAsked}</p>
           {/if}
-          <button type="button" onclick={() => start(g.id)}>
+          <button disabled={busy.on} type="button" onclick={() => start(g.id)}>
             {TEXT.glassReview}
           </button>
           {#if open === g.id}

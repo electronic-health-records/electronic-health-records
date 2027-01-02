@@ -113,7 +113,7 @@
 {/snippet}
 
 {#if on}<p><strong>{on}</strong></p>{/if}
-<button type="button" aria-expanded={open} onclick={toggle}>
+<button disabled={busy.on} type="button" aria-expanded={open} onclick={toggle}>
   {TEXT.elOpen}
 </button>
 {#if open}

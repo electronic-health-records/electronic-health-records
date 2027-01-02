@@ -292,6 +292,7 @@
                   </ul>
                 {/if}
                 <button
+                  disabled={busy.on}
                   type="button"
                   onclick={() => {
                     marking = r.id;
@@ -308,7 +309,11 @@
                     <button type="submit" disabled={busy.on}>
                       {TEXT.rfSaveChange}
                     </button>
-                    <button type="button" onclick={() => (marking = null)}>
+                    <button
+                      disabled={busy.on}
+                      type="button"
+                      onclick={() => (marking = null)}
+                    >
                       {TEXT.rfCancel}
                     </button>
                   </form>
