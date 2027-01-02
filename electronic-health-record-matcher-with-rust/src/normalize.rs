@@ -15,7 +15,8 @@ pub fn fold_name(s: &str) -> String {
             if after_letter {
                 folded.push(c);
             }
-        } else if c.is_alphabetic() {
+        // U+02BC, the modifier letter apostrophe, is a letter to Unicode and an apostrophe to whoever typed it.
+        } else if c.is_alphabetic() && c != '\u{02BC}' {
             folded.push(c);
             after_letter = true;
         } else {
@@ -115,6 +116,16 @@ pub fn fold_postcode(s: &str) -> String {
         .filter(|c| c.is_alphanumeric())
         .flat_map(char::to_lowercase)
         .collect()
+}
+
+/// Whether a folded postcode stands for "no postcode": a word for not known, or no fixed abode, which in England is
+/// also written as a code beginning `zz99`. The list is short and English only.
+pub fn is_placeholder_postcode(folded: &str) -> bool {
+    folded.starts_with("zz99")
+        || matches!(
+            folded,
+            "unknown" | "notknown" | "unk" | "na" | "none" | "nil" | "nfa" | "nofixedabode"
+        )
 }
 
 /// Fold a phone number to its digits. Email is lowercased and trimmed.

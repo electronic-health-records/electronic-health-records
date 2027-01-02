@@ -86,3 +86,39 @@ fn comparison_with_a_placeholder_is_symmetric() {
     assert_eq!(ab.decision, ba.decision);
     assert!((ab.score - ba.score).abs() < f64::EPSILON);
 }
+
+#[test]
+fn a_placeholder_postcode_is_absent_not_a_postcode_two_people_share() {
+    let at = |code: &str| {
+        let mut p = person("Smith", "William", "1980-03-14");
+        p.addresses = vec![Address {
+            postal_code: Some(code.into()),
+        }];
+        p
+    };
+    for placeholder in [
+        "Unknown",
+        "N/A",
+        "none",
+        "Not known",
+        "NFA",
+        "No fixed abode",
+        "ZZ99 3VZ",
+    ] {
+        assert_eq!(
+            sim(&at(placeholder), &at(placeholder), "postal_code"),
+            None,
+            "{placeholder}"
+        );
+        assert_eq!(
+            sim(&at("LS1 4AB"), &at(placeholder), "postal_code"),
+            None,
+            "{placeholder}"
+        );
+    }
+    assert_eq!(sim(&at("LS1 4AB"), &at("ls14ab"), "postal_code"), Some(1.0));
+    assert_eq!(
+        sim(&at("LS1 4AB"), &at("LS2 9JT"), "postal_code"),
+        Some(0.0)
+    );
+}

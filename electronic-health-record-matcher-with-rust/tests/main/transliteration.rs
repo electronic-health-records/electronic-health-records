@@ -53,6 +53,7 @@ fn a_family_name_without_its_separator_or_its_undotted_letter_matches_fully() {
     for (one, other) in [
         ("O'Brien", "OBrien"),
         ("O’Brien", "O Brien"),
+        ("O\u{02BC}Brien", "O'Brien"),
         ("Smith-Jones", "SmithJones"),
         ("Yıldız", "Yildiz"),
         ("Đặng", "Dang"),

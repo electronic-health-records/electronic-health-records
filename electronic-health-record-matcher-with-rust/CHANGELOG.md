@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- **Changed score:** a postcode that is a word for not known (`Unknown`, `N/A`, `NFA`) or begins `ZZ99` is absent. Two of them counted as a shared postcode, and one against a real postcode counted as a disagreement.
+- **Fixed:** a name typed with the modifier letter apostrophe (U+02BC) is read as one typed with any other apostrophe.
+- **Not done / not verified:** the list of words is short and English only; other filler postcodes still count. Pairs already decided are not looked at again.
 - **Changed decision, towards a person:** a hyphenated given name is read as its parts, so `John` against `John-Paul`, which could link automatically, goes to `Review` with `ExtraGivenName`. So does `Anne-Marie` against `Annemarie`.
 - **Changed score:** a telephone number that is one digit over and over (`0000000000`) is absent. It counted as a number two people shared.
 - **Not done / not verified:** not published to crates.io (`HO-17`); no records officer has reviewed either rule. Other filler numbers, such as `1234567890`, still count. Pairs already decided are not looked at again.

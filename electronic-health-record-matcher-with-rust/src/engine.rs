@@ -7,8 +7,8 @@ use crate::national_number::{
     NATIONAL_NUMBER_SYSTEM, canonical_identifier, is_valid_national_number,
 };
 use crate::normalize::{
-    are_nicknames, fold_name, fold_postcode, fold_telecom, is_usable_name, normalize_phone,
-    parse_date, soundex, transliterate,
+    are_nicknames, fold_name, fold_postcode, fold_telecom, is_placeholder_postcode, is_usable_name,
+    normalize_phone, parse_date, soundex, transliterate,
 };
 use crate::patient::{AdministrativeSex, Patient};
 use serde::{Deserialize, Serialize};
@@ -1073,7 +1073,7 @@ fn postal_similarity(a: &Patient, b: &Patient) -> Option<f64> {
             .iter()
             .filter_map(|x| x.postal_code.as_deref())
             .map(fold_postcode)
-            .filter(|s| !s.is_empty())
+            .filter(|s| !s.is_empty() && !is_placeholder_postcode(s))
             .collect()
     };
     let (x, y) = (codes(a), codes(b));
