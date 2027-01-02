@@ -52,11 +52,21 @@ export class CarePathwayRepository {
   }
 
   /**
-   * List all care pathways.
+   * List all care pathways, page after page: the service sends at most one
+   * page at a time, and a picker that stopped there would hide the rest.
    * @returns `{pid, name}` references for every pathway.
    */
-  list(): Promise<PathwayRef[]> {
-    return this.http.get<PathwayRef[]>("/api/care-pathways");
+  async list(): Promise<PathwayRef[]> {
+    let page = await this.listPage();
+    const all = [...page.items];
+    const seen = new Set<string>();
+    // A next link that was already followed would go round for ever.
+    while (page.next && !seen.has(page.next)) {
+      seen.add(page.next);
+      page = await this.listPage({}, page.next);
+      all.push(...page.items);
+    }
+    return all;
   }
 
   /**

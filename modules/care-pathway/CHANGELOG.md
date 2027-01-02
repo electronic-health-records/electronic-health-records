@@ -1,5 +1,10 @@
 # Changelog — Care Pathway
 
+## 2027-01-02 — The pathway pickers offer every pathway
+
+- **Fixed:** they stopped silently at 100.
+- **Not done / not verified:** not tried against a running service.
+
 ## 2027-01-02 — The time page does not show another pathway's figures (H-013)
 
 - **Fixed (clinical):** after a pathway failed to load, the last one's figures stayed on screen.

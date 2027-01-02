@@ -9,6 +9,13 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Fixed — The pathway pickers offer every pathway
+
+- The board, timeline, sequence, time and screening pickers stopped silently
+  at the service's first page of 100. Not done: the list is now read whole,
+  page by page, which is slow for a very large registry; not tried against a
+  running service.
+
 ### Fixed — The time page no longer shows the last pathway's figures (H-013)
 
 - When the pathway chosen failed to load, the figures of the one before stayed

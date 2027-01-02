@@ -50,6 +50,23 @@ describe("CarePathwayRepository", () => {
     expect(calls[0]?.url).toBe("http://svc.test/api/care-pathways");
   });
 
+  it("list() follows every next page, so that a picker offers all of them", async () => {
+    const pages: [string, string | null][] = [
+      ["a", '</api/care-pathways?cursor=2>; rel="next"'],
+      ["b", null],
+    ];
+    const fetchFn = vi.fn(async () => {
+      const [pid, link] = pages.shift()!;
+      return new Response(JSON.stringify([{ pid, name: pid }]), {
+        headers: { "content-type": "application/json", ...(link ? { link } : {}) },
+      });
+    }) as unknown as typeof fetch;
+    const all = await new CarePathwayRepository(
+      new ApiClient({ baseUrl: "http://svc.test", fetch: fetchFn }),
+    ).list();
+    expect(all.map((p) => p.pid)).toEqual(["a", "b"]);
+  });
+
   it("get() GETs a single record by pid", async () => {
     const { repo, calls } = spyClient();
     await repo.get("p1");
