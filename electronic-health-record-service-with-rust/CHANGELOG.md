@@ -1,5 +1,10 @@
 # Changelog
 
+## 2027-01-02 — A record merged away takes no new adjustment (H-048)
+
+- **Fixed:** `POST` and `PUT` on the adjustments of a record that had been merged into another were accepted. A need already on the surviving record could be recorded a second time, and ending one left the other. Both are now 409 with `replaced_by`, as for other records.
+- **Not done or not verified:** needs already recorded twice this way are not searched for. Death assertions are left as they were.
+
 ## 2027-01-02 — An audit export that could not run is refused when asked for
 
 - **Fixed:** `POST /api/audit/exports` with an action, outcome or date that the search refuses (such as `from=2026-02-30`) answered 202, and the job then failed without saying why. It is now a 400, as on `GET /api/audit`.

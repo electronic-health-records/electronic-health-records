@@ -301,7 +301,8 @@ async fn refuse_merged_away(
     patient_id: Option<&str>,
 ) -> Result<(), ApiError> {
     if !action.reads()
-        && (resource == Resource::PatientIdentity || resource.clinical())
+        && (matches!(resource, Resource::PatientIdentity | Resource::Adjustment)
+            || resource.clinical())
         && let Some(id) = patient_id
         && let Some(into) = links::merged_into(db, id)
             .await

@@ -326,6 +326,11 @@ async fn a_record_merged_away_is_read_only_with_login_off() {
                 .post(&format!("/api/patients/{old}/referrals"))
                 .json(&json!({ "referral": { "recipient": "Cardiology", "reason": "r", "question": "q", "priority": "urgent" } }))
                 .await,
+            // Not clinical by the policy's word, but its list on the old record cannot see the survivor's entries.
+            server
+                .post(&format!("/api/patients/{old}/adjustments"))
+                .json(&json!({ "code": "hoist", "reason": "seen in clinic" }))
+                .await,
         ];
         for r in writes {
             assert_eq!(r.status_code(), StatusCode::CONFLICT, "{}", r.text());
