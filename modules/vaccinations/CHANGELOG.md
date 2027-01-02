@@ -1,5 +1,10 @@
 # Changelog — Vaccinations
 
+## 2027-01-02 — A dose that cannot be offered in its age does not end the course
+
+- **Fixed (clinical):** when the spacing from the last dose put a skippable dose past its latest age, the whole course read as past the latest age while a later dose was owed. Only schedules a caller supplies are affected, not the built-in UK one.
+- **Not done or not verified:** no clinician has reviewed the change.
+
 ## 2026-12-25 - The word "unknown" is not an answer
 
 - **Fixed (clinical):** a person whose batch was written "unknown" or "N/A" was left out of a recall, as if the batch were another. They are listed as somebody who cannot be ruled out. A vial with such a batch was usable and is Unknown; a dose whose disease is such a word was passed over and makes the course Unknown (H-005, H-006).

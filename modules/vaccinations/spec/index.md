@@ -47,7 +47,7 @@ Read on 2026-12-24, all published by the UK Health Security Agency under the [Op
 | VX-5 | A vial that has expired, was open too long, lost its cold chain or is of a withdrawn batch is not to be used. Anything not recorded, or a withdrawn list nobody checked, is Unknown, never usable. A word for no batch, such as "unknown", is not recorded. |
 | VX-6 | In a recall, a dose with no batch or no product recorded, or with the batch and another product, cannot be ruled out, and is listed. A matching dose with no person is counted. A word for nothing, such as "unknown" or "N/A", is not recorded. |
 | VX-7 | The rules hold no clinical figure. `content` holds what was copied from published documents: each figure names its document, the edition and the day it was read, says what it leaves out, and says that no clinician has reviewed it until one has. |
-| VX-8 | When a dose counts and when it is offered are two ages and two intervals, as in the source. A dose with no overdue age is due, never overdue. A dose that may be left out past its age is left out only then, and never as the last of a course. |
+| VX-8 | When a dose counts and when it is offered are two ages and two intervals, as in the source. A dose with no overdue age is due, never overdue. A dose that may be left out past its age is left out only then, or when the interval from the last dose puts its first offer past that age, and never as the last of a course. |
 | VX-9 | A cold chain is kept only when the coldest and the warmest are recorded and both are in the range. |
 
 ## Open questions

@@ -378,3 +378,19 @@ fn only_a_dose_of_this_course_that_was_not_given_is_reported_so() {
     };
     assert_eq!(at(&History::Entries(vec![other]), 1120).not_given, 0);
 }
+
+#[test]
+fn a_dose_that_may_be_left_out_and_cannot_be_offered_in_its_age_does_not_end_the_course() {
+    let mut schedule = two_doses();
+    schedule.steps = vec![
+        step(0, 50, None, 0),
+        Step {
+            skip_if_late: true,
+            ..step(60, 60, Some(100), 56)
+        },
+        step(200, 250, None, 0),
+    ];
+    // Given on day 60, so the next is spaced to day 116, past the second dose's latest age of 100.
+    let s = standing(Some(BORN), &doses(&[1060]), &schedule, 1070);
+    assert_eq!(s.next, Next::NotYet { from_day: 1200 });
+}

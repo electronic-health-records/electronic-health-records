@@ -1,5 +1,10 @@
 # Changelog — Maternity and neonatal
 
+## 2027-01-02 — A chart with no source scores nothing
+
+- **Fixed (clinical):** such a chart could answer that no response was triggered.
+- **Not done or not verified:** no clinician has reviewed the change.
+
 ## 2026-12-26 — Account for unmatched observations (AD-50)
 
 - **Fixed (clinical, H-006)** An unmatched name now appears after the chart parameters with a reason. It withholds the total and any No, preserving triggers from known readings. Blank or duplicate chart names invalidate the chart.

@@ -48,6 +48,9 @@ pub fn limit(egfr: Option<f64>, rules: &[Rule]) -> Limit {
     if rules.is_empty() {
         return unknown("there is no renal rule for this medicine");
     }
+    if rules.iter().any(|r| r.source.trim().is_empty()) {
+        return unknown("a renal rule has no source");
+    }
     if rules.iter().any(|r| {
         !r.egfr_below.is_finite() || !r.max_daily_mg.is_finite() || r.max_daily_mg < 0.0_f64
     }) {

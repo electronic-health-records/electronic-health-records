@@ -88,3 +88,15 @@ fn a_dose_limit_that_is_not_usable_is_unknown_and_a_limit_of_nothing_is_a_limit(
     }
     assert_eq!(with(0.0), Limit::Max { max_daily_mg: 0.0 });
 }
+
+#[test]
+fn a_rule_with_no_source_gives_no_limit() {
+    let mut unsourced = rules();
+    for r in &mut unsourced {
+        r.source = " ".into();
+    }
+    assert!(matches!(
+        limit(Some(45.0), &unsourced),
+        Limit::Unknown { .. }
+    ));
+}

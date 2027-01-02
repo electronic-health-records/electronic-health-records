@@ -281,3 +281,12 @@ fn a_chart_cannot_use_a_blank_name_or_count_a_parameter_twice() {
         assert_eq!((s.total, s.trigger), (None, Trigger::Unknown));
     }
 }
+
+#[test]
+fn a_chart_with_no_source_scores_nothing() {
+    let mut unsourced = chart();
+    unsourced.source = " ".into();
+    assert!(!validate(&unsourced).is_empty());
+    let scored = score(&unsourced, &both(12.0, 6.0));
+    assert_eq!((scored.total, scored.trigger), (None, Trigger::Unknown));
+}

@@ -224,6 +224,21 @@ fn left_out(step: &Step, age: i64) -> bool {
     step.skip_if_late && step.latest_age_days.is_some_and(|latest| age > latest)
 }
 
+/// Whether a dose that may be left out cannot be offered within its age at all, because of the spacing from the last
+/// one: the course goes on to the next, as it will once that age has passed.
+fn cannot_be_offered(step: &Step, birth: i64, last: Option<i64>) -> bool {
+    let (true, Some(latest), Some(last)) = (step.skip_if_late, step.latest_age_days, last) else {
+        return false;
+    };
+    match (
+        birth.checked_add(latest),
+        last.checked_add(step.offered_interval_days),
+    ) {
+        (Some(latest), Some(spaced)) => spaced > latest,
+        _ => false,
+    }
+}
+
 type Worked = (Vec<i64>, Vec<NotCounted>, Next);
 
 fn work_out(
@@ -267,7 +282,10 @@ fn work_out(
         last = Some(day);
     }
     let age = today.checked_sub(birth).ok_or(TOO_LARGE)?;
-    while steps.next_if(|s| left_out(s, age)).is_some() {}
+    while steps
+        .next_if(|s| left_out(s, age) || cannot_be_offered(s, birth, last))
+        .is_some()
+    {}
     let next = match steps.peek() {
         Some(step) => next_dose(step, birth, last, today)?,
         None => Next::Complete,

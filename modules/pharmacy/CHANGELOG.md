@@ -1,5 +1,9 @@
 # Changelog — Pharmacy and medication safety
 
+## 2027-01-02 — A renal rule with no source gives no limit
+
+- **Fixed:** a dose limit was given from a rule that names no source.\n- **Not done or not verified:** the interaction and allergy rules were not checked for the same.
+
 ## 2026-12-31 - A medicine with no name is unchecked
 
 - **Fixed (clinical, H-002):** the interaction check dropped a blank medicine, so a list with one read as fully checked. It is now in `unchecked`, once, as an empty string, and a blank name in the knowledge base matches no medicine.
