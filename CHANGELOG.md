@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2027-01-02 — An escaped patient id no longer skips the check on a replayed write
+
+- **Fixed:** with `Idempotency-Key`, a patient id written with a percent escape (`%2D` for `-`) was not recognised when the kept answer was replayed: it was given without deciding access again, and the audit row named no patient. The id is now read as the route reads it.
+- **Not done or not verified:** stored audit rows of such replays still name no patient; they were not looked for. Only the caller who made the first request could get the answer.
+
 ## 2027-01-02 — The audit check and the restore drill no longer report the wrong thing
 
 - **Fixed:** `audit-verify-check.sh` with a setting missing exited 1 or 2, which mean tampering and a key not held. It is now 3, no verdict. An intact answer that could not be written to the log exited 0; it is now 3, and the sample unit makes the log directory.

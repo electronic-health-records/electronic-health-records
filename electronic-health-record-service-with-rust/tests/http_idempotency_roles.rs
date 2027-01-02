@@ -237,6 +237,12 @@ async fn a_key_belongs_to_the_subject_that_sent_it() {
         let again = keyed(url.clone(), ok_key.clone(), ok.clone()).await;
         assert_eq!(again.header(&replayed), "true", "{}", again.text());
 
+        // The same patient with one "-" written as %2D, which the route reads as the same id.
+        let coded = format!("/api/patients/{}/observations", pid.replacen('-', "%2D", 1));
+        let coded_key = unique("coded");
+        let first_coded = keyed(coded.clone(), coded_key.clone(), ok.clone()).await;
+        assert_eq!(first_coded.status_code(), StatusCode::CREATED, "{}", first_coded.text());
+
         let ended = server
             .put(&format!(
                 "/api/patients/{pid}/relationships/{}",
@@ -256,6 +262,14 @@ async fn a_key_belongs_to_the_subject_that_sent_it() {
             audited("outcome <> 0 AND resource_ref = 'Observation/read'").await,
             1,
             "the refusal names the patient"
+        );
+        let refused = keyed(coded.clone(), coded_key.clone(), ok.clone()).await;
+        assert_eq!(refused.status_code(), StatusCode::FORBIDDEN, "{}", refused.text());
+        assert!(!refused.text().contains("8867-4"), "{}", refused.text());
+        assert_eq!(
+            audited("outcome <> 0 AND resource_ref = 'Observation/read'").await,
+            2,
+            "an id written with an escape is the same patient"
         );
 
         // A refusal of disclosure recorded since the first answer holds a replayed create back too.
@@ -278,7 +292,8 @@ async fn a_key_belongs_to_the_subject_that_sent_it() {
         .unwrap()
         .try_get::<i64, _>("n")
         .unwrap();
-        assert_eq!(rows, 1, "no retry wrote again");
+        // The two first sends, one of them under an escaped id.
+        assert_eq!(rows, 2, "no retry wrote again");
     })
     .await;
 }

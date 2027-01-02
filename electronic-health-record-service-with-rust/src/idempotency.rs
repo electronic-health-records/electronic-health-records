@@ -149,6 +149,17 @@ async fn patient_in(res: Response, field: &str) -> Option<(Response, Option<Stri
     Some((Response::from_parts(parts, Body::from(bytes)), id))
 }
 
+/// A path segment with its percent escapes read. None for one that is not well formed.
+fn decoded(segment: &str) -> Option<String> {
+    let mut parts = segment.split('%');
+    let mut out = parts.next()?.as_bytes().to_vec();
+    for part in parts {
+        out.push(u8::from_str_radix(part.get(..2)?, 16).ok()?);
+        out.extend_from_slice(part.get(2..)?.as_bytes());
+    }
+    String::from_utf8(out).ok()
+}
+
 /// Outside the keys: a replay discloses its answer again, so who may have it is decided again (CQ-55), it is
 /// an audit row, and a replay that cannot be decided or audited is refused. The key is not touched: the write
 /// is never run a second time.
@@ -165,6 +176,9 @@ async fn audit_replay_mw(State(gate): State<Gate>, req: Request, next: Next) -> 
     let mut patient = raw_path
         .strip_prefix("/api/patients/")
         .and_then(|rest| rest.split('/').next())
+        // As the route reads it: an id with an escaped character is the same patient.
+        .and_then(decoded)
+        .as_deref()
         .and_then(crate::ids::uuid)
         .map(|id| id.to_string());
     let agent = req.extensions().get::<Agent>().cloned();
