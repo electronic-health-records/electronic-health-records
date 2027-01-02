@@ -144,3 +144,13 @@ test.describe("with no JavaScript", () => {
     await expect(page.getByLabel("Claim reference")).toHaveValue("claim-1");
   });
 });
+
+test("a date is asked for with a date field, not a text box", async ({
+  page,
+}) => {
+  await page.goto("/");
+  for (const id of ["on", "valid_from", "valid_to", "date_1"])
+    await expect(page.locator(`#${id}`)).toHaveAttribute("type", "date");
+  await page.goto("/payment-plans");
+  await expect(page.locator("#first_due")).toHaveAttribute("type", "date");
+});

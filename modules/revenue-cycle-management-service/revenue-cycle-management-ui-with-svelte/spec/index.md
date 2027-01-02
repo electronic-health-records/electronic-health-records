@@ -23,6 +23,7 @@ of the clinician UI, and neither links to the other.
 | RCU-6 | No figure is shown as zero when there was nothing to measure. | `nothing sent is no rate, not zero` |
 | RCU-7 | Every page passes axe's rules in Lily's light and dark themes, fits 320 CSS pixels, and breaks no content policy. The device chooses the theme. | `every page is accessible, narrow, themed and within its policy` |
 | RCU-8 | A finding the UI has no words for is shown by its name, never hidden. | `says a finding in words, and shows one it does not know` |
+| RCU-9 | A date is asked for with a date field. | `a date is asked for with a date field, not a text box` |
 
 Currencies are GBP, EUR and USD, which have two decimal places. The browser tests start the real service; nothing is stubbed.
 
