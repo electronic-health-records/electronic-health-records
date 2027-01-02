@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- **Fixed (H-020)** — After a merge, a task or a referral reply of the merged-away record linked to that record, whose page shows no chart. Both lists now name the surviving record. Not done: the recipient inbox, worklist and other lists were not all checked for the same.
 - **Fixed (H-055)** — A lapsed watch-list entry stayed on its owner's lapsed list after they added the patient again, though the page says adding again takes it off. It now leaves that list (also when added on another record of the same chart). The entry stays on the patient's history, still lapsed.
 
 - **Fixed (clinical, H-018)** — An active allergy could be recorded with an onset in the future (2062 typed for 2026), which was shown and exported as FHIR `onsetDateTime`. It is now refused (`onset is in the future`). Records already stored are not changed or searched for, and can still be ended or marked entered in error. Unit test only.

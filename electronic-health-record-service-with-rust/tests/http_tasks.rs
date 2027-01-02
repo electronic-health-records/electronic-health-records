@@ -197,6 +197,52 @@ late_reminder = "skip"
         assert_eq!(body["team"], "clinician");
         assert!(audit_rows(db).await > before, "the list is audited");
 
+        // A task of a record merged since is listed under the record that has its chart: the old one shows none.
+        let mut ids = Vec::new();
+        for word in ["old", "kept"] {
+            let family = format!("tasks{word}{}", stamp());
+            let r = server
+                .post("/api/patients")
+                .add_header(admin.0.clone(), admin.1.clone())
+                .json(&json!({ "drill": true, "override_reason": "task routes test", "patient": {
+                    "names": [{ "family": family, "given": [family] }], "birth_date": "1934-04-04" } }))
+                .await;
+            assert_eq!(r.status_code(), StatusCode::CREATED, "{}", r.text());
+            ids.push(r.json::<Value>()["id"].as_str().unwrap().to_string());
+        }
+        let (old, kept) = (ids[0].clone(), ids[1].clone());
+        let mut conn = db.acquire().await.unwrap();
+        let moved = tasks_store::create_from_event(
+            &mut conn,
+            &rules,
+            Event::ResultFiled,
+            &BTreeMap::new(),
+            &old,
+            &Source { kind: "result".into(), id: format!("r-{}", stamp()), version: None },
+            jiff::civil::date(2026, 11, 18),
+            &BTreeSet::new(),
+        )
+        .await
+        .unwrap()
+        .remove(0);
+        drop(conn);
+        let merged = server
+            .post(&format!("/api/patients/{kept}/merge"))
+            .add_header(admin.0.clone(), admin.1.clone())
+            .json(&json!({ "source": old, "reason": "same person" }))
+            .await;
+        assert!(merged.status_code().is_success(), "{}", merged.text());
+        let body = server
+            .get("/api/tasks?team=clinician")
+            .add_header(clinician.0.clone(), clinician.1.clone())
+            .await
+            .json::<Value>();
+        let entry = body["items"].as_array().unwrap().iter().find(|t| t["id"] == moved.id.as_str()).unwrap();
+        assert_eq!(entry["patient_id"], kept.as_str(), "{entry}");
+        tasks_store::close(db, &moved.id, 1, tasks_store::Status::Done, "test", "test tidy-up")
+            .await
+            .unwrap();
+
         // No team is a 422; another role's team, or a team that is no role, is a 403, audited.
         let none = server
             .get("/api/tasks")

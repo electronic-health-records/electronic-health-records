@@ -91,7 +91,7 @@ async fn list(
         Ok(p) => p,
         Err(e) => return failure(e),
     };
-    let items =
+    let mut items =
         match crate::patients_store::mark_drills(&ctx.pool(), page.rows, |i| &i.patient_id).await {
             Ok(i) => i,
             Err(e) => return failure(e),
@@ -108,6 +108,18 @@ async fn list(
     .await
     {
         return r.into_response();
+    }
+    // The audit is by the record that owns each referral. What is sent names the record that holds its chart now: a
+    // merged-away record shows none.
+    let owners: Vec<String> = items.iter().map(|i| i.entry.patient_id.clone()).collect();
+    let survivors = match crate::links::merged_into_many(&ctx.pool(), &owners).await {
+        Ok(s) => s,
+        Err(e) => return failure(e),
+    };
+    for item in &mut items {
+        if let Some(survivor) = survivors.get(&item.entry.patient_id) {
+            item.entry.patient_id.clone_from(survivor);
+        }
     }
     Json(serde_json::json!({
         "items": items, "limit": worklist::LIST_LIMIT, "more": page.more,

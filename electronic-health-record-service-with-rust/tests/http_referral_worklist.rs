@@ -240,6 +240,54 @@ async fn the_sender_sees_what_came_back_and_nobody_else_does() {
                 assert!(!d.contains(secret), "an audit row carried text: {d}");
             }
         }
+
+        // A referral of a record merged since is listed under the record that has its chart: the old one shows none.
+        let sent = server
+            .post(&format!("/api/patients/{pid}/referrals"))
+            .add_header(sh.clone(), sv.clone())
+            .json(&json!({ "referral": {
+                "recipient": "Renal", "reason": "Kidneys",
+                "question": "Please assess", "priority": "routine" } }))
+            .await;
+        assert_eq!(sent.status_code(), StatusCode::CREATED, "{}", sent.text());
+        let second = sent.json::<Value>()["id"].as_str().unwrap().to_string();
+        let declined = server
+            .post("/api/referral-messages")
+            .add_header(ih.clone(), iv.clone())
+            .json(
+                &json!({ "referral_ref": second, "event": "decline", "note": "n", "message": "m" }),
+            )
+            .await;
+        assert!(declined.status_code().is_success(), "{}", declined.text());
+        let family = format!("worklistkept{}", nanos());
+        let made = server
+            .post("/api/patients")
+            .add_header(ah.clone(), av.clone())
+            .json(
+                &json!({ "drill": true, "override_reason": "worklist test", "patient": {
+                "names": [{ "family": family, "given": [family] }], "birth_date": dob() } }),
+            )
+            .await;
+        assert_eq!(made.status_code(), StatusCode::CREATED, "{}", made.text());
+        let kept = made.json::<Value>()["id"].as_str().unwrap().to_string();
+        let merged = server
+            .post(&format!("/api/patients/{kept}/merge"))
+            .add_header(ah.clone(), av.clone())
+            .json(&json!({ "source": pid, "reason": "same person" }))
+            .await;
+        assert!(merged.status_code().is_success(), "{}", merged.text());
+        let listed = server
+            .get("/api/referrals/worklist")
+            .add_header(sh.clone(), sv.clone())
+            .await
+            .json::<Value>();
+        let entry = listed["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|i| i["referral_id"] == second.as_str())
+            .expect("the reply still waits");
+        assert_eq!(entry["patient_id"], kept.as_str(), "{entry}");
     })
     .await;
 }

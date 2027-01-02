@@ -291,6 +291,19 @@ async fn list(
     {
         return r.into_response();
     }
+    // The list and its audit are by the record that owns each task. What is sent names the record that holds its chart
+    // now: a merged-away record shows none.
+    let mut items = items;
+    let owners: Vec<String> = tasks.iter().map(|t| t.entry.patient_id.clone()).collect();
+    let survivors = match crate::links::merged_into_many(&ctx.pool(), &owners).await {
+        Ok(s) => s,
+        Err(e) => return failure(e),
+    };
+    for (item, owner) in items.iter_mut().zip(&owners) {
+        if let Some(survivor) = survivors.get(owner) {
+            crate::json::set(item, "patient_id", survivor.clone().into());
+        }
+    }
     let next = tasks.last().filter(|_| more).map(|t| t.entry.id.as_str());
     Json(serde_json::json!({
         "team": team, "items": items, "limit": store::TEAM_LIMIT, "more": more, "next": next,
