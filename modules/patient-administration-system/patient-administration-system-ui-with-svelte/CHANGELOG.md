@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- A patient's visits to come are read to the end of the list. Only the first page (100) was shown, and nothing said that there were more (NFR-23). Unit test; not tried against a real PAS or in a browser.
+
 - The work page said "Nothing is open in that queue", "Someone else has it" or "That name is blank or taken" when the PAS had failed. Those are now said only for the refusal that means them; any other failure says that it could not be done (FR-275). Unit tests; not tried in a browser.
 
 - **AD-99**. The work queue names a patient-initiated follow-up to check after a merge in all 66 catalogues. The labels are machine-written and await speaker review. No clinical validation or new review screen.

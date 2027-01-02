@@ -198,6 +198,10 @@ export type Appointment = Schemas["Appointment"];
 export const patientAppointments = (f: FetchFn, personId: string, when: "upcoming" | "past", cursor?: string | null) =>
   pasPage<Appointment>(f, `/api/patients/${encodeURIComponent(personId)}/appointments?when=${when}`, cursor);
 
+/** Every visit to come. They are not left at one page: a patient with a long series would be shown only its start. */
+export const upcomingAppointments = (f: FetchFn, personId: string) =>
+  pasAllPages<Appointment>(f, `/api/patients/${encodeURIComponent(personId)}/appointments?when=upcoming`);
+
 export const appointmentsBetween = (f: FetchFn, from: string, to: string) =>
   pasAllPages<Appointment>(
     f,
