@@ -257,3 +257,64 @@ async fn the_http_endpoint_books_from_an_entry_and_refuses_a_second_time() {
     assert_eq!(call(s2.id).await, StatusCode::CONFLICT);
     assert_eq!(status(&w).await, WaitlistStatus::Booked);
 }
+
+/// What was done stays on the record: a treated entry is not turned into one that was taken off the list, and one
+/// already taken off is not taken off again.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL); run with `cargo test -- --ignored`"]
+async fn a_treated_or_removed_entry_cannot_be_removed() {
+    let ctx = UserContext::system();
+    let treated = world().await;
+    let a = book(&treated, 7).await;
+    treated.state.scheduling.check_in(a.id, &ctx).await.unwrap();
+    treated.state.scheduling.complete(a.id, &ctx).await.unwrap();
+    assert_eq!(status(&treated).await, WaitlistStatus::Treated);
+    assert!(
+        treated
+            .state
+            .waitlist
+            .remove(treated.entry.id, &ctx)
+            .await
+            .is_err()
+    );
+    assert_eq!(status(&treated).await, WaitlistStatus::Treated);
+
+    let gone = world().await;
+    gone.state
+        .waitlist
+        .remove(gone.entry.id, &ctx)
+        .await
+        .unwrap();
+    assert!(
+        gone.state
+            .waitlist
+            .remove(gone.entry.id, &ctx)
+            .await
+            .is_err()
+    );
+    assert_eq!(
+        common::audit_count(&gone.state.db, gone.entry.id, "remove").await,
+        1
+    );
+}
+
+/// The board finds a service by its exact name, so a name is stored without the spaces around it, and never blank.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL); run with `cargo test -- --ignored`"]
+async fn a_service_name_is_stored_trimmed_and_never_blank() {
+    let state = common::build_state(&common::database_url().unwrap()).await;
+    let ctx = UserContext::system();
+    let add = |name: String| {
+        state
+            .waitlist
+            .add(None, Uuid::new_v4(), name, Priority::Routine, &ctx)
+    };
+    let name = format!("cardiology-{}", Uuid::new_v4());
+    assert_eq!(
+        add(format!("  {name} ")).await.unwrap().target_service,
+        name
+    );
+    for bad in [String::new(), "   ".to_string(), "x".repeat(201)] {
+        assert!(add(bad.clone()).await.is_err(), "{bad:?}");
+    }
+}

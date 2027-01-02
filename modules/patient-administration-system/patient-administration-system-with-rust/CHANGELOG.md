@@ -5,6 +5,9 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- A waiting-list entry is stored with its service name trimmed, and a blank name or one over 200 characters is refused (FR-288). The board trims what is typed and matches exactly, so a padded name put a patient where no search found them. Entries already stored are not changed or looked for.
+- A treated or already removed waiting-list entry can no longer be removed (`409`, FR-289). Removing a treated one made it read as if the patient had been taken off the list. Removing a booked entry is allowed as before, and still leaves its appointment booked.
+
 - The patient enquiry lists appointments, waiting-time pathways and admissions in time order. They came in the order the database happened to give, which could change after an update, on the screen staff use to tell a caller about a visit. Tested for appointments. The screen still shows a date with no time.
 
 - **Audit finding 26 (FR-39, H-10)**. A no-show assessment that fails no longer stops the pass or the call list. The job is still recorded as failed.

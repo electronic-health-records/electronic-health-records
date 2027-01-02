@@ -61,6 +61,13 @@ impl WaitlistService {
         mut entry: WaitlistEntry,
         ctx: &UserContext,
     ) -> Result<WaitlistEntry> {
+        // The board finds a service by its exact name (FR-288).
+        entry.target_service = entry.target_service.trim().to_string();
+        if entry.target_service.is_empty() || entry.target_service.chars().count() > 200 {
+            return Err(Error::validation(
+                "target_service must be 1 to 200 characters",
+            ));
+        }
         if let Some(referral) = entry.referral_id {
             let r = txn
                 .one(Stmt::new(
@@ -139,6 +146,11 @@ impl WaitlistService {
                 Box::pin(async move {
                     let mut e =
                         WaitlistRepository::lock_entry_if_current(txn, entry_id, expected).await?;
+                    if matches!(e.status, WaitlistStatus::Treated | WaitlistStatus::Removed) {
+                        return Err(Error::conflict(
+                            "that entry was already treated or removed, and stays as it is",
+                        ));
+                    }
                     e.status = WaitlistStatus::Removed;
                     e.updated_at = jiff::Timestamp::now();
                     let e = WaitlistRepository::update_entry(txn, &e).await?;
