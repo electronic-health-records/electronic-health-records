@@ -9,6 +9,13 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Fixed — A save in flight locks whose it is (H-011)
+
+- On the board, changing the person or pathway while a save was out showed
+  "Clock started." or a failure beside another person, and cleared what had
+  been typed for them. Not done: the drag of a card was not looked at; `pnpm run
+  check` reports 16 type errors in this project, before this change as after.
+
 ### Fixed — The pathway pickers offer every pathway
 
 - The board, timeline, sequence, time and screening pickers stopped silently

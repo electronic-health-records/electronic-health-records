@@ -318,6 +318,8 @@
     <label class="locale">
         <span>{t("form.name")}</span>
         <select
+            data-testid="board-pathway"
+            disabled={recording || recordingMeasure}
             bind:value={selected}
             onchange={() => void loadInstances(selected)}
         >
@@ -363,7 +365,11 @@
         <h2>Record a segment</h2>
         <label>
             <span>Instance</span>
-            <select bind:value={recordingInstance} data-testid="segment-instance">
+            <select
+                bind:value={recordingInstance}
+                data-testid="segment-instance"
+                disabled={recording}
+            >
                 <option value="">— choose —</option>
                 {#each instances ?? [] as instance (instance.pid)}
                     <option value={instance.pid}
@@ -469,7 +475,11 @@
         <div class="row">
             <label>
                 <span>Instance</span>
-                <select bind:value={measureInstance} data-testid="measure-instance">
+                <select
+                    bind:value={measureInstance}
+                    data-testid="measure-instance"
+                    disabled={recordingMeasure}
+                >
                     <option value="">— choose —</option>
                     {#each instances ?? [] as instance (instance.pid)}
                         <option value={instance.pid}
@@ -480,7 +490,11 @@
             </label>
             <label>
                 <span>Instrument</span>
-                <select bind:value={measureInstrumentId} data-testid="measure-instrument">
+                <select
+                    bind:value={measureInstrumentId}
+                    data-testid="measure-instrument"
+                    disabled={recordingMeasure}
+                >
                     <option value="">(Free-named measure)</option>
                     {#each catalogue?.instruments ?? [] as inst (inst.id)}
                         <option value={inst.id}

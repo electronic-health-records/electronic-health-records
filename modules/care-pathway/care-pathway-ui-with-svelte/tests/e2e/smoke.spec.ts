@@ -339,10 +339,7 @@ test("after a merge the page lists the patients that moved to it", async ({
     }
     if (path.endsWith("/instances") && merged) {
       return route.fulfill({
-        json: [
-          INSTANCE,
-          { ...INSTANCE, pid: duplicate, subject_ref: moved },
-        ],
+        json: [INSTANCE, { ...INSTANCE, pid: duplicate, subject_ref: moved }],
       });
     }
     return route.fallback();
@@ -458,10 +455,19 @@ test("sequence renders the intervention-sequence gantt", async ({ page }) => {
 
 const OTHER_PID = "22222222-2222-4222-8222-222222222222";
 
-test("following a duplicate shows that pathway, not the one left", async ({ page }) => {
+test("following a duplicate shows that pathway, not the one left", async ({
+  page,
+}) => {
   await page.route("**/api/care-pathways/check-duplicates", (route) =>
     route.fulfill({
-      json: [{ pid: OTHER_PID, name: "Stroke, other", score: 0.9, confidence: "high" }],
+      json: [
+        {
+          pid: OTHER_PID,
+          name: "Stroke, other",
+          score: 0.9,
+          confidence: "high",
+        },
+      ],
     }),
   );
   await page.route(`**/api/care-pathways/${OTHER_PID}`, (route) =>
@@ -473,16 +479,48 @@ test("following a duplicate shows that pathway, not the one left", async ({ page
   await page.goto(`/${PID}`, { waitUntil: "networkidle" });
   await page.getByRole("button", { name: /duplicates/i }).click();
   await page.getByRole("link", { name: "Stroke, other" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Stroke, other");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Stroke, other",
+  );
   await expect(page.locator(`a[href="/${OTHER_PID}/edit"]`)).toBeVisible();
 });
 
-test("a failed duplicate check is said, and the pathway stays on the page", async ({ page }) => {
+test("a failed duplicate check is said, and the pathway stays on the page", async ({
+  page,
+}) => {
   await page.route("**/api/care-pathways/check-duplicates", (route) =>
-    route.fulfill({ status: 503, json: { error: "search index is unavailable" } }),
+    route.fulfill({
+      status: 503,
+      json: { error: "search index is unavailable" },
+    }),
   );
   await page.goto(`/${PID}`, { waitUntil: "networkidle" });
   await page.getByRole("button", { name: /duplicates/i }).click();
   await expect(page.getByRole("alert")).toBeVisible();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(PATHWAY.name);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    PATHWAY.name,
+  );
+});
+
+test("board: a save in flight locks whose it is, so its answer is not read as another's", async ({
+  page,
+}) => {
+  await page.goto("/board", { waitUntil: "networkidle" });
+  // Writes are never answered.
+  await page.route("**/*", (route) =>
+    route.request().method() === "POST" ? undefined : route.fallback(),
+  );
+  const pathway = page.getByTestId("board-pathway");
+  await page.getByTestId("segment-instance").selectOption(INSTANCE_PID);
+  await page.getByRole("button", { name: "Start clock" }).click();
+  await expect(page.getByTestId("segment-instance")).toBeDisabled();
+  await expect(pathway).toBeDisabled();
+
+  await page.getByTestId("measure-instance").selectOption(INSTANCE_PID);
+  await page.getByTestId("measure-score").fill("11");
+  await page.getByTestId("measure-text").fill("x");
+  await page.getByTestId("measure-name").fill("pain");
+  await page.getByTestId("measure-submit").click();
+  await expect(page.getByTestId("measure-instance")).toBeDisabled();
+  await expect(page.getByTestId("measure-instrument")).toBeDisabled();
 });
