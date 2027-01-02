@@ -71,7 +71,7 @@ pub fn status(
     let mut problems = Vec::new();
     if blank(&h.from) || blank(&h.to) {
         problems.push("the outgoing or the incoming person is not named".to_string());
-    } else if h.from.trim() == h.to.trim() {
+    } else if h.from.trim().to_lowercase() == h.to.trim().to_lowercase() {
         problems.push("a handover to oneself is no handover".to_string());
     }
     if h.declared_empty && !h.items.is_empty() {

@@ -20,6 +20,7 @@ pub struct Measurement {
 
 /// A reference range, in one unit. Every limit may be absent.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Range {
     /// The unit the limits are in.
     pub unit: String,

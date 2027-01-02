@@ -189,3 +189,9 @@ fn a_critical_limit_does_not_supply_a_missing_ordinary_limit() {
         assert!(matches!(flag(15.0), Flag::Unknown { .. }));
     }
 }
+
+#[test]
+fn a_range_with_a_misspelt_limit_is_not_read_as_one_without_it() {
+    let text = r#"{"unit":"mmol/L","low":3.0,"high":5.0,"criticalHigh":6.0,"source":"x"}"#;
+    assert!(serde_json::from_str::<Range>(text).is_err());
+}

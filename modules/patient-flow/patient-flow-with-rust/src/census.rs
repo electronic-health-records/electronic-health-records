@@ -5,6 +5,7 @@
 
 use crate::bed::{Availability, Bed, Status, availability};
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 
 /// The counts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -35,35 +36,51 @@ fn basis_points(part: usize, whole: usize) -> Option<u32> {
     u32::try_from(scaled.checked_div(whole)?).ok()
 }
 
-/// Count beds at `now`. Pure.
+/// What one row says of a bed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Class {
+    Available,
+    Occupied,
+    OutOfUse,
+    Unknown,
+}
+
+fn class(bed: &Bed, now: i64, max_age_seconds: i64) -> Class {
+    match bed.status {
+        Status::Occupied => Class::Occupied,
+        Status::Cleaning | Status::Blocked { .. } => Class::OutOfUse,
+        _ if availability(bed, now, max_age_seconds) == Availability::Available => Class::Available,
+        _ => Class::Unknown,
+    }
+}
+
+/// Count beds at `now`. A bed listed more than once, by its id, counts once, and as unknown where its rows differ.
+/// Pure.
 #[must_use]
 pub fn census(beds: &[Bed], now: i64, max_age_seconds: i64) -> Census {
-    let total = beds.len();
-    let available = beds
-        .iter()
-        .filter(|b| availability(b, now, max_age_seconds) == Availability::Available)
-        .count();
-    let unknown = beds
-        .iter()
-        .filter(|b| {
-            matches!(
-                availability(b, now, max_age_seconds),
-                Availability::Unknown { .. }
-            )
-        })
-        .count();
-    let occupied = beds.iter().filter(|b| b.status == Status::Occupied).count();
-    let out_of_use = beds
-        .iter()
-        .filter(|b| matches!(b.status, Status::Cleaning | Status::Blocked { .. }))
-        .count();
+    let mut by_id: BTreeMap<&str, Class> = BTreeMap::new();
+    for bed in beds {
+        let says = class(bed, now, max_age_seconds);
+        by_id
+            .entry(bed.id.trim())
+            .and_modify(|held| {
+                if *held != says {
+                    *held = Class::Unknown;
+                }
+            })
+            .or_insert(says);
+    }
+    let count = |wanted: Class| by_id.values().filter(|c| **c == wanted).count();
+    let total = by_id.len();
+    let occupied = count(Class::Occupied);
+    let unknown = count(Class::Unknown);
     // An unknown bed may be occupied, so the high end counts it. Occupancy is occupied beds over all beds.
     let high = occupied.checked_add(unknown);
     Census {
         total,
-        available,
+        available: count(Class::Available),
         occupied,
-        out_of_use,
+        out_of_use: count(Class::OutOfUse),
         unknown,
         occupancy_bp_low: basis_points(occupied, total),
         occupancy_bp_high: high.and_then(|h| basis_points(h, total)),

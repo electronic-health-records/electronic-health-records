@@ -1,5 +1,10 @@
 # Changelog — Laboratory
 
+## 2027-01-02 — A misspelt limit is not dropped
+
+- **Fixed:** a range whose critical limit was misspelt was read without it, with no sign.
+- **Not done or not verified:** other inputs of the crate still ignore unknown fields. No clinician has reviewed it.
+
 ## 2026-12-26 — Normal requires both ordinary limits (AD-50)
 
 - **Fixed (clinical, H-001)** A one-sided range can still flag Low, High or a critical result. Otherwise the flag is Unknown, including at the lone ordinary limit.

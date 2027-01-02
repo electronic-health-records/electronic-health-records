@@ -1,5 +1,10 @@
 # Changelog — Task management and handover
 
+## 2027-01-02 — A handover to oneself in other capitals
+
+- **Fixed:** `alice` handing over to `Alice` read as complete.
+- **Not done or not verified:** the acknowledging name must still be written as the incoming one is.
+
 ## 2026-12-26 — Count acknowledgements from handover through now (AD-50)
 
 - **Fixed (clinical, H-001)** An earlier acknowledgement leaves the item outstanding and, if urgent and past its deadline, overdue. Both time endpoints count.

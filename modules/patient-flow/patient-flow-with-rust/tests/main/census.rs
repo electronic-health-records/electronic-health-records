@@ -1,11 +1,15 @@
+use std::sync::atomic::{AtomicUsize, Ordering};
+
 use patient_flow::bed::{Bed, Status};
 use patient_flow::census::{census, shortfall};
 
 const NOW: i64 = 1_000_000;
 
+/// A bed with an id of its own.
 fn bed(status: Status, updated: Option<i64>) -> Bed {
+    static NEXT: AtomicUsize = AtomicUsize::new(0);
     Bed {
-        id: "b".into(),
+        id: format!("b{}", NEXT.fetch_add(1, Ordering::Relaxed)),
         status,
         updated_unix: updated,
     }
@@ -69,4 +73,19 @@ fn no_shortfall_when_there_are_enough_beds() {
     let s = shortfall(1, &c);
     assert_eq!((s.best_case, s.worst_case), (0, 0));
     assert_eq!(shortfall(0, &c).worst_case, 0);
+}
+
+#[test]
+fn a_bed_listed_twice_is_one_bed_and_rows_that_differ_make_it_unknown() {
+    let named = |status| Bed {
+        id: "7".into(),
+        ..bed(status, Some(NOW))
+    };
+    let twice = [named(Status::Free), named(Status::Free)];
+    let c = census(&twice, NOW, 600);
+    assert_eq!((c.total, c.available), (1, 1));
+    let conflict = [named(Status::Free), named(Status::Occupied)];
+    let c = census(&conflict, NOW, 600);
+    assert_eq!((c.total, c.available, c.occupied, c.unknown), (1, 0, 0, 1));
+    assert_eq!(shortfall(1, &c).worst_case, 1);
 }

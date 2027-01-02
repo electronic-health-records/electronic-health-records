@@ -141,3 +141,10 @@ fn an_acknowledgement_before_handover_cannot_clear_an_urgent_item() {
     assert!(!s.complete);
     assert!(status(&list, AT + 5, AT + 5, 2).complete);
 }
+
+#[test]
+fn a_handover_to_oneself_written_in_other_capitals_is_not_complete() {
+    let mut same = h(vec![item("a", false, Some("Alice"))]);
+    same.to = "Alice".into();
+    assert!(!status(&same, AT, AT + 10, 60).complete);
+}

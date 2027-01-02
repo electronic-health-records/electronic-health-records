@@ -26,7 +26,7 @@ A result is only as safe as the answer to "is it normal?". This module starts wi
 
 | Id | Requirement |
 |---|---|
-| LAB-1 | A missing or non-finite value, different unit, absent range or invalid limits give Unknown. Normal requires both ordinary limits. |
+| LAB-1 | A missing or non-finite value, different unit, absent range or invalid limits give Unknown. Normal requires both ordinary limits. A range with a field it does not have (a misspelt limit) is not read. |
 | LAB-2 | Critical limits include equality and take priority. Crossing a supplied ordinary limit gives Low or High. Otherwise a value within both ordinary limits, including equality, is Normal. With either limit missing it is Unknown. |
 | LAB-3 | Nothing is converted between units. |
 | LAB-4 | A delta check with a different unit, a prior not before the current, a prior outside the window or a number that is not a number is NotComparable, never Within. |

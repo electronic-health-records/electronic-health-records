@@ -1,5 +1,10 @@
 # Changelog — Patient flow
 
+## 2027-01-02 — A bed listed twice counts once
+
+- **Fixed:** a repeated row counted as another bed, and could hide a shortfall. The test fixtures had given every bed one id.
+- **Not done or not verified:** ids that differ in capitals are still two beds.
+
 ## 2026-12-23 — A leaving time in the future is not "left" (AD-27)
 
 - **Fixed (clinical, H-006, new):** a patient with a leaving time after now was shown as gone. The answer is Unknown.
