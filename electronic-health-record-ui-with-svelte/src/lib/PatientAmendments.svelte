@@ -195,7 +195,7 @@
           <optgroup label={TEXT.askAllergyGroup}>
             {#each standingAllergies as g (g.id)}
               <option value={`AllergyIntolerance:${g.id}`}>
-                {allergyLine(g)}
+                {allergyLine(g, siteZone)}
               </option>
             {/each}
           </optgroup>

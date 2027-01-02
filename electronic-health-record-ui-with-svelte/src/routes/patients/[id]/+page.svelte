@@ -555,6 +555,7 @@
         patientId={storedId}
         data={refusals.data}
         onchange={reloadRefusals}
+        siteZone={stored.site_time_zone ?? "UTC"}
       />
     {/if}
     <AskingNowSection
@@ -564,13 +565,19 @@
       siteZone={stored.site_time_zone}
     />
     <DecisionAbilitySection {entryZone} patientId={storedId} {refresh} />
-    <SpeakersSection {entryZone} patientId={storedId} {refresh} />
+    <SpeakersSection
+      {entryZone}
+      patientId={storedId}
+      {refresh}
+      siteZone={stored.site_time_zone ?? "UTC"}
+    />
     {#if allergies && (allergies.data || allergies.may_write)}
       <AllergySection
         {entryZone}
         patientId={storedId}
         data={allergies.data}
         onchange={() => reloadAllergies()}
+        siteZone={stored.site_time_zone ?? "UTC"}
       />
     {/if}
     <!-- Reloads when emergency access is opened: a refusal under no care relationship may lift. -->

@@ -178,11 +178,11 @@ export function withheldText(
 }
 
 /** One version of an entry, said as the list says it: the relative first. */
-export const relativeLine = (r: RelativeRecord): string =>
+export const relativeLine = (r: RelativeRecord, zone?: string): string =>
   [
     relativeText(r),
     findingText(r),
-    r.late_entry ? lateEntryText(r.late_entry) : "",
+    r.late_entry ? lateEntryText(r.late_entry, zone) : "",
     r.status === "entered-in-error" ? TEXT.anEnteredInError : "",
   ]
     .filter(Boolean)

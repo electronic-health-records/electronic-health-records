@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Fixed (clinical, H-103)** — The time a late entry happened was said in the reading device's time zone, not the site's, so it could show another day beside times on the site clock. Not done: only the allergy list is tested for it; the other lists rely on the type check that the zone is passed.
 - **Fixed (clinical, H-115)** — A vital-sign correction cut off by an idle sign-out was put back into the new-entry form, where saving it recorded a new heart rate and left the wrong reading standing. It is now listed instead. Not done: not tried in a real browser with a live sign-in, and other forms that change an entry were not all checked again.
 - **Fixed (clinical, H-117)** — "None recorded here" was shown beside "entries are withheld", a past-time list with everything withheld said nothing had been stored, and a patient whose readings or allergies failed to load was told there was nothing to ask about. Not done: not every list was checked; the new sentence is machine-written in 26 languages; not tried against a running service.
 

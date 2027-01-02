@@ -213,7 +213,7 @@
             {/if}
             {#if r.referral.late_entry}
               <p data-testid="late-entry">
-                {lateEntryText(r.referral.late_entry)}
+                {lateEntryText(r.referral.late_entry, siteZone)}
               </p>
             {/if}
             <p>{TEXT.referralReason}: {r.referral.reason}</p>

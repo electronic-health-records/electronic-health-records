@@ -17,6 +17,7 @@
 | The first and last day of a consent, of one of its provisions, and of a care relationship; a proxy's last day | **The zone that the person recording it chose**, kept with the days, since 2026-12-23 (EAD-9, decided by the maintainer). Nothing is chosen for them, and days in force with no zone are refused. Recorded before that, the days are UTC's, and the page says so | Each is right in its own zone. Whoever records it must choose the right one, and nothing checks that it is where the patient or the place of care is |
 | Feed health windows (day, evening, weekend) | That one zone | A feed from elsewhere is judged by the wrong working day |
 | Some times shown (break-glass, "no known allergies", refused HL7 messages) | That one zone, with UTC beside it | The zone named may be neither the reader's nor the place of care |
+| When a late entry happened, wherever it is listed | The site zone | |
 | The patient's access log | The reader's own zone | |
 | Every typed time (vital signs, asking now, decision ability, a withdrawal heard, a point of suspicion) | The site's zone, named in the label (XP-18); with none set, nothing can be typed (CQ-48); every field also offers "Now", sent as the UTC instant; if the zone changes while a form is open, the moment meant is kept and shown on the new clock, never read again in the new zone (CQ-61); both since 2026-12-05 | A clinician elsewhere who types their own clock records another instant |
 

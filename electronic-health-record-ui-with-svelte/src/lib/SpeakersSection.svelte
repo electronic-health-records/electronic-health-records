@@ -34,11 +34,13 @@
     patientId,
     refresh = null,
     entryZone = undefined,
+    siteZone = "UTC",
   }: {
     patientId: string;
     refresh?: string | null;
     // The zone a typed time is read in; none when the operator set none (CQ-48).
     entryZone?: string;
+    siteZone?: string;
   } = $props();
   let ticket = 0;
 
@@ -261,7 +263,7 @@
               <WrittenUnseen of={r} />
               {#if r.speaker.late_entry}
                 <p data-testid="late-entry">
-                  {lateEntryText(r.speaker.late_entry)}
+                  {lateEntryText(r.speaker.late_entry, siteZone)}
                 </p>
               {/if}
               {#if r.speaker.views.length > 0}

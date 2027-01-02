@@ -35,6 +35,7 @@
     SOURCES,
     withheldText,
     type RelativeList,
+    type RelativeRecord,
     type StoredRelative,
   } from "./relative-history.js";
   import SiteTimeInput from "./SiteTimeInput.svelte";
@@ -339,7 +340,7 @@
             <WrittenUnseen of={s} />
             {#if s.record.late_entry}
               <p data-testid="late-entry">
-                {lateEntryText(s.record.late_entry)}
+                {lateEntryText(s.record.late_entry, siteZone)}
               </p>
             {/if}
             {#if s.record.status === "entered-in-error"}
@@ -351,7 +352,7 @@
                 kind="relative-history"
                 id={s.id}
                 shape={RELATIVE_RECORD}
-                line={relativeLine}
+                line={(r: RelativeRecord) => relativeLine(r, siteZone)}
                 {siteZone}
               />
             {/key}

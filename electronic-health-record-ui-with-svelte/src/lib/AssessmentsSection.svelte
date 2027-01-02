@@ -213,7 +213,9 @@
             {#if a.patient_id !== patientId}· {TEXT.refusalFromMerged}{/if}
             <WrittenUnseen of={a} />
             {#if a.late_entry}
-              <p data-testid="late-entry">{lateEntryText(a.late_entry)}</p>
+              <p data-testid="late-entry">
+                {lateEntryText(a.late_entry, siteZone)}
+              </p>
             {/if}
             {#if a.entered_in_error}
               <details>

@@ -29,6 +29,7 @@
     data,
     onchange,
     entryZone = undefined,
+    siteZone = "UTC",
   }: {
     patientId: string;
     // The refusals on record, as the banner read them.
@@ -37,6 +38,7 @@
     // Called after a refusal is recorded, so the page reloads the banner.
     onchange: () => void | Promise<void>;
     entryZone?: string;
+    siteZone?: string;
   } = $props();
 
   const KINDS: Kind[] = [
@@ -286,7 +288,7 @@
           {#if r.from_merged_record}· {TEXT.refusalFromMerged}{/if}
           {#if r.refusal.late_entry}
             <span data-testid="late-entry">
-              · {lateEntryText(r.refusal.late_entry)}
+              · {lateEntryText(r.refusal.late_entry, siteZone)}
             </span>
           {/if}
           <WrittenUnseen of={r} />

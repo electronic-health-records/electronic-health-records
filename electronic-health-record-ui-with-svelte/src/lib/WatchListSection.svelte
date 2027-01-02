@@ -162,7 +162,9 @@
             <p>{TEXT.watchReason}: {e.reason}</p>
             <WrittenUnseen of={e} />
             {#if e.late_entry}
-              <p data-testid="late-entry">{lateEntryText(e.late_entry)}</p>
+              <p data-testid="late-entry">
+                {lateEntryText(e.late_entry, siteZone)}
+              </p>
             {/if}
             {#if e.end_reason}
               <p>{TEXT.watchEndReason}: {e.end_reason}</p>

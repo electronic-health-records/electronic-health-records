@@ -285,7 +285,9 @@
               {#if x.late_entry}
                 <!-- Written down after it was told (CA-9): both times, never one for the other. -->
                 <dt>{TEXT.allergyLateWhen}</dt>
-                <dd data-testid="late-entry">{lateEntryText(x.late_entry)}</dd>
+                <dd data-testid="late-entry">
+                  {lateEntryText(x.late_entry, stored.site_time_zone ?? "UTC")}
+                </dd>
               {/if}
             </dl>
           </article>

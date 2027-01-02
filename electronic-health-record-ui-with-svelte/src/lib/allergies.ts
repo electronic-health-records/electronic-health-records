@@ -3,7 +3,7 @@
 // The line must never read as "none" unless a clinician said so: every state where the system does
 // not KNOW says so in words ("not recorded", "not shown to your role", "could not be loaded"), and
 // each of them adds that this does not mean there are none.
-import { readerZone, siteWhenText } from "./access-log.js";
+import { siteWhenText } from "./access-log.js";
 import { call, closedBy, offersBreakGlass, type Closed } from "./api.js";
 import {
   anyWord,
@@ -54,7 +54,10 @@ export function lateEntryFromForm(
 }
 
 /** "Happened 2026-12-13 22:15 CET (21:15 UTC); entered later: Written on paper during a downtime". */
-export function lateEntryText(late: LateEntry, zone = readerZone()): string {
+export function lateEntryText(
+  late: LateEntry,
+  zone: string | undefined,
+): string {
   return TEXT.allergyLateShown
     .replace("{when}", siteWhenText(late.occurred_at, zone))
     .replace("{source}", TEXT.lateSources[late.source]);

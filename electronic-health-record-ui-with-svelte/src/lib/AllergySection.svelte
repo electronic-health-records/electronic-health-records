@@ -28,6 +28,7 @@
     data,
     onchange,
     entryZone = undefined,
+    siteZone = "UTC",
   }: {
     patientId: string;
     // Null when the patient's refusal closes the list to someone who may still record.
@@ -36,6 +37,7 @@
     onchange: () => void | Promise<void>;
     // The zone a typed time is read in; none when the operator set none (CQ-48).
     entryZone?: string;
+    siteZone?: string;
   } = $props();
 
   let substance = $state("");
@@ -172,7 +174,7 @@
           {#if a.allergy.onset}· {ltr(a.allergy.onset)}{/if}
           {#if a.allergy.late_entry}
             <span data-testid="late-entry">
-              · {lateEntryText(a.allergy.late_entry)}
+              · {lateEntryText(a.allergy.late_entry, siteZone)}
             </span>
           {/if}
           <WrittenUnseen of={a} />

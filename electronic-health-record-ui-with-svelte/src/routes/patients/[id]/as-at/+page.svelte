@@ -411,7 +411,7 @@
         whole={r?.completeness === "whole"}
         lines={(r?.entries ?? []).map((e) => ({
           id: e.id,
-          text: relativeLine(e.record),
+          text: relativeLine(e.record, zone),
           changed: e.changed_since,
           patient: e.patient_id,
         }))}

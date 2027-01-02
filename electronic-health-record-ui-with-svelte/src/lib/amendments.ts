@@ -164,7 +164,7 @@ export function targetLines(
   for (const o of observations)
     out.set(`Observation:${o.id}`, vitalLine(o, zone));
   for (const a of allergies)
-    out.set(`AllergyIntolerance:${a.id}`, allergyLine(a));
+    out.set(`AllergyIntolerance:${a.id}`, allergyLine(a, zone));
   return out;
 }
 
