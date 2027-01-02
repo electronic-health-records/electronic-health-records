@@ -11,7 +11,8 @@ class RuleModules(unittest.TestCase):
     def test_coverage_and_blank_variants(self):
         crates = rules["inventory"]()
         self.assertEqual(len(crates), 46)
-        self.assertEqual(sum(v == "shared" for v in crates.values()), 25)
+        # 34 from 2027-01-02: nine more crates refuse a word for nothing as a source or a name.
+        self.assertEqual(sum(v == "shared" for v in crates.values()), 34)
         self.assertEqual(sum(v == "original" for v in crates.values()), 5)
         self.assertEqual(rules["sync"](rules["shared_files"](crates), False), [])
 

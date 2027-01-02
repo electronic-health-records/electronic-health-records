@@ -9,7 +9,7 @@ Run `python3 scripts/compare-chart-import.py BEFORE AFTER` from the root with tw
 
 ## Standalone rule libraries (AD-89)
 
-`scripts/rule-modules.tsv` lists the crates used by format, lint, test and documentation checks. Its second column selects a blank-text validator or records that the module has none. The five original copies have their own comment. The other 25 have the same executable code. The generated files stay local to each library. Dermatology, geriatrics, kinesiology and physiology also require the existing shared file `modules/decimal_difference.rs` when built separately.
+`scripts/rule-modules.tsv` lists the crates used by format, lint, test and documentation checks. Its second column selects a blank-text validator or records that the module has none. The five original copies have their own comment. The other 34 have the same executable code. The generated files stay local to each library. Dermatology, geriatrics, kinesiology and physiology also require the existing shared file `modules/decimal_difference.rs` when built separately.
 
 Edit shared configuration and the hazard checker in the laboratory module. Edit the shared validator in pharmacy. Run `python3 scripts/rule-modules.py --write` and review the generated diff. The default check rejects drift, a missing crate or an unregistered validator. Coverage floors and minimum-version gates are checked independently against the inventory.
 
