@@ -4,7 +4,7 @@ use crate::cards::{Card, Response, escape};
 use crate::fhir::{bundle, codings, is, is_cut, refers_to, text, words, youngest_age};
 use crate::hooks::{Request, ServiceInfo};
 use crate::refusal::Refusal;
-use crate::vitals::{Scored, assess, standing_codes, vital_codes};
+use crate::vitals::{PregnancyUnknown, Scored, assess, standing_codes, vital_codes};
 use clinical_decision_support_engine::news2::{self, Risk};
 use clinical_decision_support_engine::{Indicator, allergy};
 use jiff::Timestamp;
@@ -170,13 +170,17 @@ fn news2_card(scored: &Scored) -> Card {
             format!("NEWS2 is {total}: {name} clinical risk")
         }
         _ => {
-            let (why, known) = if scored.pregnancy_unsupplied {
-                (
+            let pregnancy = || "pregnancy not known".to_owned();
+            let (why, known) = match scored.pregnancy_unknown {
+                Some(PregnancyUnknown::Unsupplied) => (
                     "not all records were supplied, and one may say that the person is pregnant",
-                    "pregnancy not known".to_owned(),
-                )
-            } else {
-                ("not every parameter could be used", format!("{count} of 7"))
+                    pregnancy(),
+                ),
+                Some(PregnancyUnknown::Unreadable) => (
+                    "a pregnancy record cannot be read (no usable time, two answers at once, or not a yes or no)",
+                    pregnancy(),
+                ),
+                None => ("not every parameter could be used", format!("{count} of 7")),
             };
             detail.push_str(&format!("There is no score, because {why}.\n\n"));
             match (r.at_least, r.risk_at_least) {
@@ -186,7 +190,7 @@ fn news2_card(scored: &Scored) -> Card {
                         chart_2(risk).0
                     )
                 }
-                _ if scored.pregnancy_unsupplied => {
+                _ if scored.pregnancy_unknown.is_some() => {
                     format!("NEWS2 is incomplete ({known}), so there is no score")
                 }
                 _ => format!(

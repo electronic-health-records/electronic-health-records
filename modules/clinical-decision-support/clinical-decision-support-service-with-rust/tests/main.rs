@@ -463,6 +463,40 @@ async fn children_and_pregnancy_are_not_scored() {
 }
 
 #[tokio::test]
+async fn a_pregnancy_that_is_recorded_but_cannot_be_read_gives_no_total() {
+    let date_only = {
+        let mut o = pregnant(true, 5);
+        o["effectiveDateTime"] = json!("2026-09-01");
+        o
+    };
+    let period = {
+        let mut o = pregnant(true, 5);
+        o.as_object_mut().unwrap().remove("effectiveDateTime");
+        o["effectivePeriod"] = json!({"start": "2026-09-01"});
+        o
+    };
+    let worded = observation(LOCAL, "pregnant", 5, ("valueString", json!("yes")));
+    let cases = [vec![date_only], vec![period], vec![worded], {
+        let first = pregnant(true, 5);
+        let mut second = pregnant(false, 5);
+        second["effectiveDateTime"] = first["effectiveDateTime"].clone();
+        vec![first, second]
+    }];
+    for records in cases {
+        let mut set = normal();
+        set.extend(records.clone());
+        let card = news2_card(&set).await;
+        assert_eq!(
+            summary(&card),
+            "NEWS2 is incomplete (pregnancy not known), so there is no score",
+            "{records:?}"
+        );
+        assert!(!card.to_string().contains("is not recorded"), "{card}");
+        assert!(card.to_string().contains("cannot be read"), "{card}");
+    }
+}
+
+#[tokio::test]
 async fn data_about_another_patient_stops_everything() {
     let mut body = patient_view(&normal());
     body["prefetch"]["patient"]["id"] = json!("p2");

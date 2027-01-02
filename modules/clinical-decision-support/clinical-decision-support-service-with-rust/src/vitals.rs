@@ -52,9 +52,17 @@ pub struct Scored {
     pub news2: News2,
     /// When the newest reading in the set was made.
     pub taken: Option<Timestamp>,
-    /// No total is given although every parameter may be scored: part of the record was not supplied, and it may say
-    /// that the person is pregnant.
-    pub pregnancy_unsupplied: bool,
+    /// Why no total is given although every parameter may be scored: the person may be pregnant.
+    pub pregnancy_unknown: Option<PregnancyUnknown>,
+}
+
+/// Why it cannot be told whether the person is pregnant, when that is more than nobody having recorded it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PregnancyUnknown {
+    /// Part of the record was not supplied, and it may say.
+    Unsupplied,
+    /// Something is recorded, and it cannot be read: no usable time, two answers at once, or not a yes or no.
+    Unreadable,
 }
 
 type Reading<'a> = Result<(Timestamp, &'a Value), String>;
@@ -262,15 +270,19 @@ pub fn assess(
     };
     // A recorded pregnancy stops the score whatever its age; a recorded absence counts only while it is recent.
     let pregnancy = local("pregnant");
-    let unsupplied = standing_cut && matches!(&pregnancy, Err(why) if why == NOT_RECORDED);
-    o.pregnant = pregnancy.ok().and_then(|(at, h)| {
-        let pregnant = boolean(h).ok()?;
+    let answer = pregnancy.and_then(|(at, h)| boolean(h).map(|pregnant| (at, pregnant)));
+    let unknown = match &answer {
+        Err(why) if why != NOT_RECORDED => Some(PregnancyUnknown::Unreadable),
+        Err(_) if standing_cut => Some(PregnancyUnknown::Unsupplied),
+        _ => None,
+    };
+    o.pregnant = answer.ok().and_then(|(at, pregnant)| {
         (pregnant || minutes(at, now) <= MAX_AGE_MINUTES).then_some(pregnant)
     });
 
     let mut news2 = score(&o);
-    let pregnancy_unsupplied = unsupplied && news2.not_applicable.is_none();
-    if pregnancy_unsupplied {
+    let pregnancy_unknown = unknown.filter(|_| news2.not_applicable.is_none());
+    if pregnancy_unknown.is_some() {
         // The floor stays, so that a serious set is still loud.
         news2.total = None;
         news2.risk = None;
@@ -283,9 +295,13 @@ pub fn assess(
     if news2.not_applicable.is_none() {
         news2.cautions.append(&mut cautions);
     }
+    if pregnancy_unknown == Some(PregnancyUnknown::Unreadable) {
+        // The engine says that nothing is recorded, which is not so here.
+        news2.cautions.retain(|c| !c.contains("Pregnancy status"));
+    }
     Scored {
         news2,
         taken,
-        pregnancy_unsupplied,
+        pregnancy_unknown,
     }
 }

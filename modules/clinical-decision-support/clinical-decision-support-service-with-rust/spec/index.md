@@ -31,7 +31,9 @@ Selecting a reading:
 5. Readings over 12 hours old, or more than 60 minutes before the newest in the set, are not scored.
 6. SpO2 scale: the newest recorded, whatever its age. None recorded: scale 1, with a caution, as the RCP says. Unreadable:
    not scored.
-7. A recorded pregnancy stops the score whatever its age; "not pregnant" counts for 12 hours.
+7. A recorded pregnancy stops the score whatever its age; "not pregnant" counts for 12 hours. A pregnancy record that
+   cannot be read (no usable time, a time in the future, two answers at once, or no yes or no) is not "none recorded":
+   there is no total, only the risk it cannot be below, and the card says so.
 8. Age is the youngest the birth date allows, so a birth year alone does not make a 15-year-old 16. "Today" is UTC.
 
 Two searches ask for observations: `observations` for the vital signs, `standing` for the scale and pregnancy, which stand
