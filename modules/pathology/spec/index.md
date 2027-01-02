@@ -27,7 +27,7 @@ A pathology report decides treatment, and it can be changed after somebody has a
 | Id | Requirement |
 |---|---|
 | PTH-1 | An item is answered when a value is recorded, or when it cannot be assessed and the reason is given. A blank is not an answer. |
-| PTH-2 | An item that applies only if another item has a certain value is undecided while that other item is not recorded, and the report is not complete. The value is matched whatever its capitals; a condition on a blank value is a fault in the dataset. A reading by nobody named (`unknown`, `N/A`) is refused. |
+| PTH-2 | An item that applies only if another item has a certain value is undecided while that other item is not recorded, and the report is not complete. The value is matched whatever its capitals; a condition on a blank value is a fault in the dataset. A reading by nobody named (`unknown`, `N/A`) is refused. An item that hangs on an item which does not apply does not apply either; conditions that go round in a circle are a fault in the dataset. |
 | PTH-3 | One version counts: the one that nothing replaces, when each version replaces the one before in a single line. Otherwise it is Unknown. |
 | PTH-4 | Whoever read an older version and not the one that counts is named, also when the one that counts withdraws the report. |
 | PTH-5 | No clinical content is built in. |

@@ -64,10 +64,34 @@ fn answered(answer: Option<&Answer>) -> bool {
     }
 }
 
-fn applies(item: &Item, answers: &BTreeMap<String, Answer>) -> Option<bool> {
+fn parent<'a>(item: &Item, items: &'a [Item]) -> Option<&'a Item> {
+    let only_if = item.only_if.as_ref()?;
+    items.iter().find(|i| i.key == only_if.item)
+}
+
+/// Whether following the conditions from this item never comes to an end.
+fn goes_round(item: &Item, items: &[Item]) -> bool {
+    let mut at = item;
+    for _ in items {
+        match parent(at, items) {
+            Some(next) => at = next,
+            None => return false,
+        }
+    }
+    true
+}
+
+fn applies(item: &Item, items: &[Item], answers: &BTreeMap<String, Answer>) -> Option<bool> {
     let Some(only_if) = &item.only_if else {
         return Some(true);
     };
+    if goes_round(item, items) {
+        return None;
+    }
+    // What hangs on an item that does not apply does not apply, whatever was left written there.
+    if parent(item, items).and_then(|p| applies(p, items, answers)) == Some(false) {
+        return Some(false);
+    }
     match answers.get(&only_if.item) {
         Some(Answer::Recorded { value }) if !value.trim().is_empty() => {
             Some(value.trim().to_lowercase() == only_if.is.trim().to_lowercase())
@@ -96,6 +120,10 @@ pub fn lacking(items: &[Item], answers: &BTreeMap<String, Answer>) -> Lacking {
                 item.key
             ));
         }
+        if item.only_if.as_ref().is_some_and(|on| on.item != item.key) && goes_round(item, items) {
+            out.dataset
+                .push(format!("{}: its conditions go round in a circle", item.key));
+        }
         if item
             .only_if
             .as_ref()
@@ -104,7 +132,7 @@ pub fn lacking(items: &[Item], answers: &BTreeMap<String, Answer>) -> Lacking {
             out.dataset
                 .push(format!("{}: the answer it depends on is blank", item.key));
         }
-        match applies(item, answers) {
+        match applies(item, items, answers) {
             Some(true) if !answered(answers.get(&item.key)) => out.missing.push(item.key.clone()),
             Some(_) => {}
             None => out.undecided.push(item.key.clone()),

@@ -106,3 +106,35 @@ fn a_condition_holds_whatever_the_capitals_and_a_blank_one_is_a_fault() {
     let answers = BTreeMap::from([("seen".to_string(), value("yes"))]);
     assert!(!lacking(&blank, &answers).is_complete());
 }
+
+/// PTH-2: what depends on an item that does not apply does not apply either, whatever was left in the one between.
+#[test]
+fn a_condition_on_an_item_that_does_not_apply_does_not_apply() {
+    let items = [
+        item("seen", None),
+        item("kind", Some(("seen", "yes"))),
+        item("depth", Some(("kind", "deep"))),
+    ];
+    let mut answers = BTreeMap::from([("seen".to_string(), value("no"))]);
+    assert!(
+        lacking(&items, &answers).is_complete(),
+        "{:?}",
+        lacking(&items, &answers)
+    );
+    answers.insert("kind".to_string(), value("deep"));
+    assert!(
+        lacking(&items, &answers).is_complete(),
+        "{:?}",
+        lacking(&items, &answers)
+    );
+    answers.insert("seen".to_string(), value("yes"));
+    assert_eq!(lacking(&items, &answers).missing, ["depth"]);
+}
+
+/// A circle of conditions is a fault in the dataset, not a loop.
+#[test]
+fn a_circle_of_conditions_is_a_fault() {
+    let items = [item("a", Some(("b", "x"))), item("b", Some(("a", "x")))];
+    let l = lacking(&items, &BTreeMap::new());
+    assert!(!l.dataset.is_empty() && !l.is_complete(), "{l:?}");
+}
