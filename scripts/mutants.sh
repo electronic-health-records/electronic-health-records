@@ -16,6 +16,7 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 
 small_libraries() {
   command -v cargo-mutants >/dev/null 2>&1 || { echo "mutants: cargo install cargo-mutants" >&2; exit 69; }
+  command -v cargo-nextest >/dev/null 2>&1 || { echo "mutants: cargo install --locked cargo-nextest" >&2; exit 69; }
   # Every copy of a crate builds in a place of its own: a shared one lets a mutant meet another's build.
   unset CARGO_TARGET_DIR
   cd "$root/modules"
@@ -43,9 +44,9 @@ small_libraries() {
       # Its tests read a file beside the crate, which cargo-mutants would leave behind: the whole module is copied.
       clinical-decision-support/*engine*)
         (cd clinical-decision-support && tar -cf - --exclude target --exclude node_modules --exclude mutants.out .) | (cd "$copy" && tar -xf -)
-        cargo mutants --in-place --timeout 60 -d "$copy/${crate#*/}" -o "$crate" || code=$?
+        cargo mutants --test-tool nextest --in-place --timeout 60 -d "$copy/${crate#*/}" -o "$crate" || code=$?
         ;;
-      *) cargo mutants -j 4 --timeout 60 -d "$crate" || code=$? ;;
+      *) cargo mutants --test-tool nextest -j 4 --timeout 60 -d "$crate" || code=$? ;;
     esac
     # 2: a mutant was missed; 3: one ran out of time, which the tests did notice. Anything else is a failure to run.
     case "$code" in
@@ -76,6 +77,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 command -v cargo-mutants >/dev/null 2>&1 || { echo "mutants: cargo install cargo-mutants" >&2; exit 69; }
+command -v cargo-nextest >/dev/null 2>&1 || { echo "mutants: cargo install --locked cargo-nextest" >&2; exit 69; }
 cd "$crate"
 # Every copy of the crate builds in a place of its own: a shared one lets a mutant meet another's build.
 unset CARGO_TARGET_DIR
@@ -92,7 +94,7 @@ done
 export TMPDIR="$scratch"
 if [ -n "$only" ]; then
   # Not the service's mutants.toml: it names the files with hazards, and runs library tests only.
-  set -- --no-config -p "$only" --timeout 60
+  set -- --no-config --test-tool nextest -p "$only" --timeout 60
 else
   # --workspace: the service's examined files include the domain crate's (electronic-health-record-domain).
   set -- --workspace

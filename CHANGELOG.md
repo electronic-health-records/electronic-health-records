@@ -55,6 +55,10 @@ and add its link here.
 - When the service answered for the tables and not for the site, the page left the Clinical Safety Officer line out. It now says that it could not be read.
 - Verified by a render test. Not done / not verified: not seen in a browser with a failing service.
 
+## 2027-01-02 — Mutation tests run with cargo-nextest
+
+`scripts/mutants.sh` and a hand-typed `cargo mutants` run the tests with cargo-nextest, in the patient administration copy too, which kills a test that a mutant makes hang, even one that ignores `SIGTERM`. Install `cargo-nextest` to run them. **Not done / not verified** — no full mutation run: a sample of each crate only. Nextest runs no documentation tests.
+
 ## 2027-01-02 — The SOFA form no longer drops a typed catecholamine rate (ICU H-010)
 
 - With "None running" or "Not recorded" chosen, a rate typed below was discarded. With "None running", a norepinephrine rate of 0.5 was scored as no catecholamine (cardiovascular 0 where 4 was due). The form now stops, names the field and keeps what was typed. A number too large to hold is also refused; it was sent as not recorded.

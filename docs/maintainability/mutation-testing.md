@@ -6,7 +6,8 @@ behaviour no test pins. The completed reviews below distinguish added tests from
 The [service results](#service-results-2026-12-28-ho-20) list the original
 misses separately from the repeats.
 
-**How to run:** `sh scripts/mutants.sh matcher` or `sh scripts/mutants.sh service` (cargo-mutants; the examined files
+**How to run:** `sh scripts/mutants.sh matcher` or `sh scripts/mutants.sh service` (cargo-mutants, with
+cargo-nextest to run the tests, so a test that a mutant makes hang is killed; the examined files
 are each crate's `.cargo/mutants.toml`, chosen by hazard weight); `sh scripts/mutants.sh domain` does every file of the
 domain crate with that crate's own tests, in about 40 minutes; `--in-diff main` tests only the lines a branch
 changed; `sh scripts/mutants.sh modules` does the small rule libraries, all of them in about eleven minutes. Not a CI gate: a full service run takes hours, and a scheduled run was declined (PR-8). Run it before a release
