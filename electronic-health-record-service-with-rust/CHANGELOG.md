@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **Fixed (H-055)** — A lapsed watch-list entry stayed on its owner's lapsed list after they added the patient again, though the page says adding again takes it off. It now leaves that list (also when added on another record of the same chart). The entry stays on the patient's history, still lapsed.
+
 - **Fixed (clinical, H-018)** — An active allergy could be recorded with an onset in the future (2062 typed for 2026), which was shown and exported as FHIR `onsetDateTime`. It is now refused (`onset is in the future`). Records already stored are not changed or searched for, and can still be ended or marked entered in error. Unit test only.
 
 - **Fixed (clinical, H-016)** — A birth date in the future was accepted on registration, correction and the HL7 feed. It is now refused (`birth_date_in_future`; `errors` "birth_date is in the future"), with one day allowed past the site's today. A record already stored with such a date is not changed, and a correction to it is refused until the date is put right. Records already stored were not searched for one. Unit test of the rule; seen refused in a browser against a local stack.

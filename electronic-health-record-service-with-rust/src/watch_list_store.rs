@@ -318,7 +318,12 @@ pub async fn lapsed(
         db,
         owner,
         today,
-        "(c.body->>'until')::date < $2::date",
+        // Not one that the owner has since added again, on whichever record of the chart.
+        "(c.body->>'until')::date < $2::date AND NOT EXISTS (
+             SELECT 1 FROM watch_entry_versions again
+             WHERE again.owner = c.owner AND again.version = 1 AND again.entry_id <> c.entry_id
+               AND again.recorded_at > f.recorded_at
+               AND chart_of(again.patient_id) = chart_of(c.patient_id))",
         "(c.body->>'until')::date, c.entry_id",
     )
     .await

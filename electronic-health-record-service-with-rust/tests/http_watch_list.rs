@@ -236,6 +236,19 @@ async fn a_watch_list_entry_has_a_reason_and_an_end_and_stays_in_the_history() {
                 .any(|i| i["id"] == gone["id"]),
             "someone else's lapse is not on mine"
         );
+        // Adding the patient again takes the lapse off the owner's list: it has been acted on.
+        let r = server
+            .post(&url)
+            .add_header(ch.clone(), cv.clone())
+            .json(&json!({ "entry": { "reason": "wound check again" } }))
+            .await;
+        assert_eq!(r.status_code(), StatusCode::CREATED, "{}", r.text());
+        let after = own(ch.clone(), cv.clone()).await;
+        assert!(
+            !after["lapsed"].as_array().unwrap().iter().any(|i| i["id"] == gone["id"]),
+            "added again: off the lapsed list: {after}"
+        );
+
         let r = server
             .put(&format!("{url}/{}", gone["id"].as_str().unwrap()))
             .add_header(ch.clone(), cv.clone())
