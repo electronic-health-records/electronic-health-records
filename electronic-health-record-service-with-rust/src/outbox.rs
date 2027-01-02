@@ -255,7 +255,13 @@ pub async fn decide(event: &Claimed, conn: &mut PgConnection) -> Result<Decision
     let route = envelope.route;
     // First, so that nothing about a held event is decided or sent.
     if let Some(patient) = &route.patient_id {
-        let answer = death_store::answer(&mut *conn, patient)
+        // Asked of the surviving record: a death recorded after a merge is on the survivor, and this event may name
+        // the record merged into it.
+        let survivor = crate::links::merged_into(&mut *conn, patient)
+            .await
+            .map_err(|_| lookup_failed("merge"))?;
+        let of = survivor.as_deref().unwrap_or(patient);
+        let answer = death_store::answer(&mut *conn, of)
             .await
             .map_err(|_| lookup_failed("death"))?;
         if answer.holds_contact() {

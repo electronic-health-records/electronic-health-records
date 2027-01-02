@@ -85,14 +85,16 @@ async fn who_may_report_confirm_and_withdraw() {
         let ops = HeaderValue::from_static("operations");
         let auth = |t: &str| bearer(t);
 
+        // The name and birth date of both records of this one person.
+        let (twin, born) = (format!("N{}", nanos()), dob());
         let (h, v) = auth(&reception);
         let made = server
             .post("/api/patients")
             .add_header(h, v)
             .add_header(purpose.clone(), ops.clone())
             .json(&json!({ "patient": Patient {
-                names: vec![HumanName { family: Some("Deathtest".into()), given: vec![format!("N{}", nanos())], goes_by: None, no_middle_name: false, }],
-                birth_date: Some(dob()),
+                names: vec![HumanName { family: Some("Deathtest".into()), given: vec![twin.clone()], goes_by: None, no_middle_name: false, }],
+                birth_date: Some(born.clone()),
                 ..Patient::default()
             }, "override_reason": "death route test" }))
             .await;
@@ -368,6 +370,54 @@ async fn who_may_report_confirm_and_withdraw() {
         let (h, v) = auth(&reception);
         let released: Value = server.get(&answer).add_header(h, v).add_header(purpose.clone(), ops.clone()).await.json();
         assert_eq!(released["holds_contact"], false);
+
+        // A death confirmed on the record this one was merged into stops its logins too: links do not follow a merge.
+        let (h, v) = auth(&reception);
+        let kept = server
+            .post("/api/patients")
+            .add_header(h, v)
+            .add_header(purpose.clone(), ops.clone())
+            .json(&json!({ "patient": Patient {
+                names: vec![HumanName { family: Some("Deathtest".into()), given: vec![twin.clone()], goes_by: None, no_middle_name: false, }],
+                birth_date: Some(born.clone()),
+                ..Patient::default()
+            }, "override_reason": "death route test" }))
+            .await
+            .json::<Value>()["id"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        electronic_health_record::links::merge(&ctx.pool(), &kept, &id, "admin", "same person")
+            .await
+            .expect("merge");
+        assert_eq!(as_proxy(record.clone()).await.status_code(), StatusCode::OK);
+        let (h, v) = auth(&reception);
+        let reported: Value = server
+            .post(&format!("/api/patients/{kept}/death/assertions"))
+            .add_header(h, v)
+            .add_header(purpose.clone(), ops.clone())
+            .json(&json!({ "source": "hospital", "occurred": { "kind": "known", "at": "2026-11-01" }, "reason": "r" }))
+            .await
+            .json();
+        let (h, v) = auth(&nurse);
+        let verified = server
+            .put(&format!(
+                "/api/patients/{kept}/death/assertions/{}",
+                reported["id"].as_str().unwrap()
+            ))
+            .add_header(h, v)
+            .add_header(purpose.clone(), ops.clone())
+            .json(&json!({ "expected_version": 1, "to": "verified", "reason": "seen" }))
+            .await;
+        assert_eq!(verified.status_code(), StatusCode::OK, "{}", verified.text());
+        assert_eq!(as_proxy(record.clone()).await.status_code(), StatusCode::FORBIDDEN);
+        assert_eq!(as_self(record.clone()).await.status_code(), StatusCode::FORBIDDEN);
+        assert!(!as_proxy("/api/me/patients".into()).await.text().contains(&id));
+        // Unmerged, the two are different people again.
+        electronic_health_record::links::unmerge(&ctx.pool(), &kept, &id, "admin", "two people")
+            .await
+            .expect("unmerge");
+        assert_eq!(as_proxy(record.clone()).await.status_code(), StatusCode::OK);
 
         // The audit trail has the writes and none of the words.
         let rows = sqlx::query(AssertSqlSafe(format!(

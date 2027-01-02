@@ -477,11 +477,14 @@ pub async fn lookup(
     if matches!(
         relationship,
         Relationship::Proxy | Relationship::SelfPatient
-    ) && crate::death_store::answer(db, &patient_id)
-        .await?
-        .confirmed()
-    {
-        return Ok(Relationship::None);
+    ) {
+        // Asked of the surviving record, which takes in every record merged into it: a link stays on the record it was
+        // made on, and a death confirmed after a merge is recorded on the survivor.
+        let survivor = crate::links::merged_into(db, &patient_id).await?;
+        let of = survivor.as_deref().unwrap_or(&patient_id);
+        if crate::death_store::answer(db, of).await?.confirmed() {
+            return Ok(Relationship::None);
+        }
     }
     Ok(relationship)
 }

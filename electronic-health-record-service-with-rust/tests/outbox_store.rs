@@ -370,6 +370,56 @@ async fn a_message_follows_the_refusal_as_it_stands_when_it_is_sent() {
 /// withdrawal releases it, and the event is then delivered once. Another patient's event goes.
 #[tokio::test]
 #[ignore = "needs Postgres: set DB_URL"]
+async fn a_death_on_the_surviving_record_holds_an_event_about_the_merged_one() {
+    let db = db().await;
+    let recipient = format!("sink-{}", nanos());
+    let n = nanos();
+    let mut both = Vec::new();
+    for _ in 0..2 {
+        let p = Patient {
+            names: vec![HumanName {
+                family: Some(format!("Zz{n}")),
+                given: vec!["Twin".into()],
+                goes_by: None,
+                no_middle_name: false,
+            }],
+            birth_date: Some("1951-01-01".into()),
+            ..Default::default()
+        };
+        both.push(patients_store::create(&db, "t", None, &p).await.unwrap().id);
+    }
+    let (kept, gone) = (&both[0], &both[1]);
+    electronic_health_record::links::merge(&db, kept, gone, "admin", "same person")
+        .await
+        .expect("merge");
+    let made = death::report(
+        Source::OtherSystem,
+        Actor::Feed("mllp:adt-feed".into()),
+        Occurred::NotKnown {
+            reason: "the message gave no date".into(),
+        },
+        "HL7 ADT A08 C1",
+        jiff::Timestamp::now(),
+        electronic_health_record::site::today(),
+    )
+    .unwrap();
+    death_store::report(&db, kept, &made).await.unwrap();
+    let payload = serde_json::json!({"n": 1});
+    let held = enqueue(&db, event(&recipient, Some(gone), &payload)).await;
+    let other = patient(&db).await;
+    let free = enqueue(&db, event(&recipient, Some(&other), &payload)).await;
+
+    let (all, calls) = sinks(&recipient, false);
+    let relay = Relay::start(all).await;
+    assert_eq!(wait_for(&db, &free, "delivered", 1).await, 1);
+    settle().await;
+    relay.stop().await;
+    assert_eq!(calls.load(Ordering::SeqCst), 1, "only the other patient's");
+    assert_eq!(attempts(&db, &held, "delivered").await, 0);
+}
+
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
 async fn a_report_of_death_holds_an_event_until_it_is_withdrawn() {
     let db = db().await;
     let recipient = format!("sink-{}", nanos());
