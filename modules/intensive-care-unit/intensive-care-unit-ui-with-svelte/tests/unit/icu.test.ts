@@ -88,6 +88,25 @@ test("when one is running every rate must be typed: a blank is not zero", () => 
   });
 });
 
+test("one said to be running with every rate zero is a contradiction", () => {
+  const parsed = parseSofa(
+    form({
+      catecholamines: "given",
+      dopamine: "0",
+      dobutamine: "0.0",
+      epinephrine: "0",
+      norepinephrine: "0",
+    }),
+  );
+  expect(parsed.invalid).toEqual([
+    "dopamine",
+    "dobutamine",
+    "epinephrine",
+    "norepinephrine",
+  ]);
+  expect(parsed.body.vasopressors).toBeUndefined();
+});
+
 test("CAM-ICU keeps false and leaves a blank out", () => {
   expect(
     parseCamIcu(

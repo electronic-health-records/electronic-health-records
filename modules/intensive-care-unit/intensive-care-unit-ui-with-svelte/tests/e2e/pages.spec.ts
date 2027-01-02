@@ -69,6 +69,15 @@ test("a patient who cannot be roused is not a negative screen", async ({
   await passesAxe(page);
 });
 
+test("the RASS levels are offered in order", async ({ page }) => {
+  await page.goto("/cam-icu");
+  const offered = await page
+    .getByLabel("RASS")
+    .locator("option")
+    .evaluateAll((all) => all.map((o) => (o as HTMLOptionElement).value));
+  expect(offered.join(" ")).toBe(" -5 -4 -3 -2 -1 0 1 2 3 4");
+});
+
 test("a delirium screen can be positive", async ({ page }) => {
   await page.goto("/cam-icu");
   await page.getByLabel("RASS").selectOption("-1");

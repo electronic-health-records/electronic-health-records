@@ -69,7 +69,7 @@
       {#snippet children(f)}
         <Select id={f.id} name="rass" value={values.rass ?? ""}>
           <option value="">{STRINGS.notRecorded}</option>
-          {#each Object.entries(STRINGS.rassOptions) as [value, words] (value)}
+          {#each STRINGS.rassOptions as [value, words] (value)}
             <option {value}>{words}</option>
           {/each}
         </Select>

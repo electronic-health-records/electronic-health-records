@@ -110,7 +110,9 @@ export function parseSofa(data: FormData): Parsed<SofaField> {
     if (!RATES.some((r) => parsed.invalid.includes(r)))
       parsed.body.vasopressors = Object.fromEntries(RATES.map((r) => [r, 0]));
   } else if (catecholamines === "given" && RATES.every((r) => r in rates)) {
-    parsed.body.vasopressors = rates;
+    // "Running" beside four zeroes contradicts itself, and scoring it would be scoring none.
+    if (RATES.every((r) => rates[r] === 0)) parsed.invalid.push(...RATES);
+    else parsed.body.vasopressors = rates;
   }
   return parsed;
 }

@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2027-01-02 — The intensive care forms refuse all-zero running rates and list RASS in order
+
+- A SOFA form saying a catecholamine was running with every rate at 0 was scored as none (ICU H-010). The CAM-ICU list of RASS levels started at 0 and put -5 to -1 after +4 (ICU H-012).
+- Not done or verified: no person has used the screens; no clinician has reviewed the change.
+
 ## 2027-01-02 — Take the minimatch fix in four module UIs (HO-22)
 
 - Move `minimatch` from 11.0.21 to 11.0.31 (GHSA-p9q2-3w37-w9wr, moderate) in the lockfiles of the clinical decision support, intensive care, patient administration and revenue cycle UIs, with the lockfile changes of pull requests 50 to 53. It is a development dependency of the lint tools. 11.0.33 was not taken: it was under two days old.

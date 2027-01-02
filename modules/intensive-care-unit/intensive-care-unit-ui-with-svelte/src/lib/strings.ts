@@ -26,6 +26,8 @@ export const STRINGS = {
   needReason: "Type the reason: it is required.",
   needRate:
     "Type a rate; type 0 for a drug that is not running. A blank is not read as zero.",
+  everyRateZero:
+    "A catecholamine is said to be running, but every rate is 0. Type the rate of the one running, or choose none running.",
   rateNotRunning:
     "A rate is typed here, but no catecholamine is said to be running. Choose that one is running, or clear the rate.",
   officer: "Clinical Safety Officer for this site:",
@@ -84,18 +86,19 @@ export const STRINGS = {
     inattention: "Feature 2: inattention",
     disorganised_thinking: "Feature 4: disorganised thinking",
   },
-  rassOptions: {
-    "-5": "-5 Unarousable",
-    "-4": "-4 Deep sedation",
-    "-3": "-3 Moderate sedation",
-    "-2": "-2 Light sedation",
-    "-1": "-1 Drowsy",
-    "0": "0 Alert and calm",
-    "1": "+1 Restless",
-    "2": "+2 Agitated",
-    "3": "+3 Very agitated",
-    "4": "+4 Combative",
-  },
+  // Pairs, not keys: an object would list 0 to 4 before the negative levels.
+  rassOptions: [
+    ["-5", "-5 Unarousable"],
+    ["-4", "-4 Deep sedation"],
+    ["-3", "-3 Moderate sedation"],
+    ["-2", "-2 Light sedation"],
+    ["-1", "-1 Drowsy"],
+    ["0", "0 Alert and calm"],
+    ["1", "+1 Restless"],
+    ["2", "+2 Agitated"],
+    ["3", "+3 Very agitated"],
+    ["4", "+4 Combative"],
+  ],
   camResults: {
     Positive: "Positive: delirium screen positive.",
     Negative: "Negative: what is known rules delirium out.",
