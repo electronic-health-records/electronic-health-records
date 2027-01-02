@@ -113,6 +113,18 @@ describe("CarePathwayForm", () => {
 });
 
 describe("CarePathwayForm editing", () => {
+  it("keeps a value that holds a comma when its field is left alone", async () => {
+    const lists = {
+      alternate_names: ["Stroke, acute", "CVA"],
+      interventions: ["Aspirin, 300 mg"],
+      keywords: ["neuro, vascular"],
+      same_as: ["https://example.org/p?ids=1,2"],
+    };
+    const { onsubmit, form } = renderForm({ name: "Stroke", ...lists });
+    await fireEvent.submit(form);
+    expect(onsubmit).toHaveBeenCalledWith(expect.objectContaining(lists));
+  });
+
   it("keeps what it has no field for", async () => {
     const relationships = [{ relation: "supersedes", target: "care_pathway:1" }];
     const tags = ["urgent-review"];

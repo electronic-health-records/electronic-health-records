@@ -84,6 +84,12 @@
             .map((x) => x.trim())
             .filter((x) => x.length > 0);
     }
+    // A field left as it was loaded goes back as it was loaded: a value may itself
+    // hold a comma ("Stroke, acute"), which splitting would cut in two.
+    function list(s: string, loaded: string[] | undefined): string[] {
+        const untouched = s === loaded?.join(", ") && loaded.some((v) => v.includes(","));
+        return untouched ? loaded : splitList(s);
+    }
     // Normalize a scalar text field: trimmed value, or null when blank.
     function blankToNull(s: string): string | null {
         const t = s.trim();
@@ -115,11 +121,11 @@
         pathway.provider_id = blankToNull(providerId);
         pathway.provider_name = blankToNull(providerName);
         pathway.care_setting = careSetting === "" ? null : (careSetting as CareSetting);
-        pathway.alternate_names = splitList(alternateNames);
-        pathway.interventions = splitList(interventions);
-        pathway.keywords = splitList(keywords);
-        pathway.same_as = splitList(sameAs);
-        pathway.in_language = splitList(inLanguage);
+        pathway.alternate_names = list(alternateNames, seed.alternate_names);
+        pathway.interventions = list(interventions, seed.interventions);
+        pathway.keywords = list(keywords, seed.keywords);
+        pathway.same_as = list(sameAs, seed.same_as);
+        pathway.in_language = list(inLanguage, seed.in_language);
         // Keep only rows with a non-empty code / value; trim what remains.
         pathway.condition_codes = conditionCodes
             .filter((c) => c.code.trim().length > 0)

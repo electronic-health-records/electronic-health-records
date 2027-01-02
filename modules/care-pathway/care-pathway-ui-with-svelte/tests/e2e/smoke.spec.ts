@@ -455,3 +455,34 @@ test("sequence renders the intervention-sequence gantt", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Sequence" })).toBeVisible();
   await expect(page.getByTestId("pathway-sequence")).toBeVisible();
 });
+
+const OTHER_PID = "22222222-2222-4222-8222-222222222222";
+
+test("following a duplicate shows that pathway, not the one left", async ({ page }) => {
+  await page.route("**/api/care-pathways/check-duplicates", (route) =>
+    route.fulfill({
+      json: [{ pid: OTHER_PID, name: "Stroke, other", score: 0.9, confidence: "high" }],
+    }),
+  );
+  await page.route(`**/api/care-pathways/${OTHER_PID}`, (route) =>
+    route.fulfill({ json: { ...PATHWAY, name: "Stroke, other" } }),
+  );
+  await page.route(`**/api/care-pathways/${OTHER_PID}/instances`, (route) =>
+    route.fulfill({ json: [] }),
+  );
+  await page.goto(`/${PID}`, { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: /duplicates/i }).click();
+  await page.getByRole("link", { name: "Stroke, other" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Stroke, other");
+  await expect(page.locator(`a[href="/${OTHER_PID}/edit"]`)).toBeVisible();
+});
+
+test("a failed duplicate check is said, and the pathway stays on the page", async ({ page }) => {
+  await page.route("**/api/care-pathways/check-duplicates", (route) =>
+    route.fulfill({ status: 503, json: { error: "search index is unavailable" } }),
+  );
+  await page.goto(`/${PID}`, { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: /duplicates/i }).click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(PATHWAY.name);
+});

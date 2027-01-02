@@ -52,6 +52,9 @@
     let instances = $state<PathwayInstance[] | null>(null);
     let instancesFailed = $state(false);
 
+    // Why a duplicate check or a merge failed, shown without hiding the record.
+    let actionError = $state<string | null>(null);
+
     // Why a delete was refused or failed, shown beside its button.
     let deleteError = $state<string | null>(null);
 
@@ -101,12 +104,13 @@
         // Reset any prior merge banner / armed confirm before re-checking.
         mergeMessage = null;
         confirming = null;
+        actionError = null;
         try {
             const hits = await repo.checkDuplicates(pathway);
             // Drop the self-match: a record always matches itself.
             duplicates = hits.filter((h) => h.pid !== pid);
         } catch (err) {
-            error = err instanceof Error ? err.message : t("detail.checkFailed");
+            actionError = err instanceof Error ? err.message : t("detail.checkFailed");
         } finally {
             checking = false;
         }
@@ -117,13 +121,13 @@
     async function handleMerge(duplicatePid: string) {
         // Guard: equal pids would 422; should never happen here.
         if (duplicatePid === pid) {
-            error = t("detail.cannotMergeSelf");
+            actionError = t("detail.cannotMergeSelf");
             confirming = null;
             return;
         }
         // Mark this row's merge in flight (disables its buttons).
         merging = duplicatePid;
-        error = null;
+        actionError = null;
         mergeMessage = null;
         try {
             const result = await repo.merge(pid, duplicatePid);
@@ -139,7 +143,7 @@
             const hits = await repo.checkDuplicates(result.main);
             duplicates = hits.filter((h) => h.pid !== pid);
         } catch (err) {
-            error = err instanceof Error ? err.message : t("detail.mergeFailed");
+            actionError = err instanceof Error ? err.message : t("detail.mergeFailed");
         } finally {
             merging = null;
         }
@@ -243,6 +247,10 @@
     </div>
     {#if deleteError}
         <p class="banner" role="alert">{deleteError}</p>
+    {/if}
+
+    {#if actionError}
+        <p class="banner" role="alert">{actionError}</p>
     {/if}
 
     {#if mergeMessage}

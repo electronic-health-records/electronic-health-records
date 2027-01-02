@@ -100,7 +100,10 @@ Cross-cutting UI rule for every `*-front-end-with-svelte` app:
 2. Create (`POST`), redirect to the new detail page.
 3. Detail: render the stored `CarePathway`; offer edit, delete, and
    check-duplicates.
-4. Edit (`PUT`), redirect back to detail. The save sends the `ETag` the form
+   Another pathway's address shows that pathway: the page is rebuilt when the
+   id changes (H-014).
+4. Edit (`PUT`), redirect back to detail. A list left as loaded is sent as
+   loaded, though a value holds a comma; an edited one is split at commas. The save sends the `ETag` the form
    was loaded with as `If-Match`, which the proxy MUST relay both ways. A
    `412` MUST keep the form and what was typed, and say that someone else
    saved first (H-007).
@@ -116,7 +119,8 @@ Cross-cutting UI rule for every `*-front-end-with-svelte` app:
    survivor record, reads the instances again (the duplicate's have moved
    to it), re-runs check-duplicates, and shows a success message. A list
    of instances that cannot be read says so; it is not shown as empty. Equal pids are guarded client-side (the service `422`s);
-   `404`/other errors surface via the error banner.
+   `404`/other errors, and a failed check, are said beside the record, which
+   stays.
 8. Audit trail: the detail page offers a "Show audit trail" toggle that
    lazy-loads `GET /api/care-pathways/{pid}/audit` on first open and
    renders the rows newest-first (action, actor or "—" when null,

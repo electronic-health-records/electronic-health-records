@@ -1,5 +1,10 @@
 # Changelog — Care Pathway
 
+## 2027-01-02 — A duplicate's link opens it, and an unrelated edit keeps commas (H-014, H-015)
+
+- **Fixed (clinical):** following a duplicate's link changed the address but kept the old pathway on screen, with its Edit and Delete. Saving any edit split values holding a comma. A failed duplicate check or merge replaced the whole pathway with the error.
+- **Not done / not verified:** a list field that is edited is still split at every comma. Not tried against a running service. No clinician has reviewed the hazards.
+
 ## 2027-01-02 — The pathway pickers offer every pathway
 
 - **Fixed:** they stopped silently at 100.
