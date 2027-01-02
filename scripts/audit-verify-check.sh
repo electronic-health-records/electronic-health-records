@@ -7,10 +7,11 @@
 # Asks GET /api/audit/verify once, appends one line to the log (UTC time, HTTP status, the answer's body, which holds
 # row counts, ids of audit rows and digests, never patient data), and exits by what it found, so the scheduler that
 # runs it can alert on anything but 0:
-#   0  the chain is intact (200)
+#   0  the chain is intact (200, with "intact": true in the answer)
 #   1  tampering found: a row was altered, removed or added (409); an incident, see the runbook
 #   2  rows could not be checked because the service does not hold their key (424); a key problem, not tampering
-#   3  no verdict: the service could not be reached, or refused (401, 403, 5xx); the chain was not checked
+#   3  no verdict: the service could not be reached, refused (401, 403, 5xx) or answered something else; the chain
+#      was not checked
 # The token is passed to curl on its standard input, so it is in no command line a process list shows.
 set -u
 api=${EHR_API:?set EHR_API, the base address of the service}
@@ -38,7 +39,12 @@ body=$(head -c 4000 "$body_file")
 
 record "$status" "$body"
 case $status in
-  200) exit 0 ;;
+  200)
+    # Only the service's own words count: a proxy or a maintenance page can answer 200 to anything.
+    if grep -q '"intact": *true' "$body_file"; then exit 0; fi
+    echo "audit-verify-check: no verdict: 200, but the answer does not say the chain is intact: $body" >&2
+    exit 3
+    ;;
   409)
     echo "audit-verify-check: TAMPERING FOUND in the audit trail (409): $body" >&2
     exit 1

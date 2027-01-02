@@ -50,7 +50,8 @@ The dump files hold the whole record: protect them as you protect the database, 
 
 ## Running a restore drill locally (Podman)
 
-Use [`scripts/backup-restore-drill.sh`](../../scripts/backup-restore-drill.sh) against a **clean scratch database** (the script refuses to run if `--source-url` and `--target-url` are identical):
+Use [`scripts/backup-restore-drill.sh`](../../scripts/backup-restore-drill.sh) against a **clean scratch database** (the script refuses to run if `--source-url` and `--target-url` are identical). The example reaches the source at `127.0.0.1:5432`, as
+[`scripts/podman-postgres.sh`](../../scripts/podman-postgres.sh) publishes it; the root `compose.yaml` publishes no database port.
 
 ```sh
 # 1. Start a scratch Postgres 19 target on a free port (example: 5544)
@@ -58,6 +59,7 @@ podman run --rm -d --name ehr-restore-scratch \
   -p 127.0.0.1:5544:5432 \
   -e POSTGRES_USER=ehr -e POSTGRES_PASSWORD=ehr -e POSTGRES_DB=ehr_restore \
   docker.io/library/postgres:19
+until podman exec ehr-restore-scratch pg_isready -q -h 127.0.0.1 -U ehr; do sleep 1; done
 
 # 2. Run the dump, restore, row-count parity check, and audit_events trigger check
 sh scripts/backup-restore-drill.sh \

@@ -218,7 +218,7 @@ if [ -n "$SERVICE_BINARY" ]; then
   need_tool curl
   need_tool python3
   port="$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')"
-  DB_URL="$TARGET_URL" PORT="$port" "$SERVICE_BINARY" start >"$WORK/service.log" 2>&1 &
+  env -u DB_URL_FILE DB_URL="$TARGET_URL" PORT="$port" "$SERVICE_BINARY" start >"$WORK/service.log" 2>&1 &
   SERVICE_PID=$!
   # The service listens on the name `localhost`, which may be ::1 only.
   base="http://localhost:$port"

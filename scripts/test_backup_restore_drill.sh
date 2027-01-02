@@ -132,6 +132,20 @@ expect "a changed restart value on an unused sequence fails" 1 "DIFFERENT"
 drill t9 "SELECT setval('patient_versions_id_seq', 2, false)"
 expect "reusing the last issued id fails" 1 "DIFFERENT"
 
+# The service is started on the restored database alone: a deployment's own DB_URL_FILE beside it stops it starting.
+printf '#!/bin/sh\nenv >"%s/service.env"\n' "$logs" >"$logs/stub-service"
+chmod +x "$logs/stub-service"
+sql postgres "DROP DATABASE IF EXISTS t10"
+sql postgres "CREATE DATABASE t10"
+DB_URL_FILE="$logs/db-url" sh "$SCRIPT" --source-url "$server/source_db" --target-url "$server/t10" \
+  --service-binary "$logs/stub-service" >/dev/null 2>&1 || true
+grep -q '^DB_URL=.*t10' "$logs/service.env" || { echo "FAIL: the service was not given the restored database" >&2; exit 1; }
+if grep -q '^DB_URL_FILE=' "$logs/service.env"; then
+  echo "FAIL: the service was started with DB_URL_FILE beside DB_URL" >&2
+  exit 1
+fi
+echo "ok: the service gets the restored database alone"
+
 # 8. A target with anything in it, the source under another spelling among them, is not written to.
 code=0
 out="$(sh "$SCRIPT" --source-url "$server/source_db" --target-url "$server/source_db?connect_timeout=5" 2>&1)" || code=$?
