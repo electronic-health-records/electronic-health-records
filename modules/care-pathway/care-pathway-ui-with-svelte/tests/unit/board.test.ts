@@ -58,6 +58,9 @@ const IPAT_INSTRUMENT = {
 
 /** Reassigned per test; the stubbed global `fetch` always delegates here. */
 let calls: Call[] = [];
+/** When set, there is a second pathway, and its instances are answered by this. */
+let second: (() => Response) | null = null;
+const OTHER_PID = "55555555-5555-4555-8555-555555555555";
 let measureOverride: ((body: unknown) => Response) | null = null;
 /** When set, answers every segment and clock request. */
 let refusal: (() => Response) | null = null;
@@ -81,12 +84,24 @@ async function defaultHandler(
   if (refusal && /\/(segments|clock)$/.test(path)) return refusal();
 
   if (path.endsWith("/api/proxy/api/care-pathways") && method === "GET") {
-    return jsonResponse([{ pid: PATHWAY_PID, name: "Suspected stroke" }]);
+    return jsonResponse([
+      { pid: PATHWAY_PID, name: "Suspected stroke" },
+      ...(second ? [{ pid: OTHER_PID, name: "Hip fracture" }] : []),
+    ]);
+  }
+  if (
+    second &&
+    path.endsWith(`/api/proxy/api/care-pathways/${OTHER_PID}/instances`)
+  ) {
+    return second();
   }
   if (path.endsWith("/api/proxy/api/instances/caseload")) {
     return jsonResponse({ note: "derived", total: 1 });
   }
-  if (path.endsWith("/api/proxy/api/instances/instruments") && method === "GET") {
+  if (
+    path.endsWith("/api/proxy/api/instances/instruments") &&
+    method === "GET"
+  ) {
     return jsonResponse({
       note: "A screen is not a diagnosis.",
       instruments: [IPAT_INSTRUMENT],
@@ -150,6 +165,7 @@ afterEach(() => {
   calls = [];
   measureOverride = null;
   refusal = null;
+  second = null;
 });
 
 /** Render the page and wait for `onMount`'s instance fetch to land. */
@@ -372,10 +388,13 @@ describe("/board record-segment panel: every field, and refusals", () => {
     });
 
     refusal = () =>
-      new Response(JSON.stringify({ title: "x", detail: "clock not running" }), {
-        status: 422,
-        headers: { "content-type": "application/problem+json" },
-      });
+      new Response(
+        JSON.stringify({ title: "x", detail: "clock not running" }),
+        {
+          status: 422,
+          headers: { "content-type": "application/problem+json" },
+        },
+      );
     await fireEvent.click(getByText("Stop clock"));
     await waitFor(() => expect(getByText(/clock not running/)).toBeTruthy());
   });
@@ -424,9 +443,7 @@ describe("/board record-measure instrument picker (TI-5)", () => {
     );
 
     expect(getByTestId("measure-error").textContent).toContain("0–20");
-    expect(
-      calls.filter((c) => c.path.endsWith("/measures")),
-    ).toHaveLength(0);
+    expect(calls.filter((c) => c.path.endsWith("/measures"))).toHaveLength(0);
   });
 
   it("posts an in-range instrument score and displays server-derived screen_positive", async () => {
@@ -465,7 +482,10 @@ describe("/board record-measure instrument picker (TI-5)", () => {
           title: "unprocessable_entity",
           detail: "instrument `ipat` rejected by policy",
         }),
-        { status: 422, headers: { "content-type": "application/problem+json" } },
+        {
+          status: 422,
+          headers: { "content-type": "application/problem+json" },
+        },
       );
 
     const { container, getByTestId } = await renderBoard();
@@ -486,6 +506,61 @@ describe("/board record-measure instrument picker (TI-5)", () => {
       expect(getByTestId("measure-error").textContent).toContain(
         "rejected by policy",
       ),
+    );
+  });
+});
+
+describe("/board changing the pathway", () => {
+  const pick = async (
+    view: Awaited<ReturnType<typeof renderBoard>>,
+    testId: string,
+  ) =>
+    fireEvent.change(view.getByTestId(testId), {
+      target: { value: INSTANCE_PID },
+    });
+  const toOther = async (view: Awaited<ReturnType<typeof renderBoard>>) =>
+    fireEvent.change(view.container.querySelector("select")!, {
+      target: { value: OTHER_PID },
+    });
+
+  it("drops the person chosen on the pathway left, so nothing is recorded against them", async () => {
+    second = () =>
+      jsonResponse([
+        { ...INSTANCE, pid: "other", subject_ref: "person:other" },
+      ]);
+    const view = await renderBoard();
+    await pick(view, "segment-instance");
+    await pick(view, "measure-instance");
+    await toOther(view);
+    await waitFor(() =>
+      expect(view.getByTestId("segment-instance").textContent).toContain(
+        "person:other",
+      ),
+    );
+    expect(
+      (view.getByTestId("segment-instance") as HTMLSelectElement).value,
+    ).toBe("");
+    expect(
+      (view.getByTestId("measure-instance") as HTMLSelectElement).value,
+    ).toBe("");
+    await fireEvent.submit(view.container.querySelector("form")!);
+    expect(view.getByText("Select an instance first.")).toBeTruthy();
+    expect(calls.filter((c) => c.method === "POST")).toEqual([]);
+  });
+
+  it("shows the board again when a pathway loads after one that failed", async () => {
+    second = () =>
+      new Response(JSON.stringify({ error: "down" }), { status: 503 });
+    const view = await renderBoard();
+    await toOther(view);
+    await waitFor(() =>
+      expect(view.queryByTestId("instance-board")).toBeNull(),
+    );
+    await fireEvent.change(view.container.querySelector("select")!, {
+      target: { value: PATHWAY_PID },
+    });
+    await waitFor(() =>
+      expect(view.queryByTestId("instance-board")).not.toBeNull(),
     );
   });
 });

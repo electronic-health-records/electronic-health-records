@@ -97,14 +97,24 @@
     );
 
     async function loadInstances(pathwayPid: string) {
-        if (!pathwayPid) {
-            instances = [];
-            return;
-        }
+        // Whoever was chosen, and whatever was said, belongs to the pathway
+        // being left: keeping it would write the next entry to that person.
+        recordingInstance = "";
+        measureInstance = "";
+        lastRecordedMeasure = null;
+        recordError = recordSuccess = null;
+        measureError = measureSuccess = null;
+        actionError = null;
+        error = null;
+        instances = [];
+        if (!pathwayPid) return;
         try {
-            instances = await repo.listInstances(pathwayPid);
+            const loaded = await repo.listInstances(pathwayPid);
+            // A slow answer for a pathway since left is dropped.
+            if (pathwayPid === selected) instances = loaded;
         } catch (err) {
-            error = err instanceof Error ? err.message : String(err);
+            if (pathwayPid === selected)
+                error = err instanceof Error ? err.message : String(err);
         }
     }
 

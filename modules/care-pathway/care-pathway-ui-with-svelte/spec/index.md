@@ -149,7 +149,7 @@ Cross-cutting UI rule for every `*-front-end-with-svelte` app:
 12. Pathway instances: the detail page (`/[pid]`) renders the template's
     enrolled instances (`GET /api/care-pathways/{pid}/instances`,
     best-effort — a fetch failure degrades to an empty list rather than
-    failing the page). The SVAR **Kanban** board (`/board`) shows one
+    failing the page). Changing the board's pathway clears the person chosen in the record panels, and their messages and any load error, so that nothing is recorded against someone on the pathway left (H-011). The SVAR **Kanban** board (`/board`) shows one
     selected pathway's instances as status columns (Active / On hold /
     Completed / Discontinued); dragging a card calls
     `POST /api/instances/{pid}/status`, and an illegal transition

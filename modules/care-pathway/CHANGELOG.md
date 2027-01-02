@@ -1,5 +1,10 @@
 # Changelog — Care Pathway
 
+## 2027-01-02 — The board does not carry a chosen person to another pathway (H-011)
+
+- **Fixed (clinical):** after changing pathway, a segment, clock time or measure could be written to the person chosen on the pathway left.
+- **Not done / not verified:** entries already written this way are not searched for. Tested with a stubbed service, not in a browser. No clinician has reviewed the hazard.
+
 ## 2026-12-31 — A change of access policy withdraws earlier exports (H-003)
 
 - **Fixed:** a finished export stayed downloadable after the policy was changed to deny one of its pathways. An export is now served only while the policy is the one it was asked for under.

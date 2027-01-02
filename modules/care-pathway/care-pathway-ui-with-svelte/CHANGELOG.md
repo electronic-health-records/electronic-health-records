@@ -9,6 +9,15 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Fixed — Changing pathway on the board no longer keeps the person chosen (H-011)
+
+- The "record a segment" and "record a measure" panels kept the person
+  chosen on the pathway left, so the next segment, clock or measure could be
+  written to them. Both are now cleared. A load that failed no longer hides
+  the board of every pathway chosen afterwards.
+- Not done: entries already written this way are not searched for; not tried
+  in a browser.
+
 ### Fixed — A pair advised for merging is not called merged (H-010)
 
 - The review queue opens on the pairs that need a decision, calls an
