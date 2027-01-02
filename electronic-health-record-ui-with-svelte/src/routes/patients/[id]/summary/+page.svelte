@@ -14,6 +14,7 @@
     type AllergyLoad,
   } from "#lib/allergies.js";
   import { loadDeath, type DeathLoad } from "#lib/death.js";
+  import WrittenUnseen from "#lib/WrittenUnseen.svelte";
   import { loadImplants, type ImplantLoad } from "#lib/implants.js";
   import ImplantsGlance from "#lib/ImplantsGlance.svelte";
   import { loadAdjustments, type AdjustmentLoad } from "#lib/adjustments.js";
@@ -214,6 +215,7 @@
               {#each standing as a (a.id)}
                 <li>
                   {allergyLine(a, stored.site_time_zone ?? undefined)}
+                  <WrittenUnseen of={a} />
                   {#each data.amendment_notices?.[a.id] ?? [] as n, i (i)}
                     <p role="note">{noticeText(n)}</p>
                   {/each}
@@ -261,6 +263,7 @@
                   {siteWhenText(o.effective_at, siteZone)}
                 </time>
                 · {writtenText(o, siteZone)}
+                <WrittenUnseen of={o} />
                 {#each vitals.notices[o.id] ?? [] as n, i (i)}
                   <p role="note">{noticeText(n)}</p>
                 {/each}

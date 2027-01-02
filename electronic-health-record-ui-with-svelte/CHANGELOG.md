@@ -1,5 +1,11 @@
 # Changelog
 
+## 2027-01-02 — The emergency sheet says that a person has died, and the sheets mark entries written unseen (H-046, H-108)
+
+- **Fixed:** the emergency sheet, on screen and printed, said nothing of a reported or registered death, nor that the death could not be checked.
+- **Fixed:** the summary and emergency sheets showed entries written by somebody who could not see the record without the warning that the chart gives them.
+- **Not done or not verified:** not looked at in a browser or on paper. The statement "no known allergies" on the summary was not changed.
+
 ## 2027-01-02 — A fluid amount typed "1,000" is no longer saved as 1 mL (H-111)
 
 - **Fixed:** an amount with a thousands separator was read as a decimal, so a 1,000 mL bag was recorded as 1 mL. The amount is now asked for again.

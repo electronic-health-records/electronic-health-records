@@ -63,3 +63,17 @@ describe("an entry written by somebody who could not see the record (H-108)", ()
     ).toEqual([]);
   });
 });
+
+// H-108: the summary and emergency sheets show entries too, and are what is printed and taken to the bedside.
+describe("the sheets that repeat entries draw the mark (H-108)", () => {
+  it.each([
+    ["routes/patients/[id]/summary/+page.svelte", ["a", "o"]],
+    ["routes/patients/[id]/emergency/+page.svelte", ["r"]],
+    ["lib/ImplantsGlance.svelte", ["i"]],
+    ["lib/ProblemsGlance.svelte", ["s"]],
+  ])("%s", (path, entries) => {
+    const text = readFileSync(`${process.cwd()}/src/${path}`, "utf8");
+    for (const of of entries)
+      expect(text).toContain(`<WrittenUnseen of={${of}} />`);
+  });
+});

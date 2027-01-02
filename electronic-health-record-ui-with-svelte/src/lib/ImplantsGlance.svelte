@@ -1,4 +1,5 @@
 <script lang="ts">
+  import WrittenUnseen from "./WrittenUnseen.svelte";
   // Implants at a glance (OM-8, H-092), on the summary and the emergency sheet: those in place with their MRI status
   // as recorded, a note when any in place is MR Unsafe or not known, and never "none": an empty list says that it does
   // not mean the patient has none. A list that could not be read says so, apart from one the role may not see.
@@ -54,7 +55,10 @@
     {:else}
       <ul>
         {#each here as i (i.id)}
-          <li>{implantLine(i)}</li>
+          <li>
+            {implantLine(i)}
+            <WrittenUnseen of={i} />
+          </li>
         {/each}
       </ul>
     {/if}

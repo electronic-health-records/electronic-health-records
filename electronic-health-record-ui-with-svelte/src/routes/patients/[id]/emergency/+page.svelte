@@ -33,6 +33,8 @@
   import { ltr, TEXT } from "#lib/i18n.js";
   import { lateEntryText } from "#lib/allergies.js";
   import { loadImplants, type ImplantLoad } from "#lib/implants.js";
+  import { bannerDeath, loadDeath, type DeathLoad } from "#lib/death.js";
+  import WrittenUnseen from "#lib/WrittenUnseen.svelte";
 
   const locale = $derived(page.data.locale ?? DEFAULT_LOCALE);
   const id = $derived(page.params.id);
@@ -45,6 +47,8 @@
   const busy = new Busy();
   let refusals = $state<RefusalLoad | null>(null);
   let implants = $state<ImplantLoad | null>(null);
+  let death = $state<DeathLoad | null>(null);
+  const deathLine = $derived(bannerDeath(death));
   let message = $state<string | null>(null);
   // The page is reused when the address moves to another patient (CQ-6, H-016).
   let ticket = 0;
@@ -54,6 +58,7 @@
     loadedAt = null;
     refusals = null;
     implants = null;
+    death = null;
     message = null;
     againFailed = false;
   }
@@ -64,15 +69,16 @@
     const forId = id ?? "";
     const mine = ++ticket;
     if (!again) clear();
-    const [p, r, i] = await Promise.all([
+    const [p, r, i, d] = await Promise.all([
       readPatient(forId),
       loadRefusals(forId),
       loadImplants(forId),
+      loadDeath(forId),
     ]);
     if (mine !== ticket) return;
     if (
       again &&
-      (noAnswer(p.status) || wouldLose([refusals, implants], [r, i]))
+      (noAnswer(p.status) || wouldLose([refusals, implants, death], [r, i, d]))
     ) {
       againFailed = true;
       return;
@@ -88,6 +94,7 @@
     }
     refusals = r;
     implants = i;
+    death = d;
   }
 
   $effect(() => {
@@ -167,6 +174,11 @@
     {#if stored.drill}
       <p class="loud" role="alert">{TEXT.bannerDrill}</p>
     {/if}
+    {#if deathLine.kind === "asserted"}
+      <p class="loud" role="alert">{deathLine.text}</p>
+    {:else if deathLine.kind === "unknown"}
+      <p class="loud" role="status">{deathLine.text}</p>
+    {/if}
     {#if stored.replaced_by}
       <p class="loud" role="alert">{TEXT.bannerMerged}</p>
     {/if}
@@ -228,6 +240,7 @@
           {const x = $derived(r.refusal)}
           <article class={{ loud: x.state !== "withdrawn" }}>
             <h3>{x.treatment}</h3>
+            <WrittenUnseen of={r} />
             <p>
               <strong>
                 {(TEXT.emStates as Record<string, string>)[x.state]}

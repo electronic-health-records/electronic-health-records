@@ -1,4 +1,5 @@
 <script lang="ts">
+  import WrittenUnseen from "./WrittenUnseen.svelte";
   // The problem list on the patient summary (EH-15, H-066; UNREVIEWED wording and rules). Current problems are shown, with
   // those that nobody confirmed apart. The rest is counted, so that a short list never looks like the whole one, and an
   // empty, refused or failed answer never reads as none.
@@ -56,6 +57,7 @@
                 list,
               )}
               {#if s.patient_id !== patientId}· {TEXT.refusalFromMerged}{/if}
+              <WrittenUnseen of={s} />
             </li>
           {/each}
         </ul>
