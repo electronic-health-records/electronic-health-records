@@ -1,5 +1,10 @@
 # Changelog
 
+## 2027-01-02 — "Record that they were told" waits until the patient is confirmed (AD-20, H-107)
+
+- **Fixed:** on the access page, the button that records that a patient was told what their refusal does not stop was on while who the patient is could not be read, or was withheld and not yet checked. Every other button that changes something was off.
+- **Not done or not verified:** not looked at in a browser.
+
 ## 2027-01-02 — A refused correction of a suspected diagnosis still says so after the reload (RS-1)
 
 - **Fixed:** when somebody else had changed a suspicion first, the refusal message disappeared as the newer version was read, and the refused correction looked saved. The same for raising one that somebody else had just raised.

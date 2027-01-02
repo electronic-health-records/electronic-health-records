@@ -282,6 +282,7 @@
 
   /** The patient has now been told what their refusal does not stop (DR-13): the refusal itself stays as it is. */
   async function told(c: StoredConsent) {
+    if (!mayChange) return;
     await con.run(async () => {
       consentMessage = null;
       const res = await call(
@@ -532,7 +533,7 @@
             {#if refusesDisclosure(c.consent) && c.consent.writing_explained !== "yes"}
               <p>{TEXT.consentNotTold}</p>
               <button
-                disabled={con.on}
+                disabled={con.on || !mayChange}
                 type="button"
                 onclick={() => void told(c)}
               >

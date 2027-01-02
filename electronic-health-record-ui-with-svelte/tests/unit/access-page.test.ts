@@ -40,7 +40,20 @@ const CONSENT = {
   version: 5,
   author: "admin",
   from_merged_record: false,
-  consent: { kind: "general", status: "active", provisions: [] },
+  consent: {
+    kind: "general",
+    status: "active",
+    // Not yet told what it does not stop, so the button that records it is drawn.
+    provisions: [
+      {
+        effect: "deny",
+        actors: [],
+        purposes: [],
+        resources: [],
+        labels: [],
+      },
+    ],
+  },
 };
 
 // AD-20, H-006: who may see a record is changed only for a patient who is known, and each change has its own reason.
@@ -83,6 +96,7 @@ describe("the access page", () => {
     STRINGS.consentWithdraw,
     STRINGS.consentMistake,
     STRINGS.consentAdd,
+    STRINGS.consentToldNow,
   ];
   const open = async () => {
     render(AccessPage);
