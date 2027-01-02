@@ -2,6 +2,12 @@
 
 Each entry says what was not done or not verified.
 
+## 2027-01-02 - A pregnancy record that cannot be read no longer gives a normal score
+
+- **Fixed (clinical, H-009):** a pregnancy recorded with only a date or a period, in words, or twice at once with two answers, was taken for "not recorded". A normal set then gave "NEWS2 is 0: low clinical risk" for a person recorded as pregnant. Such a record now gives no total, only the risk it cannot be below, and the card says that a pregnancy record cannot be read.
+- **Trade-off:** an unreadable "not pregnant" also withholds the total.
+- **Not done / not verified:** no real CDS Hooks client was tried, and no clinician has reviewed the wording or the trade-off. H-009 stays open.
+
 ## 2026-12-25 - An allergy or order coded "unknown" is not taken for a substance (EN-5)
 
 - **Fixed (clinical, H-005):** HL7 has codes that say there is no value, such as `UNK`. The allergy check took them for substances. An allergy with only such a code was not compared with anything, and no card said so; with the same code on the order, a critical card warned of an allergy to what was ordered. Both are now reported as having no code.
