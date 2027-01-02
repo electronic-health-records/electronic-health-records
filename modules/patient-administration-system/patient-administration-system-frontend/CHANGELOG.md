@@ -14,6 +14,7 @@ crate follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- A refused booking, admission or letter form whose chosen slot, bed, template or patient had gone showed the first one left as picked, so one more press booked it (FR-277, PAS H-37). Nothing is picked in its place now. A refused letter also went back to "Print" from "Email". Not tried in a real browser, and no Clinical Safety Officer has reviewed the hazard.
 - When the PAS does not answer a form in time, the page says that it does not know whether it was done, and asking again does it once (FR-277, FND-96). It said "could not be reached", and pressing again could book twice.
 - The patient page shows as MRN only a number that its record says is the hospital's, names every other number by its kind, and shows no number or address marked old or out of its period (FR-277, FND-98).
 - The booking form offers and confirms slots on the clinic's clock (`PAS_TIMEZONE`) and names it, as do the audit panel and the footer (FR-275, FND-92). They were in UTC, and only the footer said so. **Set `PAS_TIMEZONE` to the API's value.** A name that is not a time zone stops the server at start.

@@ -126,23 +126,33 @@ async fn render_form(
         }
     }
     let patients = list_active_patients(PICKER_PATIENTS, "/appointments/new").await;
+    let patients_unreachable = patients.is_none();
+    // RCA-DECL-1: a list that could not be read is shown as such, by `patients_unreachable`.
+    let patients = patients.unwrap_or(Vec::new());
+    // Only what the list still holds is shown as picked. A slot taken since is not in it, and marking nothing else
+    // would leave the browser to pick the first one (FR-277).
+    let chosen_slot = chosen
+        .map(|(slot, _)| slot)
+        .filter(|id| labeled.iter().any(|s| s.id == *id));
+    let chosen_person = chosen
+        .map(|(_, person)| person)
+        .filter(|id| patients.iter().any(|p| p.id == *id));
     v.render(
         "appointments/new.html",
         json!({
             "version": env!("CARGO_PKG_VERSION"),
             "slots": labeled,
             "time_zone": clock.name,
-            "patients_unreachable": patients.is_none(),
-            // RCA-DECL-1: a list that could not be read is shown as such, by `patients_unreachable`.
-            "patients": patients.unwrap_or(Vec::new()),
+            "patients_unreachable": patients_unreachable,
+            "patients": patients,
             "patients_limit": PICKER_PATIENTS,
             "horizon_days": SLOT_HORIZON_DAYS,
             "csrf_token": csrf_token,
             // A new form is a new request.
             "form_key": Uuid::new_v4(),
             "ask_again": ask_again,
-            "chosen_slot": chosen.map(|(slot, _)| slot),
-            "chosen_person": chosen.map(|(_, person)| person),
+            "chosen_slot": chosen_slot,
+            "chosen_person": chosen_person,
             "error": error,
             "result": result,
         }),

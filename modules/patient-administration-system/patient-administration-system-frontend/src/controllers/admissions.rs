@@ -58,13 +58,25 @@ async fn render_form(
     let patients = list_active_patients(PICKER_PATIENTS, "/admissions/new").await;
     let beds = list_available(&ctx.db).await.map_err(Error::wrap)?;
     let total_beds = count_available(&ctx.db).await.map_err(Error::wrap)?;
+    let patients_unreachable = patients.is_none();
+    // RCA-DECL-1: a list that could not be read is shown as such, by `patients_unreachable`.
+    let patients = patients.unwrap_or(Vec::new());
+    // Only what the list still holds is shown as picked. A bed taken since is not in it, and marking nothing else
+    // would leave the browser to pick the first one (FR-277).
+    let chosen_person = outcome
+        .chosen
+        .map(|(person, _)| person)
+        .filter(|id| patients.iter().any(|p| p.id == *id));
+    let chosen_bed = outcome
+        .chosen
+        .map(|(_, bed)| bed)
+        .filter(|id| beds.iter().any(|b| b.id == *id));
     v.render(
         "admissions/new.html",
         json!({
             "version": env!("CARGO_PKG_VERSION"),
-            "patients_unreachable": patients.is_none(),
-            // RCA-DECL-1: a list that could not be read is shown as such, by `patients_unreachable`.
-            "patients": patients.unwrap_or(Vec::new()),
+            "patients_unreachable": patients_unreachable,
+            "patients": patients,
             "patients_limit": PICKER_PATIENTS,
             "total_beds": total_beds,
             "beds": beds,
@@ -74,8 +86,8 @@ async fn render_form(
             "ask_again": outcome.ask_again,
             "error": outcome.error,
             "result": outcome.result,
-            "chosen_person": outcome.chosen.map(|(person, _)| person),
-            "chosen_bed": outcome.chosen.map(|(_, bed)| bed),
+            "chosen_person": chosen_person,
+            "chosen_bed": chosen_bed,
         }),
     )
 }

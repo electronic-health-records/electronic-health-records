@@ -265,7 +265,26 @@ async fn no_patient_is_picked_for_the_user_and_a_refused_form_keeps_the_choice()
                 "{path}: {refused}"
             );
             assert!(refused.contains(&picked), "{path}: {refused}");
+            // The other choice is not in its list: nothing else may be picked in its place, or one more press would act
+            // on it (FR-277).
+            assert_eq!(refused.matches(empty).count(), 1, "{path}: {refused}");
         }
+        let refused = request
+            .post("/letters/new")
+            .add_header("cookie", "pas_csrf=the-token")
+            .form(&[
+                ("person_id", SUCCEEDS),
+                ("template_id", CONFLICT),
+                ("channel", "email"),
+                ("form_key", THING),
+                ("csrf_token", "the-token"),
+            ])
+            .await
+            .text();
+        assert!(
+            refused.contains(r#"<option value="email" selected>"#),
+            "{refused}"
+        );
     })
     .await;
 }

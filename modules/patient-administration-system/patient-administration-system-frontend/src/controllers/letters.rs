@@ -47,26 +47,39 @@ async fn render_form(
     error: Option<String>,
     result: Option<serde_json::Value>,
     ask_again: Option<AskAgain>,
-    // The template and patient of a form that did not go through, so the page keeps what was picked.
-    chosen: Option<(Uuid, Uuid)>,
+    // The template, patient and channel of a form that did not go through, so the page keeps what was picked.
+    chosen: Option<(Uuid, Uuid, String)>,
 ) -> Result<Response> {
     let templates = list_active_templates(&ctx.db).await.map_err(Error::wrap)?;
     let patients = list_active_patients(PICKER_PATIENTS, "/letters/new").await;
+    let patients_unreachable = patients.is_none();
+    // RCA-DECL-1: a list that could not be read is shown as such, by `patients_unreachable`.
+    let patients = patients.unwrap_or(Vec::new());
+    // Only what the list still holds is shown as picked; marking nothing else would leave the browser to pick the first
+    // one (FR-277).
+    let chosen_template = chosen
+        .as_ref()
+        .map(|(template, _, _)| *template)
+        .filter(|id| templates.iter().any(|t| t.id == *id));
+    let chosen_person = chosen
+        .as_ref()
+        .map(|(_, person, _)| *person)
+        .filter(|id| patients.iter().any(|p| p.id == *id));
     v.render(
         "letters/new.html",
         json!({
             "version": env!("CARGO_PKG_VERSION"),
             "templates": templates,
-            "patients_unreachable": patients.is_none(),
-            // RCA-DECL-1: a list that could not be read is shown as such, by `patients_unreachable`.
-            "patients": patients.unwrap_or(Vec::new()),
+            "patients_unreachable": patients_unreachable,
+            "patients": patients,
             "patients_limit": PICKER_PATIENTS,
             "csrf_token": csrf_token,
             // A new form is a new request.
             "form_key": Uuid::new_v4(),
             "ask_again": ask_again,
-            "chosen_template": chosen.map(|(template, _)| template),
-            "chosen_person": chosen.map(|(_, person)| person),
+            "chosen_template": chosen_template,
+            "chosen_person": chosen_person,
+            "chosen_channel": chosen.map(|(_, _, channel)| channel),
             "error": error,
             "result": result,
         }),
@@ -124,7 +137,7 @@ pub async fn submit(
                 fields: vec![
                     ("template_id", template),
                     ("person_id", person),
-                    ("channel", form.channel),
+                    ("channel", form.channel.clone()),
                 ],
             };
             (None, None, Some(ask_again))
@@ -161,7 +174,7 @@ pub async fn submit(
 
     let chosen = result
         .is_none()
-        .then_some((form.template_id, form.person_id));
+        .then_some((form.template_id, form.person_id, form.channel));
     let resp = render_form(&v, &ctx, &csrf_token, error, result, ask_again, chosen).await?;
     Ok((jar, resp))
 }

@@ -73,7 +73,7 @@
         <label class="label s-field-label" for="channel">Delivery channel</label>
         <select class="select s-field" id="channel" name="channel" required>
           <option value="print">Print</option>
-          <option value="email">Email</option>
+          <option value="email"{% if chosen_channel == "email" %} selected{% endif %}>Email</option>
         </select>
       </div>
 
