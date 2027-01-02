@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- **Fixed** — When archived audit rows and live ones were each signed with a key the service does not hold, `GET /api/audit/verify` named only the live rows' key, with their count alone. The answer now names both and counts both. Tested on the joining of the two results, not against a partitioned database.
 - **Fixed (H-020)** — After a merge, a death recorded on the surviving record did not reach the merged record: a patient or proxy login linked to it kept reading, and a queued message naming it was still sent. Both are now decided on the survivor, and an unmerge restores them. Not done: the patient's own access log on the survivor still leaves out accesses made to a record before it was merged (the spec reads as if that may be meant; it needs a decision). Records already merged were not searched for messages that went out this way.
 - **Fixed (H-021)** — An HL7 feed dropped a phone number sent in XTN.5 to XTN.7 or XTN.12 without a warning, and skipped a hospital number whose authority was only a universal ID. Both are read now. Not done: messages already applied are not read again, and no real sender was tried.
 - **Fixed (H-021)** — An HL7 date written with dashes or slashes (`1980-03-14`) was cut to its year and accepted without a warning. It is now no date, and warned of as one.

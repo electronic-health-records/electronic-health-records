@@ -8,8 +8,7 @@ and add its link here.
 
 - **Fixed:** `scripts/audit-verify-check.sh` took any HTTP 200 as an intact audit chain, so a proxy or maintenance page answering 200 raised no alarm. It now needs `"intact": true`, and exits 3 (no verdict) without it. A scheduler that copied the script must take the new copy.
 - **Fixed:** the restore drill started the service with the deployment's `DB_URL_FILE` beside `DB_URL`, which it refuses, so a good restore reported a failed chain check. The runbook's drill commands now wait for the scratch database.
-- **Not done or not verified:** neither was run against a deployment. When two keys are missing, one in archived rows and one in live rows, the verify answer still names only the live one.
-
+- **Not done or not verified:** neither was run against a deployment.
 ## 2027-01-02 — The billing pages say which field the service refused
 
 - A badly shaped code was refused with only "The request body does not fit this route". The message now adds the claim line and field the service points at.

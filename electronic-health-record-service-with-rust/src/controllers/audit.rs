@@ -70,6 +70,43 @@ impl CheckpointQuery {
     }
 }
 
+/// One answer from the archived rows' and the live rows'. A break in either wins; where both hold rows whose key is not
+/// held, every key is named at once, so that one is not found only after the other is put right.
+fn combine(archive: Verdict, live: Verdict) -> Verdict {
+    match (archive, live) {
+        (broken @ Verdict::Broken { .. }, _) | (_, broken @ Verdict::Broken { .. }) => broken,
+        (unchecked @ Verdict::Unchecked { .. }, Verdict::Intact { .. }) => unchecked,
+        (
+            Verdict::Unchecked {
+                unchecked: old,
+                first_id: old_first,
+                causes: old_causes,
+                ..
+            },
+            Verdict::Unchecked {
+                rows,
+                unchecked,
+                first_id,
+                mut causes,
+            },
+        ) => {
+            causes.extend(old_causes);
+            causes.sort();
+            causes.dedup();
+            Verdict::Unchecked {
+                rows,
+                // Two counts of rows that were read, whose sum a `usize` holds; were it not to, the larger is said.
+                unchecked: unchecked
+                    .checked_add(old)
+                    .unwrap_or_else(|| unchecked.max(old)),
+                first_id: first_id.min(old_first),
+                causes,
+            }
+        }
+        (_, live) => live,
+    }
+}
+
 /// Verify the chain and audit the verification, returning the HTTP status and body. A broken chain
 /// is `409`, not `200`, so a monitor that only looks at the status still notices.
 ///
@@ -90,12 +127,7 @@ pub async fn verify_audited(
         Verdict::Intact { rows } | Verdict::Unchecked { rows, .. } => *rows,
         Verdict::Broken { .. } => 0,
     };
-    let verdict = match (archive, live) {
-        (broken @ Verdict::Broken { .. }, _) => broken,
-        (_, broken @ Verdict::Broken { .. }) => broken,
-        (unchecked @ Verdict::Unchecked { .. }, Verdict::Intact { .. }) => unchecked,
-        (_, other) => other,
-    };
+    let verdict = combine(archive, live);
     let assurance = assurance(chain.keyed(), checkpoint.is_some());
     let (status, body) = match &verdict {
         Verdict::Intact { rows } => (
@@ -808,5 +840,33 @@ mod tests {
             let e = audit::AuditQuery::from_pairs(&pairs(&[bad])).unwrap_err();
             assert!(e.contains(bad.0), "{e}");
         }
+    }
+}
+
+#[cfg(test)]
+mod combine_tests {
+    use super::*;
+
+    #[test]
+    fn keys_missing_from_both_the_archive_and_the_live_rows_are_both_named() {
+        let unchecked = |rows, unchecked, first_id, cause: &str| Verdict::Unchecked {
+            rows,
+            unchecked,
+            first_id,
+            causes: vec![cause.to_string()],
+        };
+        let both = combine(
+            unchecked(10, 4, 3, "key k1 is not held"),
+            unchecked(20, 5, 12, "key k2 is not held"),
+        );
+        assert_eq!(
+            both,
+            Verdict::Unchecked {
+                rows: 20,
+                unchecked: 9,
+                first_id: 3,
+                causes: vec!["key k1 is not held".into(), "key k2 is not held".into()],
+            }
+        );
     }
 }
