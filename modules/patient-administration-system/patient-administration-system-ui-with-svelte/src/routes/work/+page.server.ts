@@ -15,6 +15,7 @@ import {
   workViews,
   type WorkFilter,
   type WorkQueue,
+  PasError,
 } from "#lib/server/pas.js";
 import { fromPas, pageFromPas, pasFailure, signedInFetch } from "#lib/server/route.js";
 import { requireClinicTimeZone } from "#lib/server/config.js";
@@ -66,6 +67,27 @@ export const load: PageServerLoad = async ({ locals, fetch, url }) => {
   };
 };
 
+/**
+ * Run an action's PAS call. The particular message is for the one refusal that means it (`means`): an outage or any
+ * other refusal is not "someone else has it" or "nothing is open", and says only that it could not be done (FR-275).
+ */
+async function refused(work: () => Promise<unknown>, id: string, means: number, messageKey: string) {
+  let status = 0;
+  const failed = await pasFailure(
+    async () => {
+      try {
+        await work();
+      } catch (e) {
+        if (e instanceof PasError) status = e.status;
+        throw e;
+      }
+    },
+    { id, messageKey: "work.error" },
+  );
+  if (failed && status === means) failed.data.messageKey = messageKey;
+  return failed;
+}
+
 const viewOf = (form: FormData) => String(form.get("saved") ?? "");
 
 const itemOf = async (request: Request) => String((await request.formData()).get("item") ?? "");
@@ -79,9 +101,11 @@ export const actions: Actions = {
     const view = String(form.get("view") ?? "");
     const queue = String(form.get("queue") ?? "");
     if (!name || name.length > 100 || !isView(view)) return fail(400, { id: "", messageKey: "work.error.name" });
-    const failed = await pasFailure(
+    const failed = await refused(
       () => saveWorkView(signedInFetch(fetch, locals), name, filterOf(view, isQueue(queue) ? queue : null)),
-      { id: "", messageKey: "work.error.name" },
+      "",
+      409,
+      "work.error.name",
     );
     return failed ?? { id: "", done: "work.done.saved" };
   },
@@ -122,10 +146,7 @@ export const actions: Actions = {
     requireStaff(locals, "/work");
     const id = await itemOf(request);
     if (!isUuid(id)) return fail(400, { id, messageKey: "work.error" });
-    const failed = await pasFailure(() => claimWork(signedInFetch(fetch, locals), id), {
-      id,
-      messageKey: "work.error.taken",
-    });
+    const failed = await refused(() => claimWork(signedInFetch(fetch, locals), id), id, 409, "work.error.taken");
     return failed ?? { id, done: "work.done.claimed" };
   },
   release: async ({ request, locals, fetch }) => {
@@ -142,10 +163,7 @@ export const actions: Actions = {
     requireStaff(locals, "/work");
     const queue = String((await request.formData()).get("queue") ?? "");
     if (!isQueue(queue)) return fail(400, { id: "", messageKey: "work.error" });
-    const failed = await pasFailure(() => takeNextWork(signedInFetch(fetch, locals), queue), {
-      id: "",
-      messageKey: "work.error.empty",
-    });
+    const failed = await refused(() => takeNextWork(signedInFetch(fetch, locals), queue), "", 404, "work.error.empty");
     return failed ?? { id: "", done: "work.done.next" };
   },
 };

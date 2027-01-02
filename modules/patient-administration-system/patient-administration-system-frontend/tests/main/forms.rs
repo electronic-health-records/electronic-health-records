@@ -19,6 +19,7 @@ const NOT_FOUND: &str = "00000000-0000-0000-0000-000000000004";
 const CONFLICT: &str = "00000000-0000-0000-0000-000000000005";
 const FORBIDDEN: &str = "00000000-0000-0000-0000-000000000006";
 const SERVER_ERR: &str = "00000000-0000-0000-0000-000000000007";
+const SEND_FAILED: &str = "00000000-0000-0000-0000-000000000008";
 const THING: &str = "00000000-0000-0000-0000-0000000000aa";
 
 fn answer(request: &str) -> (u16, String) {
@@ -65,6 +66,14 @@ fn answer(request: &str) -> (u16, String) {
         return (200, r#"{"success":true}"#.to_string());
     }
     let id = "00000000-0000-0000-0000-0000000000bb";
+    if path.contains("/api/letters/generate") && request.contains(SEND_FAILED) {
+        return (
+            200,
+            format!(
+                r#"{{"success":true,"data":{{"id":"{id}","person_id":"{SUCCEEDS}","template_id":"{id}","rendered_subject":"Hello","rendered_body":"Body","channel":"email","status":"failed"}}}}"#
+            ),
+        );
+    }
     let data = if path.contains("/api/admissions") {
         format!(
             r#"{{"admission":{{"id":"{id}","bed_id":"{id}","encounter_id":"{id}"}},"encounter":{{"id":"{id}","person_id":"{SUCCEEDS}"}}}}"#
@@ -209,6 +218,95 @@ async fn each_form_shows_what_the_pas_answered() {
         }
         let response = request.get("/appointments/new").await;
         response.assert_status_ok();
+    })
+    .await;
+}
+
+/// A form with a patient already picked lets one press act on whoever is first in the list. Nobody is picked until a
+/// person picks, and a refused form keeps what was picked.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DB_URL); run with `cargo test -- --ignored`"]
+#[serial]
+async fn no_patient_is_picked_for_the_user_and_a_refused_form_keeps_the_choice() {
+    let url = peer().await;
+    // SAFETY: serialized with the other tests that set it, and set before the service reads it.
+    unsafe {
+        std::env::set_var("PERSON_SERVICE_URL", &url);
+        std::env::set_var("PAS_API_URL", &url);
+    }
+    request::<App, _, _>(|request, ctx| async move {
+        some_of_everything(&ctx.db).await;
+        let empty = r#"<option value="" disabled selected>"#;
+        let picked = format!(r#"<option value="{SUCCEEDS}" selected>"#);
+        for (path, extra, pickers) in [
+            ("/admissions/new", "bed_id", 2),
+            ("/appointments/new", "slot_id", 2),
+            ("/letters/new", "template_id", 2),
+        ] {
+            let page = request.get(path).await.text();
+            assert_eq!(page.matches(empty).count(), pickers, "{path}: {page}");
+            assert!(!page.contains(&picked), "{path}: {page}");
+
+            // A conflict, because the other choice names one.
+            let refused = request
+                .post(path)
+                .add_header("cookie", "pas_csrf=the-token")
+                .form(&[
+                    ("person_id", SUCCEEDS),
+                    (extra, CONFLICT),
+                    ("channel", "post"),
+                    ("form_key", THING),
+                    ("csrf_token", "the-token"),
+                ])
+                .await
+                .text();
+            assert!(
+                refused.contains("data-status=\"error\""),
+                "{path}: {refused}"
+            );
+            assert!(refused.contains(&picked), "{path}: {refused}");
+        }
+    })
+    .await;
+}
+
+/// The PAS refuses a letter for an opt-out, a letter-only patient or a pause with a conflict. That is not a fault to
+/// try again, and a letter whose sending failed was not sent.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DB_URL); run with `cargo test -- --ignored`"]
+#[serial]
+async fn a_letter_that_was_refused_or_not_sent_does_not_read_as_a_passing_fault_or_a_success() {
+    let url = peer().await;
+    // SAFETY: serialized with the other tests that set it, and set before the service reads it.
+    unsafe {
+        std::env::set_var("PERSON_SERVICE_URL", &url);
+        std::env::set_var("PAS_API_URL", &url);
+    }
+    request::<App, _, _>(|request, ctx| async move {
+        some_of_everything(&ctx.db).await;
+        let send = async |person: &str| {
+            request
+                .post("/letters/new")
+                .add_header("cookie", "pas_csrf=the-token")
+                .form(&[
+                    ("person_id", person),
+                    ("template_id", THING),
+                    ("channel", "email"),
+                    ("form_key", THING),
+                    ("csrf_token", "the-token"),
+                ])
+                .await
+                .text()
+        };
+        let refused = send(CONFLICT).await;
+        assert!(refused.contains("was not sent"), "{refused}");
+        assert!(refused.contains("opted out"), "{refused}");
+        assert!(!refused.contains("right now"), "{refused}");
+
+        let failed = send(SEND_FAILED).await;
+        assert!(failed.contains("data-status=\"error\""), "{failed}");
+        assert!(failed.contains("Not sent"), "{failed}");
+        assert!(!failed.contains("<strong>Generated</strong>"), "{failed}");
     })
     .await;
 }

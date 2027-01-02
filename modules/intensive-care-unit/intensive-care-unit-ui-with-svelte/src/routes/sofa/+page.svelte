@@ -25,7 +25,9 @@
     !invalid.includes(name)
       ? undefined
       : (RATES as readonly string[]).includes(name)
-        ? STRINGS.needRate
+        ? values.catecholamines === "given"
+          ? STRINGS.needRate
+          : STRINGS.rateNotRunning
         : name === "glasgow_coma_scale"
           ? STRINGS.notWholeNumber
           : STRINGS.notNumber;

@@ -9,9 +9,19 @@ and add its link here.
 - Move `minimatch` from 11.0.21 to 11.0.31 (GHSA-p9q2-3w37-w9wr, moderate) in the lockfiles of the clinical decision support, intensive care, patient administration and revenue cycle UIs, with the lockfile changes of pull requests 50 to 53. It is a development dependency of the lint tools. 11.0.33 was not taken: it was under two days old.
 - Verified in each: frozen install, lint, `svelte-check`, unit tests and `pnpm audit`. Not run locally: browser tests. The other open dependency pull requests are untouched.
 
-## 2027-01-01 — Mutation tests run with cargo-nextest
+## 2027-01-02 — The intensive care About page says when the safety officer cannot be read
+
+- When the service answered for the tables and not for the site, the page left the Clinical Safety Officer line out. It now says that it could not be read.
+- Verified by a render test. Not done / not verified: not seen in a browser with a failing service.
+
+## 2027-01-02 — Mutation tests run with cargo-nextest
 
 `scripts/mutants.sh` and a hand-typed `cargo mutants` run the tests with cargo-nextest, in the patient administration copy too, which kills a test that a mutant makes hang, even one that ignores `SIGTERM`. Install `cargo-nextest` to run them. **Not done / not verified** — no full mutation run: a sample of each crate only. Nextest runs no documentation tests.
+
+## 2027-01-02 — The SOFA form no longer drops a typed catecholamine rate (ICU H-010)
+
+- With "None running" or "Not recorded" chosen, a rate typed below was discarded. With "None running", a norepinephrine rate of 0.5 was scored as no catecholamine (cardiovascular 0 where 4 was due). The form now stops, names the field and keeps what was typed. A number too large to hold is also refused; it was sent as not recorded.
+- Verified: unit tests, lint, `svelte-check` and the UI's browser tests. Not done / not verified: no browser test of the new message, and no clinician has reviewed it. H-010 is not accepted or closed.
 
 ## 2026-12-31 — Add idle processor and database transaction budget to load harness (FH-8)
 

@@ -26,7 +26,10 @@ export const STRINGS = {
   needReason: "Type the reason: it is required.",
   needRate:
     "Type a rate; type 0 for a drug that is not running. A blank is not read as zero.",
+  rateNotRunning:
+    "A rate is typed here, but no catecholamine is said to be running. Choose that one is running, or clear the rate.",
   officer: "Clinical Safety Officer for this site:",
+  officerUnread: "could not be read just now, so this page cannot say.",
   noOfficer:
     "none is named, so nobody has accepted the risks of using this software here.",
 
@@ -49,7 +52,7 @@ export const STRINGS = {
     urine_ml_per_day: "Urine output (millilitres per day)",
   },
   catecholaminesNote:
-    "The four rates are read only when a catecholamine is running.",
+    "Type the four rates only when a catecholamine is running.",
   catecholamineOptions: {
     none: "None running",
     given: "One or more running (then type every rate below)",

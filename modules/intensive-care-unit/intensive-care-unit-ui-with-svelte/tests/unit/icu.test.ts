@@ -131,3 +131,31 @@ test("not done and not applicable need a reason, and it is sent with them", () =
     ).body,
   ).toEqual({ f_family: { NotApplicable: { reason: "no family" } } });
 });
+
+test("a rate typed while none is said to be running stops the calculation", () => {
+  for (const catecholamines of ["none", ""]) {
+    const parsed = parseSofa(
+      form({ catecholamines, norepinephrine: "0.5", dopamine: "0" }),
+    );
+    expect(parsed.invalid, catecholamines).toEqual(["norepinephrine"]);
+    expect(parsed.body.vasopressors).toBeUndefined();
+    // What was typed stays, so the contradiction can be seen and put right.
+    expect(parsed.values.norepinephrine).toBe("0.5");
+    expect(parsed.values.dopamine).toBe("0");
+  }
+  const zeros = parseSofa(
+    form({ catecholamines: "none", norepinephrine: "0.00" }),
+  );
+  expect(zeros.invalid).toEqual([]);
+  expect(zeros.values.norepinephrine).toBe("0.00");
+});
+
+test("a number too large to hold is refused, not sent as nothing", () => {
+  const huge = "9".repeat(400);
+  const parsed = parseSofa(form({ urine_ml_per_day: huge }));
+  expect(parsed.invalid).toEqual(["urine_ml_per_day"]);
+  expect(parsed.body).toEqual({});
+  expect(
+    parseSofa(form({ catecholamines: "given", norepinephrine: huge })).invalid,
+  ).toContain("norepinephrine");
+});

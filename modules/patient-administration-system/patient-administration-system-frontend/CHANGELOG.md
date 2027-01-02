@@ -8,6 +8,8 @@ crate follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- The admission, booking and letter forms pick no patient, bed, slot or template until a person does, and keep the choice when the form does not go through (FR-277, PAS H-37). The first of each was picked, so one press acted on whoever was first in the list. Not tried in a real browser, and no Clinical Safety Officer has reviewed the hazard. There is still no confirmation that names the patient.
+- A letter the PAS refuses (opt-out, letter only, messages paused) says that it was not sent and why it might be, not that the PAS could not do it "right now". A letter whose sending failed says "Not sent"; it was shown as generated, in green (FR-275). Not tried in a real browser or against a real PAS.
 - Each page that shows a person records who looked in the PAS's audit log, and shows nobody when that fails (FR-277, FND-94). `PAS_DASHBOARD_USER_HEADER` says which header the sign-in proxy names the person in. **Deploy changes first:** the pages now need the PAS API for reading too, with a token that may write.
 
 ### Fixed

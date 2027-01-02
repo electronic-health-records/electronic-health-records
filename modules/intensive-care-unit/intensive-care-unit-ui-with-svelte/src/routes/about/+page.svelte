@@ -1,5 +1,6 @@
 <script lang="ts">
   import { WarningCallout } from "@lilydesignsystem/svelte-headless";
+  import { officer } from "#lib/officer.js";
   import { STRINGS } from "#lib/strings.js";
   import type { PageProps } from "./$types";
 
@@ -28,9 +29,7 @@
     {/each}
   </ul>
 {/if}
-{#if data.site}
-  <p>
-    {STRINGS.officer}
-    {data.site.clinical_safety_officer ?? STRINGS.noOfficer}
-  </p>
-{/if}
+<p>
+  {STRINGS.officer}
+  {officer(data.site)}
+</p>

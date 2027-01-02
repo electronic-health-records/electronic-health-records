@@ -427,3 +427,31 @@ fn unknown_catecholamines_with_a_pressure_of_70_or_more_have_no_floor() {
         assert_eq!((c.score, c.at_least), (None, at_least), "{pressure}");
     }
 }
+
+/// ICU-S3: the floor is the lowest the score could be, so one impossible input does not hide what another proves.
+#[test]
+fn an_impossible_input_does_not_lower_what_another_input_proves() {
+    let mut i = full();
+    i.mean_arterial_pressure_mmhg = Some(-1.0);
+    i.vasopressors = Some(Vasopressors {
+        norepinephrine: 0.5,
+        ..none()
+    });
+    let c = score(&i).cardiovascular;
+    assert_eq!((c.score, c.at_least), (None, 4));
+
+    let mut i = full();
+    i.vasopressors = Some(Vasopressors {
+        dopamine: f64::NAN,
+        epinephrine: 0.05,
+        ..none()
+    });
+    let c = score(&i).cardiovascular;
+    assert_eq!((c.score, c.at_least), (None, 3));
+
+    let mut i = full();
+    i.urine_ml_per_day = Some(-1.0);
+    i.creatinine_umol_per_l = Some(500.0);
+    let r = score(&i).renal;
+    assert_eq!((r.score, r.at_least), (None, 4));
+}

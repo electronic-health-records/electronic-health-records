@@ -36,7 +36,7 @@ pub async fn new_form(
     jar: CookieJar,
 ) -> Result<(CookieJar, Response)> {
     let (csrf_token, jar) = csrf::ensure_token(jar, &ctx.environment);
-    let resp = render_form(&v, &ctx, &csrf_token, None, None, None).await?;
+    let resp = render_form(&v, &ctx, &csrf_token, None, None, None, None).await?;
     Ok((jar, resp))
 }
 
@@ -47,6 +47,8 @@ async fn render_form(
     error: Option<String>,
     result: Option<serde_json::Value>,
     ask_again: Option<AskAgain>,
+    // The template and patient of a form that did not go through, so the page keeps what was picked.
+    chosen: Option<(Uuid, Uuid)>,
 ) -> Result<Response> {
     let templates = list_active_templates(&ctx.db).await.map_err(Error::wrap)?;
     let patients = list_active_patients(PICKER_PATIENTS, "/letters/new").await;
@@ -63,6 +65,8 @@ async fn render_form(
             // A new form is a new request.
             "form_key": Uuid::new_v4(),
             "ask_again": ask_again,
+            "chosen_template": chosen.map(|(template, _)| template),
+            "chosen_person": chosen.map(|(_, person)| person),
             "error": error,
             "result": result,
         }),
@@ -132,6 +136,11 @@ pub async fn submit(
                     "This letter cannot be sent on the selected channel due to patient consent or preferences."
                         .to_string()
                 }
+                // An opt-out, a letter-only patient, a refused kind of message or a pause: trying again does not help.
+                PasApiError::Status { status: 409, .. } => {
+                    "This letter was not sent: the patient has opted out or can only be reached by letter, or messages are paused. Check the patient's preferences before trying another channel."
+                        .to_string()
+                }
                 PasApiError::Status { status: 404, .. } => {
                     "The selected template or patient could not be found.".to_string()
                 }
@@ -150,6 +159,9 @@ pub async fn submit(
         }
     };
 
-    let resp = render_form(&v, &ctx, &csrf_token, error, result, ask_again).await?;
+    let chosen = result
+        .is_none()
+        .then_some((form.template_id, form.person_id));
+    let resp = render_form(&v, &ctx, &csrf_token, error, result, ask_again, chosen).await?;
     Ok((jar, resp))
 }
