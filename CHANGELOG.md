@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2027-01-02 — A busy client is no longer told that its sign-in failed (H-049)
+
+- **Fixed:** with the lockout on, an ordinary rate-limit refusal was answered "too many failed sign-ins from this address", counted in `ehr_lockouts_total` (which raises the password-guessing alert) and audited as a lockout that never happened. It now says "too many requests" and only the rate-limit row is written.
+- **Not done or not verified:** false `lockout` rows already in an audit trail cannot be removed; one beside a `rate-limit` row at the same moment is likely false. Tested with the two layers and no database.
+
 ## 2027-01-02 — An escaped patient id no longer skips the check on a replayed write
 
 - **Fixed:** with `Idempotency-Key`, a patient id written with a percent escape (`%2D` for `-`) was not recognised when the kept answer was replayed: it was given without deciding access again, and the audit row named no patient. The id is now read as the route reads it.

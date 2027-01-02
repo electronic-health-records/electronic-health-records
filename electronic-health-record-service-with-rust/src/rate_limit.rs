@@ -227,6 +227,8 @@ async fn answer_mw(State(gate): State<Gate>, req: Request, next: Next) -> Respon
     .with("retry_after_seconds", verdict.reset_seconds)
     .for_path(&path);
     verdict.stamp(&mut answer);
+    // The lockout outside takes a refused verdict on an answer for its own, and would say sign-in failed (NFR-6).
+    answer.extensions_mut().remove::<Verdict>();
     if let Some(wait) = res.headers().get(header::RETRY_AFTER) {
         answer
             .headers_mut()
@@ -269,6 +271,41 @@ mod tests {
                 .check("dr".to_string())
                 .first_refusal
         );
+    }
+
+    /// NFR-6: only a `401` counts towards the lockout. A limiter's own refusal, inside it, is not one of its lockouts.
+    #[tokio::test]
+    async fn a_rate_limit_refusal_is_not_reported_as_a_lockout() {
+        use axum::{body::Body, routing::get};
+        use tower::ServiceExt;
+
+        let dead = sqlx::postgres::PgPoolOptions::new()
+            .acquire_timeout(std::time::Duration::from_millis(20))
+            .connect_lazy("postgres://127.0.0.1:1/never")
+            .unwrap();
+        let limits = Limits {
+            general: nz(1),
+            compare: nz(1),
+        };
+        let router = Router::new().route("/api/x", get(|| async { StatusCode::OK }));
+        let limited = layer(router, Limiters::new(limits), dead.clone())
+            .layer(axum::Extension(Agent("dr".to_string())));
+        let app = crate::lockout::layer(limited, Some(crate::lockout::limiter(nz(10))), dead);
+        let get_x = || {
+            axum::http::Request::builder()
+                .uri("/api/x")
+                .body(Body::empty())
+                .unwrap()
+        };
+        let first = app.clone().oneshot(get_x()).await.unwrap();
+        assert_eq!(first.status(), StatusCode::OK);
+        let second = app.oneshot(get_x()).await.unwrap();
+        assert_eq!(second.status(), StatusCode::TOO_MANY_REQUESTS);
+        let body = axum::body::to_bytes(second.into_body(), 10_000)
+            .await
+            .unwrap();
+        let said = String::from_utf8_lossy(&body);
+        assert!(said.contains("too many requests"), "{said}");
     }
 
     #[test]
