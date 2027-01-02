@@ -1179,6 +1179,8 @@ export const IS: Strings = {
   accessSaved: "Vistað.",
   accessChanged: "Þetta breyttist í millitíðinni. Listinn var endurhlaðinn.",
   dataReadAt: "Skráin lesin kl. {time}.",
+  chartListsNotReread:
+    "Hlutarnir neðar eru ekki lesnir aftur af sjálfu sér. Vistaðu það sem þú ert að skrifa og endurhlaðaðu svo síðuna til að sjá hvað aðrir hafa bætt við.",
   dataReadOld:
     "Þessi síða uppfærir sig ekki sjálf. Hún var lesin kl. {time}. Lestu hana aftur áður en þú bregst við henni.",
   listReadAt: "Listinn lesinn kl. {time}.",

@@ -1223,6 +1223,8 @@ export const DE: Strings = {
   accessChanged:
     "Das hat sich inzwischen geändert. Die Liste wurde neu geladen.",
   dataReadAt: "Akte gelesen um {time}.",
+  chartListsNotReread:
+    "Die Abschnitte weiter unten werden nicht von selbst neu gelesen. Speichern Sie, was Sie gerade eingeben, und laden Sie dann die Seite neu, um zu sehen, was andere hinzugefügt haben.",
   dataReadOld:
     "Diese Seite aktualisiert sich nicht selbst. Sie wurde um {time} gelesen. Lesen Sie sie erneut, bevor Sie danach handeln.",
   listReadAt: "Liste gelesen um {time}.",

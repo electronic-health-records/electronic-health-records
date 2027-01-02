@@ -1177,6 +1177,8 @@ export const ET: Strings = {
   accessSaved: "Salvestatud.",
   accessChanged: "See muutus vahepeal. Loend laaditi uuesti.",
   dataReadAt: "Kirje loeti kell {time}.",
+  chartListsNotReread:
+    "Allpool olevaid jaotisi ei loeta ise uuesti. Salvestage see, mida kirjutate, ja laadige leht uuesti, et näha, mida teised on lisanud.",
   dataReadOld:
     "See leht ei uuene ise. See loeti kell {time}. Lugege uuesti, enne kui selle põhjal tegutsete.",
   listReadAt: "Loend loeti kell {time}.",

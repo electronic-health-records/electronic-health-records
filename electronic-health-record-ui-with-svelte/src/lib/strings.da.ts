@@ -1177,6 +1177,8 @@ export const DA: Strings = {
   accessSaved: "Gemt.",
   accessChanged: "Det er ændret i mellemtiden. Listen er indlæst igen.",
   dataReadAt: "Journalen læst kl. {time}.",
+  chartListsNotReread:
+    "Afsnittene længere nede læses ikke igen af sig selv. Gem det, du er ved at skrive, og genindlæs derefter siden for at se, hvad andre har tilføjet.",
   dataReadOld:
     "Denne side opdaterer ikke sig selv. Den blev læst {time}. Læs den igen, før du handler ud fra den.",
   listReadAt: "Listen blev læst {time}.",

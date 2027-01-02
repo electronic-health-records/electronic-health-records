@@ -1185,6 +1185,8 @@ export const SW: Strings = {
   accessSaved: "Imehifadhiwa.",
   accessChanged: "Hilo lilibadilika wakati huo. Orodha imepakiwa upya.",
   dataReadAt: "Rekodi ilisomwa saa {time}.",
+  chartListsNotReread:
+    "Sehemu zilizo chini hazisomwi tena zenyewe. Hifadhi unachoandika, kisha upakie ukurasa upya, ili kuona kile ambacho wengine wameongeza.",
   dataReadOld:
     "Ukurasa huu haujisasishi wenyewe. Ulisomwa {time}. Usome tena kabla ya kuchukua hatua kwa kuutegemea.",
   listReadAt: "Orodha ilisomwa saa {time}.",

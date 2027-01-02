@@ -492,6 +492,8 @@
     {:else}
       <p class="read-at">{TEXT.dataReadAt.replace("{time}", age.readAt)}</p>
     {/if}
+    <!-- The time above is the banner's. The sections below keep what was read when they opened (CQ-67). -->
+    <p class="read-at">{TEXT.chartListsNotReread}</p>
   {/if}
   {#if stored.replaced_by}
     <div role="alert">

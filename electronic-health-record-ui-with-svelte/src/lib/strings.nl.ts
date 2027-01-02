@@ -1192,6 +1192,8 @@ export const NL: Strings = {
   accessSaved: "Opgeslagen.",
   accessChanged: "Dat is intussen gewijzigd. De lijst is opnieuw geladen.",
   dataReadAt: "Dossier gelezen om {time}.",
+  chartListsNotReread:
+    "De onderdelen verderop worden niet vanzelf opnieuw gelezen. Sla op wat u aan het typen bent en laad daarna de pagina opnieuw om te zien wat anderen hebben toegevoegd.",
   dataReadOld:
     "Deze pagina werkt zichzelf niet bij. Zij is gelezen om {time}. Lees haar opnieuw voordat u ernaar handelt.",
   listReadAt: "Lijst gelezen om {time}.",

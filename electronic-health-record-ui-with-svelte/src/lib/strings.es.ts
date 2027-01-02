@@ -1202,6 +1202,8 @@ export const ES: Strings = {
   accessSaved: "Guardado.",
   accessChanged: "Eso cambió entretanto. La lista se recargó.",
   dataReadAt: "Historia leída a las {time}.",
+  chartListsNotReread:
+    "Las secciones de más abajo no se vuelven a leer solas. Guarde lo que esté escribiendo y recargue la página para ver lo que otros hayan añadido.",
   dataReadOld:
     "Esta página no se actualiza sola. Se leyó a las {time}. Vuelva a leerla antes de actuar según ella.",
   listReadAt: "Lista leída a las {time}.",

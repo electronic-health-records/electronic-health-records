@@ -1167,6 +1167,8 @@ export const KO: Strings = {
   accessSaved: "저장되었습니다.",
   accessChanged: "그 사이 변경되었습니다. 목록을 다시 불러왔습니다.",
   dataReadAt: "기록을 {time}에 읽음.",
+  chartListsNotReread:
+    "아래 구역은 자동으로 다시 읽지 않습니다. 다른 사람이 추가한 내용을 보려면 입력 중인 내용을 저장한 다음 페이지를 새로고침하세요.",
   dataReadOld:
     "이 페이지는 자동으로 갱신되지 않습니다. {time}에 읽었습니다. 이를 근거로 행동하기 전에 다시 읽으십시오.",
   listReadAt: "목록을 읽은 시각: {time}.",

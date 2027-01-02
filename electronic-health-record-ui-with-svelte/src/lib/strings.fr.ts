@@ -1207,6 +1207,8 @@ export const FR: Strings = {
   accessSaved: "Enregistré.",
   accessChanged: "Cela a changé entre-temps. La liste a été rechargée.",
   dataReadAt: "Dossier lu à {time}.",
+  chartListsNotReread:
+    "Les sections plus bas ne sont pas relues d’elles-mêmes. Enregistrez ce que vous saisissez, puis rechargez la page, pour voir ce que d’autres ont ajouté.",
   dataReadOld:
     "Cette page ne se met pas à jour toute seule. Elle a été lue à {time}. Relisez-la avant d'agir en conséquence.",
   listReadAt: "Liste lue à {time}.",

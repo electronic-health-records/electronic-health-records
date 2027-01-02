@@ -1172,6 +1172,8 @@ export const VI: Strings = {
   accessSaved: "Đã lưu.",
   accessChanged: "Mục đó đã thay đổi trong lúc đó. Danh sách đã được tải lại.",
   dataReadAt: "Hồ sơ được đọc lúc {time}.",
+  chartListsNotReread:
+    "Các phần phía dưới không tự được đọc lại. Hãy lưu nội dung bạn đang nhập, rồi tải lại trang, để xem những gì người khác đã thêm.",
   dataReadOld:
     "Trang này không tự cập nhật. Trang được đọc lúc {time}. Hãy đọc lại trước khi hành động dựa vào trang này.",
   listReadAt: "Danh sách được đọc lúc {time}.",

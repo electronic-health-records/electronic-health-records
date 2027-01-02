@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Fixed (clinical, H-016)** — The patient's chart showed "Record read at HH:MM" and looked again each minute, but only for the identity, allergies, treatment refusals, needs, death report and referral replies. A line under the time now says that the sections further down are not read again by themselves. What is read, and how often, is unchanged. The new line is machine-written in 26 languages and unreviewed; no clinician has reviewed the English. Tested in the browser with a stubbed API.
+
 - **EAD-34**. The shutdown test waits for the response headers, then sends the stop signal and checks the full response body and exit status. No change to server behaviour. Tested as a Node subprocess with a stand-in handler, without a container.
 
 - **TO-9, H-059**. Check that a nurse can read past 200 tasks while the hidden count remains separate. English browser tests with synthetic responses only. No change to the UI or permissions and no clinical review.

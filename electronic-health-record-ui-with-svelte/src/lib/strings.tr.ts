@@ -1173,6 +1173,8 @@ export const TR: Strings = {
   accessSaved: "Kaydedildi.",
   accessChanged: "Bu sırada değişiklik oldu. Liste yeniden yüklendi.",
   dataReadAt: "Kaydın okunma zamanı: {time}.",
+  chartListsNotReread:
+    "Aşağıdaki bölümler kendiliğinden yeniden okunmaz. Başkalarının ne eklediğini görmek için yazdıklarınızı kaydedin, ardından sayfayı yeniden yükleyin.",
   dataReadOld:
     "Bu sayfa kendini güncellemez. Okunma zamanı: {time}. Buna göre işlem yapmadan önce yeniden okuyun.",
   listReadAt: "Listenin okunma zamanı: {time}.",

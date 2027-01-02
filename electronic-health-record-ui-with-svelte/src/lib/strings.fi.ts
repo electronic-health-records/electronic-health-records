@@ -1196,6 +1196,8 @@ export const FI: Strings = {
   accessSaved: "Tallennettu.",
   accessChanged: "Tämä muuttui sillä välin. Luettelo ladattiin uudelleen.",
   dataReadAt: "Tiedot luettu klo {time}.",
+  chartListsNotReread:
+    "Alempana olevia osioita ei lueta uudelleen itsestään. Tallenna kirjoittamasi ja lataa sitten sivu uudelleen, niin näet, mitä muut ovat lisänneet.",
   dataReadOld:
     "Tämä sivu ei päivity itsestään. Se luettiin klo {time}. Lukekaa se uudelleen ennen kuin toimitte sen perusteella.",
   listReadAt: "Luettelo luettu klo {time}.",

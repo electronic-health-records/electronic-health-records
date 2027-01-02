@@ -1955,6 +1955,12 @@ test("the page says when the record was read, and says so loudly when it could n
   await page.goto(`/en-001/patients/${ANN.id}`);
   await expect(page.getByText(/^Record read at \d{1,2}:\d{2}/)).toBeVisible();
   await expect(page.getByText("may not be current")).toHaveCount(0);
+  // That time is not one for the whole chart: the sections below are read when the page is opened (CQ-67).
+  await expect(
+    page.getByText(
+      "The sections further down are not read again by themselves",
+    ),
+  ).toBeVisible();
 
   // The next look fails: the same record stays on screen, with a warning that it may be out of date.
   up = false;

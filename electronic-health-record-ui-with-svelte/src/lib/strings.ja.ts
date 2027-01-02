@@ -1175,6 +1175,8 @@ export const JA: Strings = {
   accessSaved: "保存しました。",
   accessChanged: "その間に変更されました。一覧を読み込み直しました。",
   dataReadAt: "記録の読み込み時刻：{time}。",
+  chartListsNotReread:
+    "下のセクションは自動では読み直されません。他の人が追加した内容を見るには、入力中の内容を保存してからページを再読み込みしてください。",
   dataReadOld:
     "このページは自動では更新されません。{time} に読み込まれました。これに基づいて行動する前に、もう一度読み込んでください。",
   listReadAt: "一覧の読み取り時刻：{time}。",

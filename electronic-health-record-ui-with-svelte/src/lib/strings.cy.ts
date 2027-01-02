@@ -1209,6 +1209,8 @@ export const CY: Strings = {
   accessSaved: "Cadwyd.",
   accessChanged: "Newidiodd hynny yn y cyfamser. Ail-lwythwyd y rhestr.",
   dataReadAt: "Darllenwyd y cofnod am {time}.",
+  chartListsNotReread:
+    "Nid yw'r adrannau isod yn cael eu darllen eto ohonynt eu hunain. Cadwch yr hyn rydych yn ei deipio, yna ail-lwythwch y dudalen, i weld yr hyn y mae eraill wedi'i ychwanegu.",
   dataReadOld:
     "Nid yw'r dudalen hon yn diweddaru ei hun. Fe'i darllenwyd am {time}. Darllenwch hi eto cyn gweithredu arni.",
   listReadAt: "Darllenwyd y rhestr am {time}.",

@@ -1178,6 +1178,8 @@ export const SV: Strings = {
   accessSaved: "Sparad.",
   accessChanged: "Det ändrades under tiden. Listan lästes in på nytt.",
   dataReadAt: "Journalen lästes {time}.",
+  chartListsNotReread:
+    "Avsnitten längre ned läses inte om av sig själva. Spara det du skriver och ladda sedan om sidan för att se vad andra har lagt till.",
   dataReadOld:
     "Den här sidan uppdaterar inte sig själv. Den lästes {time}. Läs den igen innan du handlar utifrån den.",
   listReadAt: "Listan lästes {time}.",

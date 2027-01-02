@@ -1155,6 +1155,8 @@ export const STRINGS = {
   accessSaved: "Saved.",
   accessChanged: "That changed meanwhile. The list was reloaded.",
   dataReadAt: "Record read at {time}.",
+  chartListsNotReread:
+    "The sections further down are not read again by themselves. Save what you are typing, then reload the page, to see what others have added.",
   dataReadOld:
     "This page does not update itself. It was read at {time}. Read it again before you act on it.",
   listReadAt: "List read at {time}.",

@@ -1088,6 +1088,8 @@ export const ZH_TW: Strings = {
   accessSaved: "已儲存。",
   accessChanged: "此項在此期間已更改。列表已重新載入。",
   dataReadAt: "記錄讀取於 {time}。",
+  chartListsNotReread:
+    "下方各區段不會自動重新讀取。請先儲存正在輸入的內容，然後重新載入頁面，以查看他人新增的內容。",
   dataReadOld:
     "此頁面不會自動更新。讀取時間為 {time}。在據此採取行動之前，請重新讀取。",
   listReadAt: "清單讀取時間：{time}。",

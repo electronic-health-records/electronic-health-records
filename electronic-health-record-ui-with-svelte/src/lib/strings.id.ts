@@ -1193,6 +1193,8 @@ export const ID: Strings = {
   accessSaved: "Disimpan.",
   accessChanged: "Itu berubah sementara itu. Daftar telah dimuat ulang.",
   dataReadAt: "Rekam dibaca pada {time}.",
+  chartListsNotReread:
+    "Bagian-bagian di bawah tidak dibaca ulang dengan sendirinya. Simpan yang sedang Anda ketik, lalu muat ulang halaman, untuk melihat apa yang ditambahkan orang lain.",
   dataReadOld:
     "Halaman ini tidak memperbarui dirinya sendiri. Halaman ini dibaca pada {time}. Baca lagi sebelum Anda bertindak berdasarkan halaman ini.",
   listReadAt: "Daftar dibaca pada {time}.",
