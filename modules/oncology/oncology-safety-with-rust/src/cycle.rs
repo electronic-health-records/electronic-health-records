@@ -120,7 +120,7 @@ enum Outcome {
 fn judge(limit: &Limit, checks: &[Check], now: i64) -> Outcome {
     let of_it: Vec<&Check> = checks
         .iter()
-        .filter(|c| c.name.trim() == limit.name.trim())
+        .filter(|c| crate::same_name(&c.name, &limit.name))
         .collect();
     let Some(check) = of_it.iter().max_by_key(|c| c.taken_unix) else {
         return Outcome::Unknown("it was not checked");

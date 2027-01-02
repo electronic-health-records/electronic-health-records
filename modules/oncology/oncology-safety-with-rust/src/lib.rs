@@ -37,3 +37,8 @@ pub mod cycle;
 mod decimal_sum;
 #[path = "../../../decimal_sum_value.rs"]
 mod decimal_sum_value;
+
+/// Whether two names are one: surrounding space and capitals do not make another check or agent.
+fn same_name(a: &str, b: &str) -> bool {
+    a.trim().to_lowercase() == b.trim().to_lowercase()
+}

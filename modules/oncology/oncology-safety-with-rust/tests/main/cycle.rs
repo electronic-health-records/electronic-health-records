@@ -126,3 +126,10 @@ fn it_round_trips_through_json() {
     let json = serde_json::to_string(&r).unwrap();
     assert_eq!(serde_json::from_str::<Readiness>(&json).unwrap(), r);
 }
+
+#[test]
+fn a_newer_result_is_the_same_check_whatever_its_capitals() {
+    let mut newer = check(3.0, 5000);
+    newer.name = " Count ".into();
+    assert!(stopped(&at(&[check(15.0, 4990), newer])));
+}

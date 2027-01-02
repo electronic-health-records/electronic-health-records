@@ -148,3 +148,13 @@ fn a_total_exactly_on_the_limit_in_decimals_is_within() {
     );
     assert_eq!(add(19.9), Total::Over { at_least: 50.5 });
 }
+
+#[test]
+fn an_agent_is_the_same_whatever_its_capitals() {
+    let mut given = course(Some(440.0));
+    given.agent = " Agent ".into();
+    let mut limit = lifetime();
+    limit.limit = 450.0;
+    let answer = total(&whole(), &[given], 50.0, &limit);
+    assert!(matches!(answer, Total::Over { .. }), "{answer:?}");
+}

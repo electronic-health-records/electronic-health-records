@@ -27,9 +27,9 @@ Two things go wrong quietly in cancer treatment: a cycle starts on blood tests t
 | Id | Requirement |
 |---|---|
 | ONC-1 | A cycle is clear only when the protocol can be used, the time since the last cycle is known and long enough, and every check the protocol asks for is present, recent and inside its limit. It is then "nothing known against it", not advice to treat. |
-| ONC-2 | A check that is missing, too old, dated in the future, in another unit, or recorded twice for one time with two values is unknown, never a pass. A value equal to a limit is inside it. |
+| ONC-2 | A check that is missing, too old, dated in the future, in another unit, or recorded twice for one time with two values is unknown, never a pass. A value equal to a limit is inside it. Checks are matched by name without regard to capitals or surrounding space; units are exact. |
 | ONC-3 | A lifetime dose is Within only when somebody has established that the history is whole. What is known to be over the limit is Over, whole history or not. |
-| ONC-4 | A course of another agent, in another unit or with no dose makes the answer Unknown; nothing is converted. |
+| ONC-4 | A course of another agent, in another unit or with no dose makes the answer Unknown; nothing is converted. Capitals do not make another agent. |
 | ONC-5 | No clinical content is built in. |
 
 ## Open questions

@@ -84,7 +84,7 @@ pub fn total(history: &History, courses: &[Course], next: f64, lifetime: &Lifeti
         return unknown("the next dose is not a usable number");
     }
     let same = |c: &Course| {
-        c.agent.trim() == lifetime.agent.trim() && c.unit.trim() == lifetime.unit.trim()
+        crate::same_name(&c.agent, &lifetime.agent) && c.unit.trim() == lifetime.unit.trim()
     };
     let known = courses
         .iter()
