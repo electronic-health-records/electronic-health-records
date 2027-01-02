@@ -93,12 +93,9 @@ pub fn total(history: &History, courses: &[Course], next: f64, lifetime: &Lifeti
         .filter(|d| dose_ok(*d));
     // Added and compared as the decimals are written, and rounded once for the answer.
     let exact = Sum::of(known.chain([next]));
-    let (Some(exact), Some(limit)) = (exact, Sum::of([lifetime.limit])) else {
-        return unknown("the doses cannot be added");
-    };
     // A total too large for a number is over any limit.
     let at_least = exact.value().unwrap_or(f64::INFINITY);
-    if exact > limit {
+    if exact > Sum::of([lifetime.limit]) {
         return Total::Over { at_least };
     }
     if !courses.iter().all(same) {

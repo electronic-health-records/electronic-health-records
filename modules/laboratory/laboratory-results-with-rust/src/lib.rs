@@ -32,7 +32,6 @@
 )]
 
 #[path = "../../../decimal_sum.rs"]
-#[expect(dead_code, reason = "this crate compares sums and shows none")]
 mod decimal_sum;
 pub mod delta;
 pub mod interpret;

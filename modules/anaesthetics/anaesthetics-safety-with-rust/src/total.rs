@@ -110,18 +110,13 @@ pub fn check(
         .filter(|g| is_this(g))
         .filter_map(|g| known(g));
     // Added and compared as the decimals are written, and rounded once for the answer.
-    let Some(exact) = Sum::of(doses.chain([next_mg])) else {
-        return unknown("the doses cannot be added");
-    };
+    let exact = Sum::of(doses.chain([next_mg]));
     let so_far = exact.value().unwrap_or(f64::INFINITY);
     let weight = weight_kg.filter(|kg| amount(*kg));
     let most = weight.map_or(rule.most_mg, |kg| {
         product(kg, rule.most_mg_per_kg).min(rule.most_mg)
     });
-    let Some(allowed) = Sum::of([most]) else {
-        return unknown("the most cannot be worked out");
-    };
-    if exact > allowed {
+    if exact > Sum::of([most]) {
         return Total::Over {
             by_mg: so_far - most,
         };

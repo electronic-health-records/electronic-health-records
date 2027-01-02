@@ -95,9 +95,7 @@ pub fn total(earlier: &Earlier, new_dose: f64, limit: &Limit) -> Total {
         }
     }
     // Added and compared as the decimals are written, and rounded once for the answer.
-    let (Some(exact), Some(most)) = (Sum::of(doses), Sum::of([limit.most])) else {
-        return Total::Unknown { at_least: None };
-    };
+    let (exact, most) = (Sum::of(doses), Sum::of([limit.most]));
     let Some(sum) = exact.value() else {
         return Total::Unknown { at_least: None };
     };
