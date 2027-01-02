@@ -496,6 +496,29 @@ async fn a_pregnancy_that_is_recorded_but_cannot_be_read_gives_no_total() {
     }
 }
 
+/// Somebody chose a scale, and it cannot be used: the card must not say that nobody did.
+#[tokio::test]
+async fn a_scale_that_is_recorded_but_cannot_be_used_is_not_called_unrecorded() {
+    let clash = {
+        let first = local("spo2-scale", "1", 5);
+        let mut second = local("spo2-scale", "2", 5);
+        second["effectiveDateTime"] = first["effectiveDateTime"].clone();
+        vec![first, second]
+    };
+    for records in [vec![local("spo2-scale", "3", 5)], clash] {
+        let mut set = normal();
+        set.extend(records.clone());
+        let card = news2_card(&set).await;
+        let row = row(&card, "oxygen saturation");
+        assert!(
+            row.contains("SpO2 scale cannot be read"),
+            "{records:?}: {card}"
+        );
+        assert!(!row.contains("not recorded"), "{card}");
+        assert!(!card.to_string().contains("scale 1 was used"), "{card}");
+    }
+}
+
 #[tokio::test]
 async fn data_about_another_patient_stops_everything() {
     let mut body = patient_view(&normal());

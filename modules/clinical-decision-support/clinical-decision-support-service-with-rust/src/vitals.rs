@@ -266,7 +266,14 @@ pub fn assess(
             cautions.push("No SpO2 scale is recorded, so scale 1 was used.".to_owned());
             Some(Spo2Scale::One)
         }
-        _ => None,
+        _ => {
+            notes.push((
+                "oxygen saturation",
+                "what is recorded about the SpO2 scale cannot be read, so the saturation is not scored"
+                    .into(),
+            ));
+            None
+        }
     };
     // A recorded pregnancy stops the score whatever its age; a recorded absence counts only while it is recent.
     let pregnancy = local("pregnant");

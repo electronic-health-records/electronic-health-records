@@ -2,6 +2,11 @@
 
 Each entry says what was not done or not verified.
 
+## 2027-01-02 - A recorded SpO2 scale that cannot be read is no longer called unrecorded
+
+- **Fixed (clinical):** two scales recorded at once, or a code that is not 1 or 2, left the saturation unscored with the note "which SpO2 scale applies is not recorded", as if nobody had decided. The note now says that what is recorded cannot be read.
+- **Not done / not verified:** no real CDS Hooks client was tried, and no clinician has reviewed the wording.
+
 ## 2027-01-02 - A pregnancy record that cannot be read no longer gives a normal score
 
 - **Fixed (clinical, H-009):** a pregnancy recorded with only a date or a period, in words, or twice at once with two answers, was taken for "not recorded". A normal set then gave "NEWS2 is 0: low clinical risk" for a person recorded as pregnant. Such a record now gives no total, only the risk it cannot be below, and the card says that a pregnancy record cannot be read.
