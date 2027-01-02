@@ -28,7 +28,7 @@ A child's doses depend on weight and a child's normal ranges depend on age, so a
 |---|---|
 | PED-1 | A weight that is missing, not a usable number, in the future or older than the limit gives Unknown, never a dose. |
 | PED-2 | A dose over the ceiling is cut to it and says so; a dose exactly at the ceiling is not capped. |
-| PED-3 | A rule with no source or a number that is not usable is refused. |
+| PED-3 | A rule with no source, or only a word for nothing (`N/A`, `unknown`), or a number that is not usable is refused. Limits are compared as the decimals are written. |
 | PED-4 | An age with no chart, or with two charts, gives no choice; the upper limit of an age range is exclusive. |
 | PED-5 | No clinical number is built in. |
 | PED-6 | A new weight that is more than the caller's number of times the last one, or the other way round, is out of line. With no last weight, or one that is too old, it is Unknown, never in line. |

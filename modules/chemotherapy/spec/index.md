@@ -26,7 +26,7 @@ A dose of chemotherapy is worked out from the size of the person, so an old weig
 
 | Id | Requirement |
 |---|---|
-| CHM-1 | An order is compared with the dose for one unit times the measure, lowered by what somebody lowered it for a reason, and never more than the protocol's most. TooHigh and TooLow are told with the dose worked out. |
+| CHM-1 | An order is compared with the dose for one unit times the measure, lowered by what somebody lowered it for a reason, and never more than the protocol's most, worked as the decimals are written so that an order on the tolerance is on it. TooHigh and TooLow are told with the dose worked out. |
 | CHM-2 | A weight or body surface older than the caller's time, or none, is Unknown. |
 | CHM-3 | A dose that was lowered with no reason is Unknown. |
 | CHM-4 | A way of giving that the caller's table does not list for a medicine is Never. When the table holds a medicine twice, both rows have to list it. A medicine that the table does not hold is Unknown, and never Listed. |

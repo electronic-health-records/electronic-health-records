@@ -31,6 +31,9 @@
     )
 )]
 
+mod blank;
+#[path = "../../../decimal_product.rs"]
+mod decimal_product;
 pub mod dose;
 pub mod select;
 pub mod weight;

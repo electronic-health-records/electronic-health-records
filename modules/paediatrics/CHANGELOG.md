@@ -1,5 +1,9 @@
 # Changelog — Paediatrics
 
+## 2027-01-02 — Limits are exact, and N/A is no source
+
+- **Fixed:** a dose on the ceiling read as capped, a weight on the limit gave no dose, and `N/A` or `unknown` passed as a source.\n- **Not done or not verified:** the dose itself is worked to the exact product, not rounded to what can be measured.
+
 ## 2026-12-25 — A dose is not worked out from a weight that is out of line
 
 - **Changed (clinical, H-006):** `dose` asks for the last weight and the caller's rule for comparing. A weight that is out of line gives no dose until somebody weighs again, and a dose says whether the weight was compared (PED-7). This changes the function's arguments and its answer; nothing in this repository calls it.

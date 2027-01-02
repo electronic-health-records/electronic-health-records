@@ -171,3 +171,46 @@ fn a_weight_out_of_line_with_the_last_one_gives_no_dose() {
     };
     assert_eq!(with(60.0, Some(w(60.0, NOW - 10))), heavy);
 }
+
+#[test]
+fn a_dose_or_a_weight_exactly_on_its_limit_is_on_it() {
+    let rule = Rule {
+        mg_per_kg: 0.1,
+        max_dose_mg: 0.3,
+        source: "test".into(),
+    };
+    assert_eq!(
+        dose(Some(&w(3.0, NOW)), None, &line(), NOW, DAY, &rule),
+        Dose::Mg {
+            mg: 0.3,
+            capped: false,
+            weight_compared: false,
+        }
+    );
+    let three = weight::Rule {
+        most_times: 3.0,
+        ..line()
+    };
+    assert_eq!(
+        weight::compare(&w(2.1, NOW), Some(&w(0.7, NOW - 10)), &three),
+        weight::Line::In
+    );
+}
+
+#[test]
+fn a_word_for_nothing_is_no_source() {
+    for source in ["N/A", "unknown", "?"] {
+        let rule = Rule {
+            source: source.into(),
+            ..rule()
+        };
+        let got = dose(Some(&w(20.0, NOW)), None, &line(), NOW, DAY, &rule);
+        assert!(matches!(got, Dose::Unknown { .. }), "{source}: {got:?}");
+        let unsourced = weight::Rule {
+            source: source.into(),
+            ..line()
+        };
+        let got = weight::compare(&w(20.0, NOW), Some(&w(20.0, NOW)), &unsourced);
+        assert!(matches!(got, weight::Line::Unknown { .. }), "{source}");
+    }
+}

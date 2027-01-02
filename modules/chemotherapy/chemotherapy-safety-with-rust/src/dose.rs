@@ -1,6 +1,8 @@
 //! Does an ordered dose agree with the one worked out from the person's weight or body surface?
 
 use crate::blank::says_nothing;
+use crate::decimal_product::product;
+use crate::decimal_sum::Sum;
 use serde::{Deserialize, Serialize};
 
 /// How the dose is worked out.
@@ -103,14 +105,18 @@ pub fn dose(
         }
         Some(_) => return unknown("the dose was lowered with no reason, or by no sensible amount"),
     };
-    let full = basis.for_one_unit * measure.value * share / 100.0_f64;
+    // Worked as the decimals are written, so that an order exactly on the tolerance is on it.
+    let full = product(
+        product(product(basis.for_one_unit, measure.value), share),
+        0.01_f64,
+    );
     let expected = basis.most.map_or(full, |most| full.min(most));
-    let slack = expected * basis.tolerance_percent / 100.0_f64;
+    let slack = product(product(expected, basis.tolerance_percent), 0.01_f64);
     if !some(expected) || !slack.is_finite() {
         unknown("the dose cannot be worked out")
-    } else if ordered - expected > slack {
+    } else if Sum::of([ordered]) > Sum::of([expected, slack]) {
         Dose::TooHigh { expected }
-    } else if expected - ordered > slack {
+    } else if Sum::of([ordered, slack]) < Sum::of([expected]) {
         Dose::TooLow { expected }
     } else {
         Dose::Agrees { expected }

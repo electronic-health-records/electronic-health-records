@@ -6,6 +6,8 @@
 //! weighs again, and a dose says whether there was a last one to compare with. A rate with no source is refused. The answer is a number to be checked by a
 //! person, never an order.
 
+use crate::blank::says_nothing;
+use crate::decimal_product::product;
 use crate::weight::{self, Line, compare};
 use serde::{Deserialize, Serialize};
 
@@ -77,7 +79,7 @@ pub fn dose(
     {
         return unknown("the rule is not a usable number");
     }
-    if rule.source.trim().is_empty() {
+    if says_nothing(&rule.source) {
         return unknown("the rule has no source");
     }
     let Some(age) = now_unix.checked_sub(weight.taken_unix) else {
@@ -96,7 +98,7 @@ pub fn dose(
         Line::In => true,
         Line::Unknown { .. } => false,
     };
-    let raw = weight.kg * rule.mg_per_kg;
+    let raw = product(weight.kg, rule.mg_per_kg);
     if raw > rule.max_dose_mg {
         Dose::Mg {
             mg: rule.max_dose_mg,

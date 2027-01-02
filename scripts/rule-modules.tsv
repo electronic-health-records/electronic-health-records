@@ -3,7 +3,7 @@ pharmacy/pharmacy-safety-with-rust	original
 emergency-department/emergency-flow-with-rust	none
 operating-theatre/theatre-safety-with-rust	none
 maternity-neonatal/maternity-observations-with-rust	none
-paediatrics/paediatrics-safety-with-rust	none
+paediatrics/paediatrics-safety-with-rust	shared
 task-management/ward-tasks-with-rust	none
 patient-flow/patient-flow-with-rust	none
 vaccinations/vaccination-safety-with-rust	original

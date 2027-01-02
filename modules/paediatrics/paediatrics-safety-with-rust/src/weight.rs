@@ -1,6 +1,8 @@
 //! Is a new weight in line with the last one? Every dose for a child is worked out from it, so a slip of the decimal point
 //! or pounds written as kilograms becomes a slip in every dose.
 
+use crate::blank::says_nothing;
+use crate::decimal_product::product;
 use crate::dose::Weight;
 use serde::{Deserialize, Serialize};
 
@@ -39,7 +41,7 @@ pub fn compare(new: &Weight, last: Option<&Weight>, rule: &Rule) -> Line {
     let unknown = |reason: &str| Line::Unknown {
         reason: reason.to_string(),
     };
-    if rule.source.trim().is_empty() || !rule.most_times.is_finite() || rule.most_times <= 1.0_f64 {
+    if says_nothing(&rule.source) || !rule.most_times.is_finite() || rule.most_times <= 1.0_f64 {
         return unknown("the rule has no source, or makes no sense");
     }
     let Some(last) = last else {
@@ -53,7 +55,7 @@ pub fn compare(new: &Weight, last: Option<&Weight>, rule: &Rule) -> Line {
     if !apart.is_some_and(|s| (0_i64..=rule.within_seconds).contains(&s)) {
         return unknown("the last weight is too old, or was taken after this one");
     }
-    if new.kg > last.kg * rule.most_times || last.kg > new.kg * rule.most_times {
+    if new.kg > product(last.kg, rule.most_times) || last.kg > product(new.kg, rule.most_times) {
         Line::Out {
             times: new.kg / last.kg,
         }

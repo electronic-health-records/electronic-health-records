@@ -32,6 +32,10 @@
 )]
 
 mod blank;
+#[path = "../../../decimal_product.rs"]
+mod decimal_product;
+#[path = "../../../decimal_sum.rs"]
+mod decimal_sum;
 
 pub mod dose;
 pub mod route;

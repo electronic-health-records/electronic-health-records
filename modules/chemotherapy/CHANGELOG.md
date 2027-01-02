@@ -1,5 +1,9 @@
 # Changelog — Chemotherapy
 
+## 2027-01-02 — An order on the tolerance agrees
+
+- **Fixed:** binary rounding put an order exactly on the tolerance outside it.\n- **Not done or not verified:** whether a ceiling should be applied before or after a lowering is a clinical question, unchanged.
+
 ## 2026-12-26 — The module starts
 
 - **Added:** `chemotherapy-safety` (`dose`: an ordered dose compared with the one worked out from the person's weight or body surface; `route`: whether a medicine may be given this way, by the caller's table). Three hazards, none accepted or closed.

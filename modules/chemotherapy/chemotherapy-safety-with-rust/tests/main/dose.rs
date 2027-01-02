@@ -150,3 +150,23 @@ fn an_order_or_a_protocol_that_makes_no_sense_is_unknown() {
         assert!(unknown(&of(20.0, &bad)), "{bad:?}");
     }
 }
+
+#[test]
+fn an_order_exactly_on_the_tolerance_agrees_whatever_binary_makes_of_the_numbers() {
+    let measure = Measure {
+        value: 1.1,
+        at_unix: 1000,
+    };
+    for (tolerance, ordered) in [(0.0, 110.0), (5.0, 104.5), (5.0, 115.5)] {
+        let basis = Basis {
+            for_one_unit: 100.0,
+            tolerance_percent: tolerance,
+            ..basis()
+        };
+        assert_eq!(
+            dose(Some(ordered), Some(&measure), None, &basis, 1000),
+            Dose::Agrees { expected: 110.0 },
+            "{tolerance} {ordered}"
+        );
+    }
+}
