@@ -9,6 +9,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Fixed — The time page no longer shows the last pathway's figures (H-013)
+
+- When the pathway chosen failed to load, the figures of the one before stayed
+  under its name. Not done: dropping a late answer is not tested.
+
 ### Fixed — Editing a pathway no longer removes its relationships and tags (H-012)
 
 - The edit form sends back what it has no field for. Not done: what earlier

@@ -753,3 +753,23 @@ test.describe("T-14 analytics views", () => {
     await expect(stalledList).toContainText("segment_end");
   });
 });
+
+test("a pathway that fails to load shows none of the last one's figures", async ({ page }) => {
+  await stubTime(page);
+  // A second pathway, every answer for which fails (the stub's 404).
+  await page.route("**/api/proxy/api/care-pathways", (route) =>
+    route.fulfill({
+      json: [
+        { pid: PATHWAY, name: "Suspected stroke" },
+        { pid: "77777777-7777-4777-8777-777777777777", name: "Hip fracture" },
+      ],
+    }),
+  );
+  await page.goto("/time");
+  await expect(page.getByText("Scan → clock stop").first()).toBeVisible();
+  await expect(page.getByText("stage_dominates_waste").or(page.getByText("58.0% of the cohort")).first()).toBeVisible();
+  await page.getByLabel("Pathway", { exact: true }).selectOption({ label: "Hip fracture" });
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.getByText("58.0% of the cohort")).toHaveCount(0);
+  await expect(page.getByText("referral-triage-treatment")).toHaveCount(0);
+});

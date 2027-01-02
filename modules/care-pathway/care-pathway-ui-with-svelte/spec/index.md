@@ -162,7 +162,7 @@ Cross-cutting UI rule for every `*-front-end-with-svelte` app:
     template's own `interventions` as ordered bars on an **ordinal**
     axis — explicitly a sequence view, not a schedule (the model carries
     order only, no per-step duration or date).
-14. Time-based analysis (`/time`, landed 2026-08-23 as TBA-8, never
+14. Time-based analysis (choosing a pathway clears the last one's figures first, H-013; `/time`, landed 2026-08-23 as TBA-8, never
     previously given its own numbered item here — backfilled now
     alongside item 15 below): a selected pathway's cohort measured
     against elapsed calendar time (value-adding ratio, lead-time

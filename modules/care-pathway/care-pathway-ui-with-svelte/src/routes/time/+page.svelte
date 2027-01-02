@@ -102,6 +102,14 @@
   async function loadPathway() {
     if (!selectedPathway) return;
     error = null;
+    // Nothing of the pathway being left may stand under the one chosen, even
+    // when the new one cannot be loaded.
+    cohort = null;
+    constraints = null;
+    flow = null;
+    processMap = null;
+    variants = null;
+    instances = [];
     timeline = null;
     analysis = null;
     eventLogRows = null;
@@ -111,9 +119,9 @@
       excludes: excludesFilter.trim() || undefined,
       compare: compareEnabled,
     };
+    const asked = selectedPathway;
     try {
-      [cohort, constraints, flow, instances, processMap, variants] =
-        await Promise.all([
+      const answers = await Promise.all([
           tba.cohort(selectedPathway, {
             ...(standard ? { standard } : {}),
             ...split,
@@ -124,12 +132,15 @@
           tba.processMap(selectedPathway),
           tba.variants(selectedPathway),
         ]);
+      // A slow answer for a pathway since left is dropped.
+      if (asked !== selectedPathway) return;
+      [cohort, constraints, flow, instances, processMap, variants] = answers;
       if (instances.length > 0) {
         selectedInstance = instances[0]?.pid ?? "";
         await loadInstance();
       }
     } catch (err) {
-      fail(err);
+      if (asked === selectedPathway) fail(err);
     }
   }
 
@@ -149,6 +160,8 @@
   async function loadInstance() {
     if (!selectedInstance) return;
     error = null;
+    timeline = null;
+    analysis = null;
     try {
       [timeline, analysis] = await Promise.all([
         tba.timeline(selectedInstance),

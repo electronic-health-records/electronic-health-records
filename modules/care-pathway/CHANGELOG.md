@@ -1,5 +1,10 @@
 # Changelog — Care Pathway
 
+## 2027-01-02 — The time page does not show another pathway's figures (H-013)
+
+- **Fixed (clinical):** after a pathway failed to load, the last one's figures stayed on screen.
+- **Not done / not verified:** the dropping of a late answer is not tested. No clinician has reviewed the hazard.
+
 ## 2027-01-02 — Editing a pathway keeps its relationships and tags (H-012)
 
 - **Fixed (clinical):** saving any edit removed them.
