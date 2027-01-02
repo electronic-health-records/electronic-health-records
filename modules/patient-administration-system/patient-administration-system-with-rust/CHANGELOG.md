@@ -5,6 +5,8 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- A patient changed to outpatient and back to inpatient was listed twice for one bed on the ward page, one line with the ended stay's days, and an HL7 transfer or discharge could act on the ended admission. Both now take the latest admission of the stay (FR-218). The ended admission row is not marked or changed.
+
 - The ward overview and occupancy answer `404` for a ward that does not exist; the ward page shows its not-found page. A mistyped id read as "0 of 0 beds occupied" (FR-218). The dashboard is unchanged. The page was not tried in a browser.
 
 - A waiting-list entry is stored with its service name trimmed, and a blank name or one over 200 characters is refused (FR-288). The board trims what is typed and matches exactly, so a padded name put a patient where no search found them. Entries already stored are not changed or looked for.

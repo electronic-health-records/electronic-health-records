@@ -41,7 +41,8 @@ impl ResourcesService {
                  FROM beds b JOIN rooms r ON r.id = b.room_id \
                  LEFT JOIN bed_assignments ba ON ba.bed_id = b.id AND ba.released_at IS NULL \
                  LEFT JOIN encounters e ON e.id = ba.encounter_id \
-                 LEFT JOIN admissions a ON a.encounter_id = ba.encounter_id \
+                 LEFT JOIN LATERAL (SELECT id, admitted_at FROM admissions WHERE encounter_id = ba.encounter_id \
+                   ORDER BY admitted_at DESC, id DESC LIMIT 1) a ON true \
                  WHERE r.ward_id = $1 ORDER BY r.name, b.name, b.id",
                 [ward_id.into()],
             ))

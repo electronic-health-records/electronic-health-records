@@ -116,7 +116,8 @@ impl AdmissionRepository {
         };
         let m = conn
             .one_as::<admission::Model>(Stmt::new(
-                "SELECT * FROM admissions WHERE encounter_id = $1 LIMIT 1",
+                // A stay changed to outpatient and back has more than one row: the latest is the present one.
+                "SELECT * FROM admissions WHERE encounter_id = $1 ORDER BY admitted_at DESC, id DESC LIMIT 1",
                 [active.encounter_id.into()],
             ))
             .await?;

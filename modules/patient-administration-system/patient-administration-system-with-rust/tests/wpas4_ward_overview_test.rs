@@ -124,3 +124,51 @@ async fn a_ward_that_does_not_exist_is_not_shown_as_empty() {
         assert_eq!(res.status(), StatusCode::NOT_FOUND, "{what}");
     }
 }
+
+/// Changed to outpatient and back, a patient has two admission rows on one encounter: the later one is the stay.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL); run with `cargo test -- --ignored`"]
+async fn a_bed_is_listed_once_after_a_patient_is_made_outpatient_and_back() {
+    use patient_administration_system::db::repositories::admission::AdmissionRepository;
+    let s = common::build_state(&common::database_url().unwrap()).await;
+    let app = patient_administration_system::api::rest::router(s.clone());
+    let ctx = UserContext::system();
+    let u = Uuid::new_v4().simple().to_string();
+    let f = Facility::new("F".into(), format!("F{u}"), Address::default());
+    call(&app, "POST", "/api/facilities", serde_json::json!(f)).await;
+    let w = Ward::new(f.id, "W".into(), format!("W{u}"), 1);
+    call(&app, "POST", "/api/wards", serde_json::json!(w)).await;
+    let r = Room::new(w.id, "R".into(), format!("R{u}"));
+    call(&app, "POST", "/api/rooms", serde_json::json!(r)).await;
+    let bed = Bed::new(r.id, "B".into(), format!("B{u}"));
+    call(&app, "POST", "/api/beds", serde_json::json!(bed)).await;
+
+    let person = Uuid::new_v4();
+    let first = s.adt.admit(person, bed.id, &ctx).await.unwrap();
+    s.adt
+        .change_to_outpatient(first.admission.id, None, &ctx)
+        .await
+        .unwrap();
+    // The change frees the bed, which is cleaned before anyone is put in it.
+    s.resources
+        .set_bed_status(bed.id, BedStatus::Available, &ctx)
+        .await
+        .unwrap();
+    let second = s
+        .adt
+        .change_to_inpatient(person, bed.id, None, &ctx)
+        .await
+        .unwrap();
+
+    let o = s.resources.ward_overview(w.id).await.unwrap();
+    assert_eq!(o.beds.len(), 1, "one bed, one line");
+    assert_eq!(o.beds[0].admission_id, Some(second.admission.id));
+    let open = AdmissionRepository::find_open_for_patient(&s.db, person)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        open.id, second.admission.id,
+        "a transfer or discharge acts on the present stay"
+    );
+}
