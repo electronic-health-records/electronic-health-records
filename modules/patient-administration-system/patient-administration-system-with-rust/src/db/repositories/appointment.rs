@@ -85,7 +85,8 @@ impl AppointmentRepository {
     pub async fn list_by_patient<C: Conn>(conn: &C, person_id: Uuid) -> Result<Vec<Appointment>> {
         let rows = conn
             .all_as::<appointment::Model>(Stmt::new(
-                "SELECT * FROM appointments WHERE person_id = $1 AND deleted_at IS NULL",
+                "SELECT * FROM appointments WHERE person_id = $1 AND deleted_at IS NULL \
+                 ORDER BY start_datetime, id",
                 [person_id.into()],
             ))
             .await?;

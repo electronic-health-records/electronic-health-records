@@ -34,7 +34,7 @@ impl RttRepository {
     ) -> Result<Vec<RTTPathway>> {
         let rows = conn
             .all_as::<rtt_pathway::Model>(Stmt::new(
-                "SELECT * FROM rtt_pathways WHERE person_id = $1",
+                "SELECT * FROM rtt_pathways WHERE person_id = $1 ORDER BY started_at, id",
                 [person_id.into()],
             ))
             .await?;

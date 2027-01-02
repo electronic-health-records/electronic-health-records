@@ -114,3 +114,46 @@ async fn one_enquiry_shows_the_patient_and_writes_one_audit_row() {
         .unwrap();
     assert_eq!(res.status(), StatusCode::OK);
 }
+
+/// The list is read by people choosing which visit a caller means: it is in time order, whatever order the rows
+/// were written in.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL); run with `cargo test -- --ignored`"]
+async fn an_enquiry_lists_appointments_in_time_order() {
+    let s = common::build_state(&common::database_url().unwrap()).await;
+    let app = patient_administration_system::api::rest::router(s.clone());
+    let ctx = UserContext::system();
+    let person = Uuid::new_v4();
+    let schedule = common::new_schedule_for(&s.db, &format!("order-{}", Uuid::new_v4())).await;
+
+    let mut booked = Vec::new();
+    for hours in [96, 48, 72] {
+        let slot = common::free_slot_in_hours(&s.db, schedule.id, hours).await;
+        booked.push(
+            s.scheduling
+                .book_slot(slot.id, person, &ctx)
+                .await
+                .unwrap()
+                .id,
+        );
+    }
+    let res = app
+        .oneshot(
+            Request::builder()
+                .uri(format!("/api/patients/{person}/enquiry"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let v: serde_json::Value =
+        serde_json::from_slice(&to_bytes(res.into_body(), 1 << 20).await.unwrap()).unwrap();
+    let listed: Vec<_> = v["data"]["appointments"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|a| a["id"].as_str().unwrap().to_string())
+        .collect();
+    let expected = [booked[1], booked[2], booked[0]].map(|id| id.to_string());
+    assert_eq!(listed, expected);
+}

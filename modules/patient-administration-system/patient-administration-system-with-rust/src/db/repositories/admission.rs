@@ -142,7 +142,7 @@ impl AdmissionRepository {
         }
         let rows = conn
             .all_as::<admission::Model>(Stmt::new(
-                "SELECT * FROM admissions WHERE encounter_id = ANY($1)",
+                "SELECT * FROM admissions WHERE encounter_id = ANY($1) ORDER BY created_at, id",
                 [encounter_ids.into()],
             ))
             .await?;
