@@ -166,3 +166,16 @@ fn a_tool_whose_source_says_nothing_gives_no_score() {
     let got = score(&unsourced, &answers(&[("one", "some"), ("two", "some")]));
     assert!(!matches!(got, Screening::Complete { .. }), "{got:?}");
 }
+
+/// NU-1: the lowest band it can end in. A question whose every choice scores cannot end up scoring nothing.
+#[test]
+fn the_lowest_band_counts_the_least_a_missing_question_can_score() {
+    let mut t = tool();
+    for choice in &mut t.items[1].choices {
+        choice.points = choice.points.checked_add(2).unwrap();
+    }
+    match score(&t, &answers(&[("one", "some")])) {
+        Screening::Incomplete { at_least, .. } => assert_eq!(at_least, "amber"),
+        other => panic!("{other:?}"),
+    }
+}

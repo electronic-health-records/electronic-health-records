@@ -134,6 +134,16 @@ pub fn score(tool: &Tool, answers: &BTreeMap<String, String>) -> Screening {
     let Some(points) = total else {
         return unknown("the points are too many to add");
     };
+    // An unanswered question will score at least its lowest choice.
+    let Some(points) = tool
+        .items
+        .iter()
+        .filter(|i| missing.contains(&i.id))
+        .filter_map(|i| i.choices.iter().map(|c| c.points).min())
+        .try_fold(points, u32::checked_add)
+    else {
+        return unknown("the points are too many to add");
+    };
     let Some(band) = tool.bands.iter().rfind(|b| b.from_points <= points) else {
         return unknown("no band of the tool holds this total");
     };

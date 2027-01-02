@@ -33,7 +33,7 @@ Poor nutrition is easy to miss, because what is missing looks like nothing wrong
 
 | Id | Requirement |
 |---|---|
-| NU-1 | A screening with a question unanswered, or answered in a way the tool does not know, has no score: only the lowest band it can end in is told, with what is missing. A tool that names no source or makes no sense is Unknown. |
+| NU-1 | A screening with a question unanswered, or answered in a way the tool does not know, has no score: only the lowest band it can end in is told, with what is missing. A tool that names no source or makes no sense is Unknown. A missing question counts as its lowest choice towards that band. |
 | NU-2 | A person with no finished screening is due for one, never at low risk. |
 | NU-3 | A missing weight is Unknown, never "no change". A weight outside the caller's range, or a change larger than they allow for, is to be checked. A change built on a weight that was not measured says so. |
 | NU-4 | Food is never "may serve" without a diet order, an answer about allergies, a texture, and, when anything is to be left out, its ingredients. Anything that rules it out shows whatever else is missing. A word for nothing, such as "unknown" or "N/A", is not a name. |

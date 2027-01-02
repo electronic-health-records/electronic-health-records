@@ -1,5 +1,10 @@
 # Changelog — Nutrition
 
+## 2027-01-02 — A converted height keeps its index, and the lowest band counts what a missing question must score
+
+- **Fixed (clinical, H-001, H-008):** A height such as 66 in × 2.54 gave no body mass index, so a severely low one read as unknown. An unfinished screening could name a lowest band no answer could end in.
+- **Not done or not verified:** A figure is read to nine decimal places. The window of time a weight loss is judged over is unchanged: one unchanged pair a day apart still answers "no", which needs a clinician's decision. No clinician has reviewed the change.
+
 ## 2027-01-02 — A word for nothing is no name and no source
 
 - **Fixed:** a tube check by `unknown` confirmed the tube; `N/A` passed as the source of a tube rule, weight limits, a screening tool and criteria; a body mass index of zero or less graded as severe.\n- **Not done or not verified:** the published crate is unchanged. No clinician has reviewed it.

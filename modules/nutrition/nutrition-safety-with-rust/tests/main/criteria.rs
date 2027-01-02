@@ -340,3 +340,10 @@ fn a_body_mass_index_of_nothing_or_less_is_unknown_and_a_word_is_no_source() {
     };
     assert_ne!(assess(&well(), &unsourced).outcome, Outcome::NotMet);
 }
+
+/// A height converted from inches carries more digits than an integer holds once it is squared. The index is still said.
+#[test]
+fn a_converted_height_with_many_digits_still_gives_an_index() {
+    let index = bmi(Some(45.359_237), Some(66.0 * 2.54)).expect("an index");
+    assert!((index - 16.140_3).abs() < 0.001, "{index}");
+}
