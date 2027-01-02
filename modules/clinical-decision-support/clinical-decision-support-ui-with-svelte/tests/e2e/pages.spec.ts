@@ -36,6 +36,14 @@ test("every page says it is not for clinical use and passes axe", async ({
   }
 });
 
+test("a score is shown with its limits and its source", async ({ page }) => {
+  await fillNormal(page);
+  await calculate(page);
+  const result = page.locator('section[aria-labelledby="result"]');
+  await expect(result).toContainText("spinal cord injury");
+  await expect(result).toContainText("Royal College of Physicians");
+});
+
 test("the knowledge page shows the source and that nobody has reviewed it", async ({
   page,
 }) => {

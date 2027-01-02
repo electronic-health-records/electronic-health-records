@@ -83,3 +83,28 @@ test("no page is kept by a browser or a proxy", async () => {
   expect(response.headers.get("cache-control")).toBe("no-store");
   expect(response.headers.get("x-content-type-options")).toBe("nosniff");
 });
+
+test("a score whose limits cannot be read says so", async () => {
+  vi.stubGlobal("fetch", async (url: string) =>
+    url.endsWith("/api/news2")
+      ? Response.json({ total: 2 })
+      : new Response("", { status: 500 }),
+  );
+  expect(await send(news2, { pulse: "70" })).toMatchObject({
+    result: { total: 2 },
+    source: null,
+  });
+});
+
+test("a score comes with the limits and source of NEWS2, not another's", async () => {
+  const source = { limits: "adults only", citation: "C", url: "u" };
+  vi.stubGlobal("fetch", async (url: string) =>
+    url.endsWith("/api/news2")
+      ? Response.json({ total: 2 })
+      : Response.json([
+          { id: "other", source: { limits: "no" } },
+          { id: "news2", source },
+        ]),
+  );
+  expect(await send(news2, { pulse: "70" })).toMatchObject({ source });
+});

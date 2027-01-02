@@ -21,6 +21,7 @@
   const values = $derived(form?.values ?? {});
   const result = $derived(form?.result ?? null);
   const invalid = $derived<NumberField[]>(form?.invalid ?? []);
+  const source = $derived(form?.source ?? null);
 </script>
 
 <svelte:head>
@@ -92,6 +93,12 @@
           {/each}
         </ul>
       {/if}
+    {/if}
+    {#if source}
+      <p>{STRINGS.limits}: {source.limits}</p>
+      <p>{STRINGS.source}: <a href={source.url}>{source.citation}</a></p>
+    {:else}
+      <WarningCallout>{STRINGS.limitsUnread}</WarningCallout>
     {/if}
   </section>
 {/if}

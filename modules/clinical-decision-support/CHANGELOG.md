@@ -2,6 +2,12 @@
 
 Each entry says what was not done or not verified.
 
+## 2027-01-02 - A blood pressure with no systolic is not passed over, and the score shows its limits
+
+- **Fixed (clinical, H-014):** a newer blood pressure panel without a systolic reading was ignored and an older systolic scored.
+- **Fixed (clinical, H-015):** the NEWS2 calculator showed a score without its limits or source.
+- **Not done / not verified:** no real CDS Hooks client was tried, and no clinician has reviewed either.
+
 ## 2027-01-02 - A recorded SpO2 scale that cannot be read is no longer called unrecorded
 
 - **Fixed (clinical):** two scales recorded at once, or a code that is not 1 or 2, left the saturation unscored with the note "which SpO2 scale applies is not recorded", as if nobody had decided. The note now says that what is recorded cannot be read.

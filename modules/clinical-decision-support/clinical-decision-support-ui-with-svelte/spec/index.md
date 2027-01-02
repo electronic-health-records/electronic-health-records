@@ -9,6 +9,7 @@
 1. Every page shows the "not for clinical use" notice.
 2. `/news2` posts to its own server, which calls the service. Nothing typed is stored, put in an address or logged by this
    project's code; answers are `no-store`.
+- A scored result is shown with the limits and the source of NEWS2, or says that they could not be read (H-015).
 3. A field that does not hold a plain decimal number stops the calculation and is named, at the top
    and beside it. What was typed stays.
 4. With no score, the page says so, gives the score the patient cannot be below, and shows why each parameter was not

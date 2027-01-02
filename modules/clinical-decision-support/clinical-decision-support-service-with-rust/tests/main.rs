@@ -255,6 +255,38 @@ async fn an_unusable_newest_reading_is_explained_and_never_replaced_by_an_older_
 }
 
 #[tokio::test]
+async fn a_newer_blood_pressure_with_no_systolic_is_not_passed_over() {
+    let panel = |component: Value, minutes| {
+        let mut o = blood_pressure(120.0);
+        o["effectiveDateTime"] = json!(ago(minutes));
+        o["component"] = component;
+        o
+    };
+    let diastolic = json!([{
+        "code": {"coding": [{"system": "http://loinc.org", "code": "8462-4"}]},
+        "valueQuantity": {"value": 60.0, "system": "http://unitsofmeasure.org", "code": "mm[Hg]"}
+    }]);
+    for component in [diastolic.clone(), json!([])] {
+        let mut set = normal();
+        set.push(panel(component, 1));
+        let card = news2_card(&set).await;
+        let detail = card["detail"].as_str().unwrap();
+        let row = detail
+            .lines()
+            .find(|l| l.starts_with("| systolic"))
+            .unwrap();
+        assert!(
+            row.contains("not scored") && row.contains("no systolic"),
+            "{row}"
+        );
+    }
+    // An older panel without one changes nothing.
+    let mut set = normal();
+    set.push(panel(diastolic, 30));
+    assert!(summary(&news2_card(&set).await).starts_with("NEWS2 is 0"));
+}
+
+#[tokio::test]
 async fn the_newest_reading_wins_whatever_the_order() {
     let mut set = normal();
     set.insert(0, vital("8867-4", 140.0, "/min", 5));

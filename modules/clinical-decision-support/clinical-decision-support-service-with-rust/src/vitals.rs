@@ -179,6 +179,34 @@ fn acvpu(holder: &Value) -> Result<Consciousness, String> {
     }
 }
 
+/// The newest systolic pressure. A blood pressure panel sent without one is still the newest blood pressure: an older
+/// systolic does not stand in for it.
+fn systolic<'a>(observations: &[&'a Value], now: Timestamp) -> Reading<'a> {
+    let found = newest(observations, LOINC, &["8480-6"], now);
+    // Anything else wrong with what was found is said as it is.
+    if found.as_ref().is_err_and(|why| why != NOT_RECORDED) {
+        return found;
+    }
+    let coded = |v: &Value, code: &str| {
+        codings(v.get("code"))
+            .iter()
+            .any(|c| c.system == LOINC && c.code == code)
+    };
+    let passed_over = observations
+        .iter()
+        .filter(|o| matches!(text(o, "status"), Some("final" | "amended" | "corrected")))
+        .filter(|o| coded(o, "85354-9") && !coded(o, "8480-6"))
+        .filter(|o| !list(o, "component").any(|c| coded(c, "8480-6")))
+        .any(|o| {
+            let newer = |t: &Timestamp| effective(o).is_none_or(|at| at > *t);
+            found.as_ref().map_or(true, |(t, _)| newer(t))
+        });
+    if passed_over {
+        return Err("the newest blood pressure has no systolic value".into());
+    }
+    found
+}
+
 /// Score the newest set. With `standing_cut` the scales and pregnancies supplied are only part of those recorded, so one
 /// that is not among them is not known, rather than not recorded.
 #[must_use]
@@ -194,7 +222,7 @@ pub fn assess(
         ("respiration rate", loinc(&["9279-1"])),
         ("oxygen saturation", loinc(&["2708-6", "59408-5"])),
         ("air or oxygen", local("supplemental-oxygen")),
-        ("systolic blood pressure", loinc(&["8480-6"])),
+        ("systolic blood pressure", systolic(observations, now)),
         ("pulse", loinc(&["8867-4"])),
         ("consciousness", local("acvpu")),
         ("temperature", loinc(&["8310-5"])),

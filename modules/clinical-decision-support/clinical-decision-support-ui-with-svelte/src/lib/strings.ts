@@ -71,6 +71,8 @@ export const STRINGS = {
   points: "Score",
   note: "Note",
   notScored: "Not scored",
+  limitsUnread:
+    "What this score does not cover could not be read. Read the sources page before relying on it.",
   risks: {
     low: "Low",
     "low-medium": "Low–medium",
