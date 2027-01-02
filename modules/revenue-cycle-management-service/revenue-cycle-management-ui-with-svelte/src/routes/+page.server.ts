@@ -1,6 +1,7 @@
 import { fail } from "@sveltejs/kit";
 import { claimBody, values, type FindingKind, type Money } from "#lib/forms.ts";
 import { post } from "#lib/server/api.ts";
+import { today } from "#lib/server/today.ts";
 import type { Actions, PageServerLoad } from "./$types.js";
 
 type Answered = {
@@ -12,7 +13,7 @@ type Answered = {
 
 /** Today, where the server is: a first value for a date, which the reader can change. */
 export const load: PageServerLoad = () => ({
-  today: new Date().toISOString().slice(0, 10),
+  today: today(),
 });
 
 export const actions: Actions = {

@@ -118,10 +118,20 @@ test("each page asks its own part of the service and passes the answer on", asyn
   }
 });
 
-test("a date field starts at today", () => {
-  for (const page of [claim, plans]) {
-    const load = page.load as unknown as () => { today: string };
-    expect(load().today).toBe(new Date().toISOString().slice(0, 10));
+test("a date field starts at today where the server is, not in UTC", () => {
+  const zone = process.env.TZ;
+  process.env.TZ = "Europe/London";
+  // Half past midnight in summer time: still the day before in UTC.
+  vi.useFakeTimers({ now: new Date("2026-06-30T23:30:00Z") });
+  try {
+    for (const page of [claim, plans]) {
+      const load = page.load as unknown as () => { today: string };
+      expect(load().today).toBe("2026-07-01");
+    }
+  } finally {
+    vi.useRealTimers();
+    if (zone === undefined) delete process.env.TZ;
+    else process.env.TZ = zone;
   }
 });
 

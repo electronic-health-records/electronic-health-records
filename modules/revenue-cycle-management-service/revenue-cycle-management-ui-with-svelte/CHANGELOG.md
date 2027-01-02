@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+- **Fixed:** a date field started at the date in UTC, so just after midnight in British summer time it showed the day
+  before, and a service dated today was said to be dated after the day of the check.
+- **Not done / not verified:** "today" is the server's day, not the reader's; a server left on UTC behaves as before.
+
 ## [0.1.0] - 2026-12-20
 
 - **Added:** pages to check a claim, work out a payment plan and work out two measures.
