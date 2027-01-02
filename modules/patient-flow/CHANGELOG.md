@@ -1,5 +1,10 @@
 # Changelog — Patient flow
 
+## 2027-01-02 — Beds with no id are each counted
+
+- **Fixed (clinical, H-002):** Every row with a blank id was merged into one bed, which understated the total and occupancy.
+- **Not done or not verified:** A bed really listed twice with no id is now counted twice. No clinician has reviewed the change.
+
 ## 2027-01-02 — A bed listed twice counts once
 
 - **Fixed:** a repeated row counted as another bed, and could hide a shortfall. The test fixtures had given every bed one id.

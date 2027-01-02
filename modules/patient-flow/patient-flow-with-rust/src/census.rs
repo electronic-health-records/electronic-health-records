@@ -54,13 +54,20 @@ fn class(bed: &Bed, now: i64, max_age_seconds: i64) -> Class {
     }
 }
 
-/// Count beds at `now`. A bed listed more than once, by its id, counts once, and as unknown where its rows differ.
+/// Count beds at `now`. A bed listed more than once, by its id, counts once, and as unknown where its rows differ; a row
+/// with no id is a bed of its own.
 /// Pure.
 #[must_use]
 pub fn census(beds: &[Bed], now: i64, max_age_seconds: i64) -> Census {
     let mut by_id: BTreeMap<&str, Class> = BTreeMap::new();
+    let mut nameless = Vec::new();
     for bed in beds {
         let says = class(bed, now, max_age_seconds);
+        // With no id there is nothing to say two rows are one bed.
+        if bed.id.trim().is_empty() {
+            nameless.push(says);
+            continue;
+        }
         by_id
             .entry(bed.id.trim())
             .and_modify(|held| {
@@ -70,8 +77,9 @@ pub fn census(beds: &[Bed], now: i64, max_age_seconds: i64) -> Census {
             })
             .or_insert(says);
     }
-    let count = |wanted: Class| by_id.values().filter(|c| **c == wanted).count();
-    let total = by_id.len();
+    let classes: Vec<Class> = by_id.into_values().chain(nameless).collect();
+    let count = |wanted: Class| classes.iter().filter(|c| **c == wanted).count();
+    let total = classes.len();
     let occupied = count(Class::Occupied);
     let unknown = count(Class::Unknown);
     // An unknown bed may be occupied, so the high end counts it. Occupancy is occupied beds over all beds.

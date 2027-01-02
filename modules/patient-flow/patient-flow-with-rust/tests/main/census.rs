@@ -89,3 +89,20 @@ fn a_bed_listed_twice_is_one_bed_and_rows_that_differ_make_it_unknown() {
     assert_eq!((c.total, c.available, c.occupied, c.unknown), (1, 0, 0, 1));
     assert_eq!(shortfall(1, &c).worst_case, 1);
 }
+
+/// PF-4 is about a bed listed twice by its id. A bed with no id is not the same bed as another with none.
+#[test]
+fn beds_with_no_id_are_not_merged() {
+    let nameless = |status| Bed {
+        id: " ".into(),
+        status,
+        updated_unix: Some(NOW),
+    };
+    let beds = [
+        nameless(Status::Occupied),
+        nameless(Status::Occupied),
+        nameless(Status::Free),
+    ];
+    let c = census(&beds, NOW, 600);
+    assert_eq!((c.total, c.occupied, c.available, c.unknown), (3, 2, 1, 0));
+}
