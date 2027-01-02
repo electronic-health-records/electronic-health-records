@@ -251,8 +251,9 @@ fn reports_a_death(date: &str, indicator: &str) -> bool {
 /// as they can be: a message that cannot be applied still says what it reported (H-046).
 #[must_use]
 pub fn says_a_death(text: &str) -> bool {
-    er7::parse(text)
-        .is_ok_and(|message| reports_a_death(&get(&message, "PID-29"), &get(&message, "PID-30")))
+    er7::parse(text).is_ok_and(|message| {
+        reports_a_death(&get(&message, "PID-29.1"), &get(&message, "PID-30.1"))
+    })
 }
 
 /// When the death happened, as far as PID-29 says. A date that cannot be read is not a reason to lose
@@ -450,7 +451,7 @@ pub fn patient_from_adt_with(
             HANDLED_EVENTS.join(", ")
         );
         // An A03 discharge for a death lands here: the death is not left unsaid (H-046).
-        if reports_a_death(&get(&message, "PID-29"), &get(&message, "PID-30")) {
+        if reports_a_death(&get(&message, "PID-29.1"), &get(&message, "PID-30.1")) {
             why = format!("{why}; {DEATH_NOT_APPLIED}");
         }
         return Err(Rejection::Unsupported(why));
@@ -464,7 +465,7 @@ pub fn patient_from_adt_with(
         Ok(m) => warnings.extend(m.validate().iter().map(|f| withhold_values(&f.to_string()))),
         Err(e) => {
             let mut problems = vec![withhold_values(&format!("hl7 v2: {e}"))];
-            if reports_a_death(&get(&message, "PID-29"), &get(&message, "PID-30")) {
+            if reports_a_death(&get(&message, "PID-29.1"), &get(&message, "PID-30.1")) {
                 problems.push(DEATH_NOT_APPLIED.to_string());
             }
             return Err(Rejection::Invalid(problems));
@@ -526,7 +527,7 @@ pub fn patient_from_adt_with(
             ));
         }
         names.push(HumanName {
-            family: Some(get(&message, &format!("PID-5[{n}].1"))).filter(|f| !f.is_empty()),
+            family: Some(get(&message, &format!("PID-5[{n}].1.1"))).filter(|f| !f.is_empty()),
             given,
             goes_by,
             no_middle_name: false,
@@ -597,8 +598,8 @@ pub fn patient_from_adt_with(
     let postal = repetitions(&message, "PID-11", &[".1", ".3", ".5"])
         .first()
         .map_or_else(String::new, |n| get(&message, &format!("PID-11[{n}].5")));
-    let raw_sex = get(&message, "PID-8");
-    let raw_birth = get(&message, "PID-7");
+    let raw_sex = get(&message, "PID-8.1");
+    let raw_birth = get(&message, "PID-7.1");
     let patient = Patient {
         death_date: None,
         id: None,
@@ -637,9 +638,9 @@ pub fn patient_from_adt_with(
     if holds_a(&patient, char::is_control) {
         problems.push(CONTROL_CHARACTER.to_string());
     }
-    let death = reports_a_death(&get(&message, "PID-29"), &get(&message, "PID-30"))
-        .then(|| death_occurred(&get(&message, "PID-29")));
-    if death.is_none() && is_placeholder(&get(&message, "PID-29")) {
+    let death = reports_a_death(&get(&message, "PID-29.1"), &get(&message, "PID-30.1"))
+        .then(|| death_occurred(&get(&message, "PID-29.1")));
+    if death.is_none() && is_placeholder(&get(&message, "PID-29.1")) {
         warnings.push(PLACEHOLDER_IS_NO_DEATH.to_string());
     }
     if !problems.is_empty() {
@@ -649,7 +650,7 @@ pub fn patient_from_adt_with(
         return Err(Rejection::Invalid(problems));
     }
     let message_time =
-        message_time(&get(&message, "EVN-2")).or_else(|| message_time(&get(&message, "MSH-7")));
+        message_time(&get(&message, "EVN-2.1")).or_else(|| message_time(&get(&message, "MSH-7.1")));
     Ok(Inbound {
         no_current_name,
         name_part_cleared,
@@ -1102,6 +1103,48 @@ mod tests {
             }
         );
         assert_eq!(p.id, None);
+    }
+
+    /// PID-5.1 has parts of its own (surname, own prefix, own surname): the first is the surname.
+    #[test]
+    fn a_family_name_sent_in_parts_is_its_surname() {
+        let text = ADT.replace("SMITH", "van der Berg&van der&Berg");
+        let read = patient_from_adt(&text).unwrap();
+        assert_eq!(
+            read.patient.names[0].family.as_deref(),
+            Some("van der Berg")
+        );
+    }
+
+    /// A date may carry how precise it is (`^D`) and a code its words: neither is lost, and a message's time still
+    /// orders it.
+    #[test]
+    fn a_date_or_code_with_a_second_component_is_still_read() {
+        let i = with_dates("19800314^D", "20260101^D", "Y^Yes");
+        assert_eq!(i.patient.birth_date.as_deref(), Some("1980-03-14"));
+        assert_eq!(i.death, Some(death_occurred("20260101")));
+        let text = ADT.replace("|F|", "|F^Female|");
+        assert_eq!(
+            patient_from_adt(&text).unwrap().patient.sex,
+            patient_from_adt(ADT).unwrap().patient.sex
+        );
+        let timed = patient_from_adt(ADT).unwrap();
+        let mut lines: Vec<String> = ADT.split('\r').map(str::to_string).collect();
+        for line in &mut lines {
+            let mut fields: Vec<String> = line.split('|').map(str::to_string).collect();
+            let at = match fields[0].as_str() {
+                "MSH" => 6,
+                "EVN" => 2,
+                _ => continue,
+            };
+            if let Some(f) = fields.get_mut(at).filter(|f| !f.is_empty()) {
+                f.push_str("^S");
+            }
+            *line = fields.join("|");
+        }
+        let read = patient_from_adt(&lines.join("\r")).unwrap();
+        assert!(timed.message_time.is_some());
+        assert_eq!(read.message_time, timed.message_time);
     }
 
     #[test]

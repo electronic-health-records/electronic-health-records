@@ -1,5 +1,10 @@
 # Changelog
 
+## 2027-01-02 — HL7 fields sent in parts are read
+
+- **Fixed:** a surname sent with its parts (`Smith&&Smith`) was stored with the `&` in it and could replace a good name. A birth date, sex, death date or message time sent with a second component (`19800314^D`, `F^Female`) was dropped with the message accepted; with no message time, an older update arriving late could overwrite a newer one.
+- **Not done or not verified:** records already written this way are not searched for or changed. Not tried with a real sender.
+
 ## 2027-01-02 — A misspelt audit filter is refused
 
 - **Changed:** `GET /api/audit`, `GET /api/audit/export` and `POST /api/audit/exports` answer 400 to a query key they do not read. Before, `patient_id=` instead of `patient=` was ignored and the answer held every patient's rows. A script that sends extra keys, such as a cache-busting one, now gets a 400.
