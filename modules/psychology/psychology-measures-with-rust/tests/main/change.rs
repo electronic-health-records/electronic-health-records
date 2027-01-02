@@ -88,3 +88,20 @@ fn a_word_for_nothing_is_no_source_for_a_least_change() {
     };
     assert!(none(&change(&taken(10, 1), &taken(20, 2), &unsourced)));
 }
+
+/// PSY-4: the same questionnaire and version. A word for nothing names neither, so two of them are not known to match.
+#[test]
+fn an_unnamed_version_or_questionnaire_is_not_compared() {
+    for nothing in ["", "unknown", "N/A"] {
+        let mut first = taken(10, 1);
+        let mut second = taken(20, 2);
+        first.version = nothing.into();
+        second.version = nothing.into();
+        assert!(none(&change(&first, &second, &reading())), "{nothing:?}");
+        let mut first = taken(10, 1);
+        let mut second = taken(20, 2);
+        first.name = nothing.into();
+        second.name = nothing.into();
+        assert!(none(&change(&first, &second, &reading())), "{nothing:?}");
+    }
+}

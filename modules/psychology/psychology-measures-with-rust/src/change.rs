@@ -52,8 +52,11 @@ fn not_comparable(reason: &str) -> Change {
 /// The change from the first score to the second. Pure.
 #[must_use]
 pub fn change(first: &Taken, second: &Taken, reading: &Reading) -> Change {
-    if first.name.trim().is_empty() || first.name.trim() != second.name.trim() {
+    if says_nothing(&first.name) || first.name.trim() != second.name.trim() {
         return not_comparable("they are not of one questionnaire");
+    }
+    if says_nothing(&first.version) || says_nothing(&second.version) {
+        return not_comparable("a version is not named");
     }
     if first.version.trim() != second.version.trim() {
         return not_comparable("they are of two versions");

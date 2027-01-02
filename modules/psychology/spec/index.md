@@ -29,7 +29,7 @@ A questionnaire can hold one answer that matters more than its total: somebody s
 | PSY-1 | A total is given only when each question has an answer on its scale. Otherwise the answer is the lowest and the highest it can be. |
 | PSY-2 | A question may be marked as needing somebody from a certain answer. Such an answer is raised by itself, whatever the total is and also when there is no total. A word for nothing (`unknown`, `N/A`) names nobody and is no source. |
 | PSY-3 | A marked question with no usable answer is not known. Nothing to raise is said only when each marked question was answered below its mark. |
-| PSY-4 | Two scores are compared only when both are of the same questionnaire and version and the first is earlier. A change smaller than the caller's least change is "too small to tell", not "the same". |
+| PSY-4 | Two scores are compared only when both are of the same questionnaire and version and the first is earlier. A change smaller than the caller's least change is "too small to tell", not "the same". A word for nothing names neither a questionnaire nor a version. |
 | PSY-5 | No clinical content is built in. |
 
 ## Open questions
