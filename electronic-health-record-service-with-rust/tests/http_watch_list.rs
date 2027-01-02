@@ -293,13 +293,15 @@ async fn a_watch_list_entry_has_a_reason_and_an_end_and_stays_in_the_history() {
         // it can be opened and ended. The same for one that has lapsed.
         let mut records = Vec::new();
         let family = format!("watchmerge{}", nanos());
+        // One date for both: `dob` answers a new one each call, and two dates are two people.
+        let born = dob();
         for _ in 0..2 {
             let made = server
                 .post("/api/patients")
                 .add_header(ah.clone(), av.clone())
                 .json(&json!({ "drill": true, "override_reason": "watch list merge test", "patient": serde_json::to_value(Patient {
                     names: vec![HumanName { family: Some(family.clone()), given: vec![family.clone()], goes_by: None, no_middle_name: false, }],
-                    birth_date: Some(dob()),
+                    birth_date: Some(born.clone()),
                     ..Default::default()
                 }).unwrap() }))
                 .await;
