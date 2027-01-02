@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2027-01-02 — A moved file no longer skips the jobs that read it where it was
+
+- **Fixed:** CI, `ci-local.sh`, the pre-push hook and the clinical-impact check listed changed files with rename detection on, so a moved file appeared only under its new name. Moving a file that a job reads into a documentation path skipped that job, and `ci-ok` passed.
+- **Not done or not verified:** past pushes were not searched for a job skipped this way; the nightly run covers everything.
+
 ## 2027-01-02 — A busy client is no longer told that its sign-in failed (H-049)
 
 - **Fixed:** with the lockout on, an ordinary rate-limit refusal was answered "too many failed sign-ins from this address", counted in `ehr_lockouts_total` (which raises the password-guessing alert) and audited as a lockout that never happened. It now says "too many requests" and only the rate-limit row is written.

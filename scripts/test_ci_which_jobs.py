@@ -65,6 +65,20 @@ class WhichJobs(unittest.TestCase):
     def test_a_failed_diff_fails_the_step(self):
         self.assertNotEqual(run(ALL_FIVE, git_diff="exit 128")[0], 0)
 
+    def test_a_moved_file_is_seen_under_both_names(self):
+        # With rename detection git names only where a file went, and the jobs that read it where it was are skipped.
+        seen = 'case "$*" in *--no-renames*) printf "old\\nnew\\n" ;; *) echo new ;; esac'
+        classifier = 'if grep -qx old; then v=true; else v=false; fi\n' + "".join(
+            f'echo "{flag}=$v"\n' for flag in FLAGS
+        )
+        self.assertEqual(run(classifier, git_diff=seen), (0, [f"{flag}=true" for flag in FLAGS]))
+
+    def test_no_change_list_follows_renames(self):
+        for name in (".githooks/pre-push", "scripts/ci-local.sh", "scripts/check-clinical-impact.sh"):
+            for line in (ROOT / name).read_text(encoding="utf-8").splitlines():
+                if "diff " in line and "--name-only" in line:
+                    self.assertIn("--no-renames", line, name)
+
     def test_a_failed_classifier_fails_the_step(self):
         self.assertNotEqual(run(ALL_FIVE + "exit 1\n")[0], 0)
 

@@ -8,7 +8,7 @@ set -eu
 base=${1:?usage: check-clinical-impact.sh <base-ref>}
 log=governance/clinical-safety/hazard-log.csv
 module=modules/clinical-decision-support
-changed=$(git diff --name-only "$base"...HEAD)
+changed=$(git diff --no-renames --name-only "$base"...HEAD)
 if [ -n "$changed" ] && ! printf '%s\n' "$changed" | grep -qv "^$module/"; then
   log=$module/$log
 fi
