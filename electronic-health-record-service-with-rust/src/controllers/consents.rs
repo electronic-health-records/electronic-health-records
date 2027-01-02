@@ -28,6 +28,7 @@ use serde::{Deserialize, Serialize};
 
 /// A new consent.
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct CreateRequest {
     /// The consent record.
     pub consent: ConsentRecord,
@@ -38,6 +39,7 @@ pub struct CreateRequest {
 
 /// A change to a consent: a new version.
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct UpdateRequest {
     /// The whole new record.
     pub consent: ConsentRecord,

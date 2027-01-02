@@ -35,6 +35,7 @@ use serde::{Deserialize, Serialize};
 
 /// Record an allergy.
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct CreateRequest {
     /// The allergy.
     pub allergy: AllergyRecord,
@@ -45,6 +46,7 @@ pub struct CreateRequest {
 
 /// Change an allergy: a new version.
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct UpdateRequest {
     /// The whole new record.
     pub allergy: AllergyRecord,
@@ -57,6 +59,7 @@ pub struct UpdateRequest {
 
 /// State, or withdraw, "no known allergies".
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct StatementRequest {
     /// `true` states it; `false` withdraws an earlier statement.
     pub none_known: bool,

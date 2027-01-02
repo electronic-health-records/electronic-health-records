@@ -100,6 +100,7 @@ impl Status {
 
 /// A coded substance, optional.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Coding {
     /// The code system URI. A SNOMED CT code is checked (check digit, names a concept).
     pub system: String,
@@ -109,6 +110,7 @@ pub struct Coding {
 
 /// One allergy as recorded.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct AllergyRecord {
     /// What the patient reacts to, in words. Required: a code alone is not readable at the bedside.
     pub substance: String,
@@ -871,6 +873,15 @@ pub async fn summary(db: impl Into<Db<'_>>, patient_id: &str) -> Result<Summary,
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A misspelled `criticality` would be dropped, and the banner would not rank the allergy as high.
+    #[test]
+    fn an_allergy_with_a_key_it_does_not_have_is_refused() {
+        let body = r#"{"substance":"Penicillin","status":"active","criticallity":"high"}"#;
+        assert!(serde_json::from_str::<AllergyRecord>(body).is_err());
+        let body = r#"{"substance":"Penicillin","status":"active","criticality":"high"}"#;
+        assert!(serde_json::from_str::<AllergyRecord>(body).is_ok());
+    }
 
     fn rec(substance: &str, status: Status, criticality: Option<Criticality>) -> AllergyRecord {
         AllergyRecord {

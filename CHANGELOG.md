@@ -4,6 +4,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2027-01-02 — A misspelled key in a consent or an allergy is refused, not dropped (H-006, H-018)
+
+- **Fixed:** `{"effect":"permit","actor":["nurse"]}` (for `actors`) was accepted as a permit for every role, and `until` (for `end`) as a consent with no end. A misspelled `criticality` on an allergy was lost with a 201. Both routes now answer 422.
+- **Changed, for integrators:** a client that sends extra keys to these routes is now refused.
+- **Not done or not verified:** consents and allergies already stored with a value lost this way cannot be told from ones written as meant, and were not looked for. Other write routes still ignore unknown keys.
+
 ## 2027-01-02 — Four FHIR faults: a failed read, a drill record made real, a former name made current, a lost filter (H-002, H-012, H-033)
 
 - **Fixed:** a contact system such as `mobile`, accepted by the JSON route, made the FHIR read of that patient, and any bundle holding them, answer 500. It is now written `other`.

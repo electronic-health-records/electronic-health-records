@@ -138,6 +138,7 @@ pub enum WritingExplained {
 /// A date range, both ends optional and inclusive, as `YYYY-MM-DD`: days in the time zone that the person who recorded
 /// them gave (EAD-9, decided by the maintainer 2026-12-23).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Period {
     /// First day covered.
     #[serde(default)]
@@ -181,6 +182,7 @@ impl Period {
 
 /// One permit or deny. An empty list means "any".
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Provision {
     /// Permit or deny.
     pub effect: Effect,
@@ -203,6 +205,7 @@ pub struct Provision {
 
 /// A consent record: the body of one version.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ConsentRecord {
     /// General, or the national data opt-out.
     #[serde(default)]
@@ -620,6 +623,23 @@ pub fn refusing<'a>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A list left out means "any", so a misspelled key would widen the consent: `actor` for `actors` permits every role.
+    #[test]
+    fn a_consent_with_a_key_it_does_not_have_is_refused() {
+        for body in [
+            r#"{"status":"active","provisions":[{"effect":"permit","actor":["nurse"]}]}"#,
+            r#"{"status":"active","provisions":[{"effect":"permit"}],"period":{"until":"2027-01-01"}}"#,
+            r#"{"status":"active","provision":[]}"#,
+        ] {
+            assert!(
+                serde_json::from_str::<ConsentRecord>(body).is_err(),
+                "{body}"
+            );
+        }
+        let body = r#"{"status":"active","provisions":[{"effect":"permit","actors":["nurse"]}]}"#;
+        assert!(serde_json::from_str::<ConsentRecord>(body).is_ok());
+    }
 
     #[test]
     fn whoever_a_consent_refuses_for_any_purpose_of_theirs_is_known_to_be_refused() {
