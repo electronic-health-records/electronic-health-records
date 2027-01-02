@@ -18,6 +18,7 @@ vi.mock("$app/env", () => ({ browser: true }));
 import Layout from "../../src/routes/+layout.svelte";
 import BreakGlassSection from "../../src/lib/BreakGlassSection.svelte";
 import RefusalSection from "../../src/lib/RefusalSection.svelte";
+import VitalsSection from "../../src/lib/VitalsSection.svelte";
 import { STORAGE_KEY } from "../../src/lib/idle-draft";
 import { noteActivity } from "../../src/lib/idle";
 import { STRINGS } from "../../src/lib/strings";
@@ -198,4 +199,54 @@ describe("a draft restored after an idle sign-out (AD-51, H-115)", () => {
       expect(sent[0]!.body).toMatchObject({ emergency: { threat: "life" } });
     },
   );
+});
+
+describe("a vital-sign correction cut off by an idle sign-out (H-115)", () => {
+  it("is listed, and never put into a new entry", async () => {
+    const vitals = VitalsSection as unknown as Component<never>;
+    const row = {
+      id: "o1",
+      patient_id: "p1",
+      site_zone: "UTC",
+      flag: null,
+      version: 1,
+      code: "8310-5",
+      value: 38.5,
+      unit: "Cel",
+      status: "final",
+      effective_at: "2026-07-01T06:15:00Z",
+      author: "dr-a",
+      recorded_at: "2026-07-01T06:16:00Z",
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) =>
+        String(url).includes("observations")
+          ? new Response(JSON.stringify({ observations: [row] }), {
+              status: 200,
+            })
+          : new Response("{}", { status: 404 }),
+      ),
+    );
+    const props = { patientId: "p1", siteZone: "UTC", entryZone: "UTC" };
+    show(vitals, props);
+    await tick();
+    await tick();
+    await fireEvent.click(
+      [...document.querySelectorAll("button")].find(
+        (b) => b.textContent?.trim() === STRINGS.vitalCorrect,
+      )!,
+    );
+    await tick();
+    const box = () =>
+      [...document.querySelectorAll("label")].find((l) =>
+        l.textContent?.trim().startsWith(STRINGS.vitalValueLabel),
+      )!.control as HTMLInputElement;
+    await type(`#${box().id}`, "35.8");
+    await idle();
+    await back(vitals, props);
+    expect(box().value).toBe("");
+    const alert = document.querySelector('[data-testid="draft-lost"]');
+    expect(alert?.textContent).toContain("35.8");
+  });
 });

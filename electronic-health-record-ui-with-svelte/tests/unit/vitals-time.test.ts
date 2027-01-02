@@ -125,7 +125,7 @@ describe("the time of a new vital sign", () => {
     );
     await pass(40);
     expect(field().value).toBe("2026-07-01T07:15");
-    await fireEvent.input(document.querySelector("#vs-why")!, {
+    await fireEvent.input(document.querySelector("#vs-fix-why")!, {
       target: { value: "misread" },
     });
     await enter(STRINGS.vitalCorrectSubmit);

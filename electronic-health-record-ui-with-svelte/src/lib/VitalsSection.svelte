@@ -120,6 +120,9 @@
 
   // The entry being corrected: the form is loaded from it and submits a new version of it.
   let correcting = $state<StoredObservation | null>(null);
+  // A correction's fields have ids of their own. What was typed into one and kept over an idle sign-out is then listed,
+  // and never put into a new entry, which would record a new reading and leave the wrong one standing (H-115).
+  const fid = $derived(correcting ? "vs-fix" : "vs");
   // Open histories by observation id. A late answer for a closed or changed entry is dropped.
   let histories = $state<
     Record<string, { status: number | null; versions: ObservationVersion[] }>
@@ -576,15 +579,19 @@
       </p>
     {/if}
     <form onsubmit={record}>
-      <label for="vs-vital">{TEXT.vitalLabel}</label>
-      <select id="vs-vital" bind:value={vital} disabled={correcting !== null}>
+      <label for="{fid}-vital">{TEXT.vitalLabel}</label>
+      <select
+        id="{fid}-vital"
+        bind:value={vital}
+        disabled={correcting !== null}
+      >
         {#each VITALS as v (v.key)}
           <option value={v.key}>{TEXT.vitalNames[v.key]}</option>
         {/each}
       </select>
-      <label for="vs-value">{TEXT.vitalValueLabel} ({unit})</label>
+      <label for="{fid}-value">{TEXT.vitalValueLabel} ({unit})</label>
       <input
-        id="vs-value"
+        id="{fid}-value"
         bind:value
         inputmode="decimal"
         autocomplete="off"
@@ -592,12 +599,12 @@
         required={!noValue}
       />
       <label>
-        <input id="vital-no-value" type="checkbox" bind:checked={noValue} />
+        <input id="{fid}-no-value" type="checkbox" bind:checked={noValue} />
         {TEXT.vitalNoValueTick}
       </label>
       {#if noValue}
-        <label for="vs-absent">{TEXT.vitalReasonLabel}</label>
-        <select id="vs-absent" bind:value={absentReason} required>
+        <label for="{fid}-absent">{TEXT.vitalReasonLabel}</label>
+        <select id="{fid}-absent" bind:value={absentReason} required>
           <option value=""></option>
           {#each Object.entries(TEXT.vitalAbsent) as [k, v] (k)}
             <option value={k}>{v}</option>
@@ -605,11 +612,11 @@
         </select>
       {/if}
       {#if entryZone}
-        <label for="vs-at">
+        <label for="{fid}-at">
           {TEXT.vitalMeasuredAt.replace("{zone}", entryZone)}
         </label>
         <input
-          id="vs-at"
+          id="{fid}-at"
           type="datetime-local"
           bind:this={timeField}
           bind:value={measuredAt}
@@ -618,37 +625,37 @@
           required
         />
       {:else}
-        <p id="vs-at" role="note">{TEXT.siteTimeNoZone}</p>
+        <p id="{fid}-at" role="note">{TEXT.siteTimeNoZone}</p>
       {/if}
       <label>
-        <input id="vs-at-now" type="checkbox" bind:checked={atNow} />
+        <input id="{fid}-at-now" type="checkbox" bind:checked={atNow} />
         {TEXT.timeNow}
       </label>
       {#if choices.length}
-        <label for="vs-instant">{TEXT.vitalTimeWhich}</label>
-        <select id="vs-instant" bind:value={instant} required>
+        <label for="{fid}-instant">{TEXT.vitalTimeWhich}</label>
+        <select id="{fid}-instant" bind:value={instant} required>
           <option value=""></option>
           {#each choices as c (c.at)}
             <option value={c.at}>{measuredAt.slice(11)} ({c.offset})</option>
           {/each}
         </select>
       {/if}
-      <label for="vs-low">{TEXT.vitalRangeLow}</label>
+      <label for="{fid}-low">{TEXT.vitalRangeLow}</label>
       <input
-        id="vs-low"
+        id="{fid}-low"
         bind:value={low}
         inputmode="decimal"
         autocomplete="off"
       />
-      <label for="vs-high">{TEXT.vitalRangeHigh}</label>
+      <label for="{fid}-high">{TEXT.vitalRangeHigh}</label>
       <input
-        id="vs-high"
+        id="{fid}-high"
         bind:value={high}
         inputmode="decimal"
         autocomplete="off"
       />
-      <label for="vs-why">{TEXT.vitalWhy}</label>
-      <input id="vs-why" bind:value={why} autocomplete="off" />
+      <label for="{fid}-why">{TEXT.vitalWhy}</label>
+      <input id="{fid}-why" bind:value={why} autocomplete="off" />
       <button disabled={busy.on} type="submit">
         {correcting ? TEXT.vitalCorrectSubmit : TEXT.vitalSubmit}
       </button>

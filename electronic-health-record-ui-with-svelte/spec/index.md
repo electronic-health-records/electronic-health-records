@@ -53,7 +53,8 @@ cross-subproject contract.
   closed again, an option that is not offered, a value that the field will not take or that was changed back, and a field
   with nothing to find it by. The list stays, and so does the stored copy, until the person deletes it; a listed field is
   never put back later, and putting back stops at the first key press or pointer press, because a form opened then may be
-  about something else. An unchosen radio button is never sent a `change`, which would choose it. Every field on a page has
+  about something else. The fields of a vital-sign correction have ids of their own, so that what was typed into one is
+  listed and never put into a new entry. An unchosen radio button is never sent a `change`, which would choose it. Every field on a page has
   an `id` or a `name` (`tests/unit/draft-census.test.ts`). If anyone else signs in, signs out, opens another page, 30
   minutes pass, or the tab closes, `ehr.draft` is cleared immediately and never shown (H-115). The tabs of one browser tell each other of their activity
   (`BroadcastChannel`, a time and nothing else, kept nowhere), so work in one does not empty the others (ERV-2, 2026-12-24). The
