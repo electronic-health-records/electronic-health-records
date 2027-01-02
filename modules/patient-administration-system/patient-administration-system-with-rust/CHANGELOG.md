@@ -5,6 +5,8 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- The reminder run counted a person service that did not answer as "no channel", so an outage looked like patients with no phone or email. It is counted as a failed lookup and tried again (FR-291). Not done: the count is only in the log line; nothing raises an alert on it.
+
 - The dashboard's count of undelivered events stopped at 500, so a growing backlog looked steady. It counts them all. The number is not shown on the SvelteKit pages by this change, and no one was alerted by it before or now.
 
 - A treatment clock can no longer be started for a blank service, or held or stopped with a blank reason (FR-290). Clocks already stored are not changed.

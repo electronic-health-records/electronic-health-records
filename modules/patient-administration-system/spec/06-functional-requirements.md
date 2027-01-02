@@ -289,3 +289,4 @@
 | FR-288 | A waiting-list entry's service name MUST be stored without the spaces around it, and MUST be 1 to 200 characters. | `tests/core2_waitlist_test.rs::a_service_name_is_stored_trimmed_and_never_blank` |
 | FR-289 | An entry that was treated or removed MUST NOT be removed (`409`): what was done stays as recorded. | `tests/core2_waitlist_test.rs::a_treated_or_removed_entry_cannot_be_removed` |
 | FR-290 | A referral-to-treatment clock MUST be started with a service (1 to 200 characters) and held or stopped with a reason (1 to 500 characters), each stored without the spaces around it. | `tests/ofh12_rtt_clock_test.rs::a_clock_needs_a_service_and_a_reason` |
+| FR-291 | A reminder that could not be addressed because the person service did not answer MUST be counted as a failed lookup, not as a patient with no channel, and MUST be tried again on a later scan. | `tests/reminders_test.rs::a_person_service_that_does_not_answer_is_not_reported_as_no_channel` |

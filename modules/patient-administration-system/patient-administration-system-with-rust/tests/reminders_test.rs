@@ -121,6 +121,46 @@ async fn reminders_send_once_skip_unreachable_and_ignore_far_future() {
 
 #[tokio::test]
 #[ignore = "requires PostgreSQL (DATABASE_URL); run with `cargo test -- --ignored`"]
+async fn a_person_service_that_does_not_answer_is_not_reported_as_no_channel() {
+    let Some(url) = common::database_url() else {
+        return;
+    };
+    let state = common::build_state(&url).await;
+    let down = patient_administration_system::upstream::HttpPersonClient::new(
+        "http://127.0.0.1:1".into(),
+        std::time::Duration::from_secs(2),
+        None,
+    )
+    .unwrap();
+    let state = state.with_person_client(Arc::new(down)).with_sender(
+        DeliveryChannel::WhatsApp,
+        Arc::new(LogMessageSender {
+            channel: "whatsapp",
+        }),
+    );
+    let service = ReminderService::new(state.db.clone(), state.communication.clone());
+    let soon = book(&state.db, Uuid::new_v4(), 2).await;
+
+    let templates = service.ensure_default_templates().await.unwrap();
+    let report = service
+        .remind(
+            &templates,
+            &[DeliveryChannel::WhatsApp],
+            vec![soon.clone()],
+            Timestamp::now(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        (report.sent, report.skipped_no_channel, report.lookup_failed),
+        (0, 0, 1),
+        "{report:?}"
+    );
+    assert_eq!(letters_for(&state.db, soon.id).await, 0);
+}
+
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL); run with `cargo test -- --ignored`"]
 async fn edited_template_wording_is_what_gets_sent() {
     let Some(url) = common::database_url() else {
         return;

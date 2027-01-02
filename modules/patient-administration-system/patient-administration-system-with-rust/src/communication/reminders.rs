@@ -51,6 +51,8 @@ pub struct ReminderReport {
     pub skipped_no_longer_booked: usize,
     /// Another run is sending it at this moment (NFR-19).
     pub in_progress: usize,
+    /// The person service did not answer, so whether there is a channel is not known. Tried again on a later scan.
+    pub lookup_failed: usize,
 }
 
 pub struct ReminderService {
@@ -241,6 +243,7 @@ impl ReminderService {
                 Tried::Deferred => report.deferred_quiet_hours += 1,
                 Tried::OptedOut => report.skipped_opted_out += 1,
                 Tried::NoChannel => report.skipped_no_channel += 1,
+                Tried::LookupFailed => report.lookup_failed += 1,
             }
         }
         Ok(report)
@@ -298,6 +301,7 @@ impl ReminderService {
         });
         let mut deferred = false;
         let mut opted_out = false;
+        let mut lookup_failed = false;
         let preferred = crate::contact::preferred_channel(&self.db, a.person_id)
             .await?
             .and_then(|c| crate::db::repositories::letter::delivery_channel_from_str(&c).ok());
@@ -324,6 +328,8 @@ impl ReminderService {
                 Ok(None) => continue,
                 Err(e) => {
                     tracing::warn!(target: "pas::reminders", appointment_id = %a.id, "recipient lookup failed: {e}");
+                    // A person the service does not hold has no channel; a service that did not answer says nothing.
+                    lookup_failed = !matches!(e, Error::NotFound(_));
                     break;
                 }
             };
@@ -371,7 +377,9 @@ impl ReminderService {
                 }
             }
         }
-        Ok(if deferred {
+        Ok(if lookup_failed {
+            Tried::LookupFailed
+        } else if deferred {
             Tried::Deferred
         } else if opted_out {
             Tried::OptedOut
@@ -404,6 +412,7 @@ enum Tried {
     Deferred,
     OptedOut,
     NoChannel,
+    LookupFailed,
 }
 
 #[cfg(test)]
