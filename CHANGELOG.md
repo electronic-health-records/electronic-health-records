@@ -4,6 +4,12 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2027-01-02 — Dependabot updates: Lily Design System packages, tokio and the nextest installer
+
+- **Changed:** in all six web UIs, `@lilydesignsystem/svelte-headless` 0.26.0 (patient administration 0.27.1) and, where used, `themes` 0.18.0 and `picker-bar` 0.13.1; in patient administration also `svelte-calendar` 0.9.2, `svelte-data-grid` 0.13.1, `svelte-gantt-chart` 0.11.1, `svelte-kanban-board` 0.10.2, `@sveltia/i18n` 1.7.0, `svelte` 5.63.1 and `typescript-eslint` 8.79.0.
+- **Changed:** `tokio` 1.55.1 in the care pathway's authentication verifier, and `taiki-e/install-action` v2.91.12 in CI and the release workflow.
+- **Not done or not verified:** the pages were not looked at by eye after the theme and component updates; they are checked by the unit and browser tests only.
+
 ## 2027-01-02 — A moved file no longer skips the jobs that read it where it was
 
 - **Fixed:** CI, `ci-local.sh`, the pre-push hook and the clinical-impact check listed changed files with rename detection on, so a moved file appeared only under its new name. Moving a file that a job reads into a documentation path skipped that job, and `ci-ok` passed.
