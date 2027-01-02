@@ -13,6 +13,7 @@
 
   const signpost = $derived(form && "signpost" in form && form.signpost ? form.signpost : "");
   const retry = $derived(form && "retry" in form && form.retry === true);
+  const failed = $derived(form && "failed" in form && form.failed === true);
   const options = $derived(form && "options" in form ? (form.options ?? []) : []);
 
   const optionsZone = $derived(
@@ -72,6 +73,7 @@
   <p><a href={page.url.pathname}>{t("link.sure.no")}</a></p>
 {:else}
   {#if retry}<p role="status">{t("link.rebook.taken")}</p>{/if}
+  {#if failed}<p role="alert">{t("work.error")}</p>{/if}
   {#if when}<p>{t("link.when", { when })}</p>{/if}
   <p>{t("link.question")}</p>
   <div class="actions">

@@ -7,7 +7,7 @@
 import { fail } from "@sveltejs/kit";
 import { isReason, type Reason } from "#lib/reasons.js";
 import type { Actions, PageServerLoad } from "./$types";
-import { replyLinkAct, replyLinkInfo, replyLinkRebook } from "#lib/server/pas.js";
+import { replyLinkAct, replyLinkInfo, replyLinkRebook, PasError } from "#lib/server/pas.js";
 import { LINK_PAGE_HEADERS, isLinkToken, linkFailureStatus, linkStateFor as stateFor } from "#lib/server/token-link.js";
 
 /** What the page is showing. Each is a catalogue key suffix (`link.<state>`). */
@@ -54,7 +54,12 @@ async function rebook(token: string, slotId: unknown, f: typeof fetch) {
   } catch (e) {
     try {
       const info = await replyLinkInfo(f, token);
-      if (info.state === "open") return fail(409, { state: "open" as LinkState, retry: true });
+      if (info.state === "open") {
+        // Only a conflict says that somebody else has the time. A fault says no more than that it did not work.
+        return e instanceof PasError && e.status === 409
+          ? fail(409, { state: "open" as LinkState, retry: true })
+          : fail(linkFailureStatus(e), { state: "open" as LinkState, failed: true });
+      }
       return fail(409, { state: info.state as LinkState });
     } catch {
       return fail(linkFailureStatus(e), { state: stateFor(e) });

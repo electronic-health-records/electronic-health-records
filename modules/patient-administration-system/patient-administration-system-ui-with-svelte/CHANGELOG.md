@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Choosing a new time from a reply link said "that time has just been taken" for any failure. It says so only for a conflict; otherwise "That could not be done. Try again." (FR-275). Unit test; not tried in a browser.
+
 - A patient's visits to come are read to the end of the list. Only the first page (100) was shown, and nothing said that there were more (NFR-23). Unit test; not tried against a real PAS or in a browser.
 
 - The work page said "Nothing is open in that queue", "Someone else has it" or "That name is blank or taken" when the PAS had failed. Those are now said only for the refusal that means them; any other failure says that it could not be done (FR-275). Unit tests; not tried in a browser.
