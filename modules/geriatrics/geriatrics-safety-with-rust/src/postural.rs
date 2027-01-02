@@ -102,7 +102,9 @@ pub fn check(lying: Option<&Reading>, stood: &Stood, rule: &Rule, now: i64) -> P
     }
     let while_standing = |r: &Reading| can_be(r) && r.at_unix >= up && r.at_unix <= now;
     let mut unusable = false;
-    for reading in readings {
+    let mut in_time: Vec<&Reading> = readings.iter().collect();
+    in_time.sort_by_key(|r| r.at_unix);
+    for reading in in_time {
         let changes = || {
             let upper = difference(lying.systolic, reading.systolic, rule.systolic_fall)?;
             let lower = difference(lying.diastolic, reading.diastolic, rule.diastolic_fall)?;

@@ -170,3 +170,10 @@ fn either_decimal_fall_counts_at_its_limit() {
         assert_eq!(check_one(s.next_up(), d.next_up()), Postural::NoFallSeen);
     }
 }
+
+/// "The first reading that shows it" is the first in time, in whatever order the readings are passed.
+#[test]
+fn the_first_fall_is_the_first_in_time() {
+    let readings = [reading(30.0, 20.0, 1060), reading(45.0, 30.0, 1010)];
+    assert_eq!(of(&readings), falls(5.0, 0.0));
+}
