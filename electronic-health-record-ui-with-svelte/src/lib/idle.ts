@@ -8,6 +8,7 @@ export const WARN_SECONDS = 120;
 
 let lastActivity = Date.now();
 let tell: ((at: number) => void) | null = null;
+let bye: (() => void) | null = null;
 
 /** Record that a request which counts as activity was just made. */
 export function noteActivity(now = Date.now()): void {
@@ -15,31 +16,51 @@ export function noteActivity(now = Date.now()): void {
   tell?.(now);
 }
 
-/** What a tab needs to hear the others and be heard: a `BroadcastChannel`. Only a time is sent, and nothing is kept. */
+/** What the tabs tell each other: when somebody worked and who is signed in, or that they signed out. */
+export type Told = { at: number; who: string } | { out: true };
+
+/** What a tab needs to hear the others and be heard: a `BroadcastChannel`. Nothing is kept. */
 export interface ActivityChannel {
-  postMessage(at: number): void;
+  postMessage(told: Told): void;
   onmessage: ((event: MessageEvent) => void) | null;
   close(): void;
 }
 
+/** Tell the other tabs that the session they share is being ended from this one. */
+export function tellSignOut(): void {
+  bye?.();
+}
+
 /**
- * Share activity with the other tabs until the returned function is called. Once `ended` says that this tab has closed
- * its page, another tab's activity does not open it again: somebody else may have signed in there.
+ * Share activity with the other tabs until the returned function is called. `who` is the subject signed in here. `gone`
+ * is called when another tab signs out, or shows that somebody else is signed in: the tabs share one cookie, so what
+ * this one shows is no longer for whoever is at the keyboard, and what it saves would be saved under the other name
+ * (H-025). Once `ended` says that this tab has closed its page, another tab's activity does not open it again.
  */
 export function shareActivity(
   channel: ActivityChannel,
   ended: () => boolean,
+  who: string,
+  gone: () => void,
 ): () => void {
-  const post = (at: number) => channel.postMessage(at);
+  const post = (at: number) => channel.postMessage({ at, who });
+  const out = () => channel.postMessage({ out: true });
   tell = post;
+  bye = out;
   channel.onmessage = ({ data }: MessageEvent) => {
-    if (typeof data !== "number" || !(data > lastActivity)) return;
-    if (data <= Date.now() && !ended()) lastActivity = data;
+    const told = data as { at?: unknown; who?: unknown; out?: unknown } | null;
+    if (told?.out === true) return gone();
+    if (typeof told?.who !== "string") return;
+    if (told.who !== who) return gone();
+    const at = told.at;
+    if (typeof at !== "number" || !(at > lastActivity)) return;
+    if (at <= Date.now() && !ended()) lastActivity = at;
   };
   // The page was just loaded, which the server counts.
   post(lastActivity);
   return () => {
     if (tell === post) tell = null;
+    if (bye === out) bye = null;
     channel.close();
   };
 }

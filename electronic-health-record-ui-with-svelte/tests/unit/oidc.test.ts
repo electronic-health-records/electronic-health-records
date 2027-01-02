@@ -73,6 +73,8 @@ describe("PKCE", () => {
     expect(url.searchParams.get("response_type")).toBe("code");
     expect(url.searchParams.get("code_challenge_method")).toBe("S256");
     expect(url.searchParams.get("code_challenge")).toBe("c");
+    // The provider's own session outlives ours: it must not let the next person at the keyboard in (H-025).
+    expect(url.searchParams.get("prompt")).toBe("login");
     expect(url.searchParams.get("redirect_uri")).toBe(
       "http://127.0.0.1:3000/auth/callback",
     );

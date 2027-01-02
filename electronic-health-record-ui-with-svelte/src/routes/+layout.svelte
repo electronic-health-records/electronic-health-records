@@ -56,6 +56,7 @@
     lastActivityAt,
     noteActivity,
     shareActivity,
+    tellSignOut,
   } from "#lib/idle.js";
   import { ThemePicker } from "@lilydesignsystem/svelte-theme-picker";
   import {
@@ -243,13 +244,26 @@
     return f.text || String(f.value) || TEXT.draftEmpty;
   }
   // The other tabs share the session: work in one keeps the page, and what is typed, in the others (ERV-2).
+  // A tab that signs out, or where somebody else signed in, sends the others away from what they show (H-025).
+  function leave() {
+    clearDraft(tabStorage());
+    location.replace(localizePath("/", locale));
+  }
   $effect(() => {
-    if (idleSeconds === null || typeof BroadcastChannel === "undefined") return;
+    const subject = signedInAs;
+    if (idleSeconds === null || !subject) return;
+    if (typeof BroadcastChannel === "undefined") return;
     return shareActivity(
       new BroadcastChannel("ehr-activity"),
       () => untrack(() => minutesLeft) === 0,
+      subject,
+      () => untrack(leave),
     );
   });
+  // A page brought back by the Back button from the browser's cache is asked for again: the session may be over.
+  function restored(event: PageTransitionEvent) {
+    if (event.persisted && page.data.signIn?.enabled) location.reload();
+  }
   async function staySignedIn() {
     stayFailed = false;
     const answer = await askToStay();
@@ -276,6 +290,8 @@
     document.documentElement.setAttribute("data-hydrated", "");
   });
 </script>
+
+<svelte:window onpageshow={restored} />
 
 <a class="skip" href="#main">{TEXT.skip}</a>
 <header class="site">
@@ -361,7 +377,10 @@
         method="POST"
         action="/auth/logout"
         class="account"
-        onsubmit={() => clearDraft(tabStorage())}
+        onsubmit={() => {
+          clearDraft(tabStorage());
+          tellSignOut();
+        }}
       >
         <span>{TEXT.signedInAs} {page.data.signIn.name}</span>
         <button type="submit">{TEXT.signOut}</button>

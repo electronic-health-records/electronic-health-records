@@ -5,6 +5,7 @@ import {
   lastActivityAt,
   noteActivity,
   shareActivity,
+  tellSignOut,
   WARN_SECONDS,
   type ActivityChannel,
 } from "../../src/lib/idle";
@@ -27,6 +28,10 @@ describe("idleWarning (CQ-8)", () => {
 });
 
 describe("activity in the other tabs of one session (ERV-2)", () => {
+  let left = 0;
+  const gone = () => {
+    left += 1;
+  };
   function channel() {
     const posted: unknown[] = [];
     let closed = false;
@@ -41,12 +46,15 @@ describe("activity in the other tabs of one session (ERV-2)", () => {
   it("is heard, told, and stops when the page goes", () => {
     noteActivity(1000);
     const c = channel();
-    const stop = shareActivity(c.it, () => false);
+    const stop = shareActivity(c.it, () => false, "ann", gone);
     // Loading the page counts.
-    expect(c.posted).toEqual([1000]);
+    expect(c.posted).toEqual([{ at: 1000, who: "ann" }]);
     noteActivity(2000);
-    expect(c.posted).toEqual([1000, 2000]);
-    c.hear(5000);
+    expect(c.posted).toEqual([
+      { at: 1000, who: "ann" },
+      { at: 2000, who: "ann" },
+    ]);
+    c.hear({ at: 5000, who: "ann" });
     expect(lastActivityAt()).toBe(5000);
     // What was heard is not told again, or two tabs would never stop.
     expect(c.posted).toHaveLength(2);
@@ -58,8 +66,15 @@ describe("activity in the other tabs of one session (ERV-2)", () => {
   it("never makes this tab's clock older, or later than now, or something else", () => {
     noteActivity(9000);
     const c = channel();
-    const stop = shareActivity(c.it, () => false);
-    for (const data of [8000, Date.now() + 60_000, Number.NaN, "9500", null])
+    const stop = shareActivity(c.it, () => false, "ann", gone);
+    for (const data of [
+      { at: 8000, who: "ann" },
+      { at: Date.now() + 60_000, who: "ann" },
+      { at: Number.NaN, who: "ann" },
+      "9500",
+      9500,
+      null,
+    ])
       c.hear(data);
     expect(lastActivityAt()).toBe(9000);
     stop();
@@ -67,9 +82,33 @@ describe("activity in the other tabs of one session (ERV-2)", () => {
   it("does not open a page that has closed", () => {
     noteActivity(1000);
     const c = channel();
-    const stop = shareActivity(c.it, () => true);
-    c.hear(5000);
+    const stop = shareActivity(c.it, () => true, "ann", gone);
+    c.hear({ at: 5000, who: "ann" });
     expect(lastActivityAt()).toBe(1000);
     stop();
+  });
+  it("leaves when another tab signs out, or somebody else signed in there", () => {
+    noteActivity(1000);
+    const c = channel();
+    const stop = shareActivity(c.it, () => false, "ann", gone);
+    left = 0;
+    c.hear({ at: 2000, who: "ann" });
+    expect(left).toBe(0);
+    c.hear({ at: 3000, who: "bob" });
+    expect(left).toBe(1);
+    // Somebody else's work keeps nothing of this tab's alive.
+    expect(lastActivityAt()).toBe(2000);
+    c.hear({ out: true });
+    expect(left).toBe(2);
+    stop();
+  });
+  it("tells the other tabs of a sign-out", () => {
+    const c = channel();
+    const stop = shareActivity(c.it, () => false, "ann", gone);
+    tellSignOut();
+    expect(c.posted.at(-1)).toEqual({ out: true });
+    stop();
+    tellSignOut();
+    expect(c.posted).toHaveLength(2);
   });
 });

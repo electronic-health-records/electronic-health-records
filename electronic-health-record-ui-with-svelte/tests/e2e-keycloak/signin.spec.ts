@@ -387,6 +387,19 @@ test("a clinician declares treatment and the API accepts it", async ({
   expect(purposes).toEqual(["treatment"]);
 });
 
+test("signing in again asks for the password, although the provider still has its session", async ({
+  page,
+  context,
+}) => {
+  await signIn(page);
+  // As after an idle sign-out: this UI's session is gone, the identity provider's is not.
+  await context.clearCookies({ name: "ehr_session" });
+  await page.goto("/en-001/patients");
+  await page.getByRole("link", { name: "Sign in" }).click();
+  await expect(page.locator("#password")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign out" })).toHaveCount(0);
+});
+
 test("a tampered session cookie is refused", async ({ page, context }) => {
   await signIn(page);
   const session = (await context.cookies()).find(

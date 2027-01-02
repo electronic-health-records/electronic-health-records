@@ -34,7 +34,8 @@ cross-subproject contract.
 - **BFF**: `/api/proxy/<path>` forwards GET/POST to `EHR_API_URL` only when the path starts with `api/` and has no
   empty, `.`, `..`, `%` or backslash segment. The browser holds no token.
 - **Sign-in (SE-9)**: with `EHR_OIDC_ISSUER` set, `/auth/login` starts the authorization code flow with PKCE (S256, state, nonce)
-  against the Keycloak realm; `/auth/callback` checks the state and the ID token's issuer, audience and nonce (a failure repeats
+  against the Keycloak realm, always with `prompt=login`: the provider's own session outlives an idle sign-out here, and must not
+  let the next person at the keyboard in without a password (H-025); `/auth/callback` checks the state and the ID token's issuer, audience and nonce (a failure repeats
   neither the code, the state nor the reason, FH-10), and creates a
   session with a fresh random id; `/auth/logout` (POST, same-origin only) ends it here and at Keycloak. The browser holds only the
   `httpOnly`, `SameSite=Lax` cookie `ehr_session` (`__Host-ehr_session` over HTTPS); tokens stay in the server's in-memory store
@@ -57,7 +58,9 @@ cross-subproject contract.
   listed and never put into a new entry. An unchosen radio button is never sent a `change`, which would choose it. Every field on a page has
   an `id` or a `name` (`tests/unit/draft-census.test.ts`). If anyone else signs in, signs out, opens another page, 30
   minutes pass, or the tab closes, `ehr.draft` is cleared immediately and never shown (H-115). The tabs of one browser tell each other of their activity
-  (`BroadcastChannel`, a time and nothing else, kept nowhere), so work in one does not empty the others (ERV-2, 2026-12-24). The
+  (`BroadcastChannel`, a time and the signed-in subject, or that they signed out; kept nowhere), so work in one does not empty the others (ERV-2, 2026-12-24).
+  A tab that hears of a sign-out, or of somebody else signed in, drops the draft and goes to the start page (H-025). A page
+  brought back from the browser's back/forward cache is loaded again. The
   sign-in browser tests leave a patient page alone until a limit of 124 s has passed: the page empties itself and the server
   refuses the next request, though the page looked again every minute (`scripts/try-it-browser.sh`, nightly). `returnTo`
   is a same-site path only. Plain `http://` is accepted only for loopback. A cookie over plain HTTP is an explicit opt-in, set only when the environment is explicitly local (CQ-40, below). Environment: `EHR_OIDC_ISSUER`, `EHR_OIDC_CLIENT_ID`

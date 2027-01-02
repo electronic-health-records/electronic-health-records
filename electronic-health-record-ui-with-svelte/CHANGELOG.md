@@ -1,5 +1,13 @@
 # Changelog
 
+## 2027-01-02 — On a shared workstation, one person's session stays theirs (H-025)
+
+- **Fixed:** after an idle sign-out, "Sign in" could let whoever was at the keyboard back in with no password, because Keycloak still held its own session. Sign-in now always asks (`prompt=login`).
+- **Fixed:** another tab kept showing the chart after sign-out, and after somebody else signed in it saved under their name. Such a tab now goes to the start page, and what was typed in it is dropped.
+- **Fixed:** the Back button after sign-out could bring the page back from the browser's cache. It is now loaded again.
+- **Changed:** there is no silent single sign-on into this UI: each sign-in asks for the password, also for somebody already signed in to another system of the same provider.
+- **Not done or not verified:** the Back-button reload was not seen in a browser. A deployment with another identity provider must check that it honours `prompt=login`. Signing out in one tab while the provider cannot be reached still leaves the provider's session.
+
 ## 2027-01-02 — Sending a referral leaves a half-typed note alone
 
 - **Fixed:** a note being typed on one referral was closed and cleared when the reply to "Send referral" arrived, and read as sent beside "Referral sent".

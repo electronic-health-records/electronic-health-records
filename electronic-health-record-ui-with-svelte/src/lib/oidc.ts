@@ -109,6 +109,8 @@ export function authorizeUrl(
     nonce: p.nonce,
     code_challenge: p.challenge,
     code_challenge_method: "S256",
+    // Ask for the password each time: the provider's session outlives an idle sign-out here (H-025).
+    prompt: "login",
   }).toString();
   return u.toString();
 }
