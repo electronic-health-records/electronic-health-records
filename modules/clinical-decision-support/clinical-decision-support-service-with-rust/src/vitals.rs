@@ -103,7 +103,7 @@ fn newest<'a>(
             match best {
                 Some((t, _)) if t > at => {}
                 Some((t, other)) if t == at => {
-                    conflict = conflict || value_of(other) != value_of(holder)
+                    conflict = conflict || meaning(other) != meaning(holder)
                 }
                 _ => {
                     best = Some((at, holder));
@@ -128,6 +128,30 @@ fn newest<'a>(
 
 fn value_of(holder: &Value) -> [Option<&Value>; 3] {
     ["valueQuantity", "valueCodeableConcept", "valueBoolean"].map(|k| holder.get(k))
+}
+
+/// What a value says, apart from how it is written: a number with its comparator and unit code, the codes of a
+/// concept, a yes or no. Two readings that say the same are one reading, whatever their words for the unit.
+fn meaning(holder: &Value) -> impl PartialEq + '_ {
+    let [quantity, concept, boolean] = value_of(holder);
+    let quantity = quantity.map(|q| {
+        let unit = text(q, "code").or_else(|| text(q, "unit"));
+        (
+            q.get("value").and_then(Value::as_f64),
+            text(q, "comparator"),
+            text(q, "system"),
+            unit,
+        )
+    });
+    let mut codes: Vec<(String, String)> = codings(concept)
+        .into_iter()
+        .map(|c| (c.system, c.code))
+        .collect();
+    codes.sort();
+    codes.dedup();
+    // With no code, the words are all there is.
+    let words = concept.filter(|_| codes.is_empty());
+    (quantity, codes, words, boolean)
 }
 
 /// Whole minutes from one time to another; a span too long to hold is as long as can be.
@@ -311,6 +335,7 @@ pub fn assess(
         Err(_) if standing_cut => Some(PregnancyUnknown::Unsupplied),
         _ => None,
     };
+    let denied = matches!(answer, Ok((_, false)));
     o.pregnant = answer.ok().and_then(|(at, pregnant)| {
         (pregnant || minutes(at, now) <= MAX_AGE_MINUTES).then_some(pregnant)
     });
@@ -330,9 +355,16 @@ pub fn assess(
     if news2.not_applicable.is_none() {
         news2.cautions.append(&mut cautions);
     }
-    if pregnancy_unknown == Some(PregnancyUnknown::Unreadable) {
+    let lapsed = denied && o.pregnant.is_none();
+    if pregnancy_unknown == Some(PregnancyUnknown::Unreadable) || lapsed {
         // The engine says that nothing is recorded, which is not so here.
         news2.cautions.retain(|c| !c.contains("Pregnancy status"));
+    }
+    if lapsed && news2.not_applicable.is_none() {
+        news2.cautions.push(
+            "The last record of not being pregnant is over 12 hours old; NEWS2 must not be used in pregnancy."
+                .to_owned(),
+        );
     }
     Scored {
         news2,

@@ -2,6 +2,13 @@
 
 Each entry says what was not done or not verified.
 
+## 2027-01-02 - A drug code under the reaction is compared, and two false reasons are gone
+
+- **Fixed (clinical, H-005):** an order with the code recorded under an allergy's `reaction.substance` gave no card.
+- **Fixed (clinical, H-007):** one reading sent twice with different words for its unit or code was "two different readings", and the set had no total.
+- **Fixed (clinical, H-009):** a "not pregnant" over 12 hours old was reported as "not recorded".
+- **Not done / not verified:** no real CDS Hooks client was tried, and no clinician has reviewed the wording.
+
 ## 2027-01-02 - A blood pressure with no systolic is not passed over, and the score shows its limits
 
 - **Fixed (clinical, H-014):** a newer blood pressure panel without a systolic reading was ignored and an older systolic scored.

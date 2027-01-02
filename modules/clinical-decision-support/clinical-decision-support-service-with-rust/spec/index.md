@@ -29,11 +29,12 @@ Selecting a reading:
 2. The newest is used. If it has no value, another unit, a comparator (`<`), or a time in the future (more than 5
    minutes), the parameter is not scored; an older reading does not replace it.
 3. If any reading of the parameter has no usable time, the newest cannot be told, so it is not scored.
-4. Two different values at one time: not scored.
+4. Two different values at one time: not scored. Values are compared by what they say (the number, comparator and unit
+   code; the codes of a concept), so one reading sent twice in two spellings is one reading.
 5. Readings over 12 hours old, or more than 60 minutes before the newest in the set, are not scored.
 6. SpO2 scale: the newest recorded, whatever its age. None recorded: scale 1, with a caution, as the RCP says. Unreadable:
    not scored, and the note says that the recorded scale cannot be read.
-7. A recorded pregnancy stops the score whatever its age; "not pregnant" counts for 12 hours. A pregnancy record that
+7. A recorded pregnancy stops the score whatever its age; "not pregnant" counts for 12 hours, after which the card says the last record is too old, not that there is none. A pregnancy record that
    cannot be read (no usable time, a time in the future, two answers at once, or no yes or no) is not "none recorded":
    there is no total, only the risk it cannot be below, and the card says so.
 8. Age is the youngest the birth date allows, so a birth year alone does not make a 15-year-old 16. "Today" is UTC.
@@ -52,6 +53,7 @@ below. No vital sign at all gives no card.
 Compares each draft `MedicationRequest`'s `medicationCodeableConcept` with each `AllergyIntolerance` that is not refuted,
 entered in error, inactive or resolved. The same code is `critical`. No allergy status at all is `warning`, and so is a list
 whose every entry was entered in error: a mistake establishes nothing, while an allergy that was refuted or has resolved does. An order or an
+An allergy's codes are those of `code` and of each `reaction[].substance`.
 allergy without a code is `info`, and a blank code or one from HL7's systems for "no value" (`UNK`, say) counts as none. Other kinds of order, and `medicationReference`, are not compared; the latter is
 reported as having no code.
 

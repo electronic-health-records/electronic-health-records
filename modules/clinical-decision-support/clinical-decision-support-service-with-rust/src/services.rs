@@ -1,7 +1,7 @@
 //! The decision support services offered as CDS Hooks.
 
 use crate::cards::{Card, Response, escape};
-use crate::fhir::{bundle, codings, is, is_cut, refers_to, text, words, youngest_age};
+use crate::fhir::{bundle, codings, is, is_cut, list, refers_to, text, words, youngest_age};
 use crate::hooks::{Request, ServiceInfo};
 use crate::refusal::Refusal;
 use crate::vitals::{PregnancyUnknown, Scored, assess, standing_codes, vital_codes};
@@ -270,7 +270,15 @@ fn same_code(request: &Request, patient_id: &str) -> Result<Vec<Card>, Refusal> 
     let allergies: Vec<_> = recorded
         .iter()
         .filter(|a| stands(a))
-        .map(|a| comparable(a.get("code")))
+        .map(|a| {
+            // A drug is often named only as what the reaction was to.
+            let substances = list(a, "reaction")
+                .flat_map(|r| list(r, "substance"))
+                .chain(list(a, "reaction").filter_map(|r| r.get("substance")));
+            let mut codes = comparable(a.get("code"));
+            codes.extend(substances.flat_map(|s| comparable(Some(s))));
+            codes
+        })
         .collect();
     // An entry made in error, on the wrong patient say, establishes nothing. One that was refuted or has resolved does: somebody asked.
     if recorded

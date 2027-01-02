@@ -13,7 +13,7 @@
 | UI version | 0.1.0 |
 | NEWS2 tests | 11 |
 | Engine tests | 19 |
-| Service tests | 43 |
+| Service tests | 46 |
 | UI unit tests | 12 |
 | UI browser tests (each run in light and dark) | 8 |
 | Hazards | 15 (7 open, 0 accepted or closed, 15 naming a test) |

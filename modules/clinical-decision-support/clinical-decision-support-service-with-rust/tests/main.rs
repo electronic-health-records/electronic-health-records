@@ -1013,3 +1013,60 @@ async fn feedback_that_could_not_be_written_is_not_called_stored() {
     assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
     assert!(body.to_string().contains("not stored"), "{body}");
 }
+
+#[tokio::test]
+async fn a_record_of_not_being_pregnant_that_has_lapsed_is_not_called_absent() {
+    let with = |minutes: i64| {
+        let mut body = patient_view(&normal());
+        body["prefetch"]["standing"] = bundle(&[pregnant(false, minutes)]);
+        body
+    };
+    let (_, lapsed) = news2(&with(721)).await;
+    let text = lapsed.to_string();
+    assert!(text.contains("over 12 hours old"), "{text}");
+    assert!(!text.contains("is not recorded"), "{text}");
+    let (_, current) = news2(&with(719)).await;
+    let text = current.to_string();
+    assert!(!text.contains("over 12 hours old"), "{text}");
+    assert!(!text.contains("is not recorded"), "{text}");
+}
+
+#[tokio::test]
+async fn one_reading_sent_twice_in_two_spellings_is_one_reading() {
+    let mut set = normal();
+    let mut twin = set[0].clone();
+    twin["valueQuantity"]["value"] = json!(16);
+    twin["valueQuantity"]["unit"] = json!("breaths/min");
+    set.push(twin);
+    let mut awake = set[5].clone();
+    awake["valueCodeableConcept"]["coding"][0]["display"] = json!("Alert");
+    set.push(awake);
+    let card = news2_card(&set).await;
+    assert!(summary(&card).starts_with("NEWS2 is 0"), "{card}");
+    let mut other = set[0].clone();
+    other["valueQuantity"]["value"] = json!(17);
+    set.push(other);
+    let card = news2_card(&set).await;
+    assert!(
+        card.to_string().contains("two different readings"),
+        "{card}"
+    );
+}
+
+#[tokio::test]
+async fn a_drug_code_recorded_under_the_reaction_is_compared() {
+    let mut recorded = allergy("class", "active", "confirmed");
+    recorded["code"] = json!({"text": "penicillins"});
+    recorded["reaction"] =
+        json!([{"substance": {"coding": [{"system": "http://example.org/drugs", "code": "a"}]}}]);
+    let (_, body) = sign(
+        &[order(Some("a"), "Madeupicillin")],
+        &bundle(&[recorded.clone()]),
+    )
+    .await;
+    assert_eq!(body["cards"].as_array().unwrap().len(), 1, "{body}");
+    assert_eq!(body["cards"][0]["indicator"], "critical", "{body}");
+    recorded["verificationStatus"]["coding"][0]["code"] = json!("refuted");
+    let (_, body) = sign(&[order(Some("a"), "x")], &bundle(&[recorded])).await;
+    assert_eq!(body, json!({"cards": []}));
+}
