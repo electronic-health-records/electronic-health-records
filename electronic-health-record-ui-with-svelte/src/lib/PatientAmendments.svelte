@@ -47,6 +47,8 @@
   let rows = $state<AmendmentView[]>([]);
   let readings = $state<StoredObservation[] | null>(null);
   let allergies = $state<StoredAllergy[] | null>(null);
+  // A part of the record that could not be read is not a part with nothing in it.
+  let someNotLoaded = $state(false);
   let message = $state<string | null>(null);
 
   let reading = $state("");
@@ -76,6 +78,7 @@
     rows = a.amendments ?? [];
     readings = o.observations;
     allergies = g.data?.allergies ?? null;
+    someNotLoaded = o.status !== 200 || g.status !== 200;
   }
   // The page may hand the same patient again in a new object (a background look): only another patient counts (CQ-67).
   const forPatient = $derived(patientId);
@@ -171,8 +174,9 @@
   <p>{TEXT.askCouldNot}</p>
 {:else}
   <p>{TEXT.askIntro}</p>
+  {#if someNotLoaded}<p role="alert">{TEXT.askSomeNotLoaded}</p>{/if}
   {#if standing.length + standingAllergies.length === 0}
-    <p>{TEXT.askNoReadings}</p>
+    {#if !someNotLoaded}<p>{TEXT.askNoReadings}</p>{/if}
   {:else}
     <form onsubmit={ask}>
       <label for="ask-r-{patientId}">{TEXT.askReading}</label>

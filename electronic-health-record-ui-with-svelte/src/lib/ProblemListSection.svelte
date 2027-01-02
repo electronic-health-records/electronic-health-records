@@ -236,7 +236,7 @@
     {const all = $derived(loaded)}
     {const hidden = $derived(withheldText(loaded))}
     {#if hidden}<p><strong>{hidden}</strong></p>{/if}
-    {#if loaded.entries.length === 0}<p>{TEXT.anNone}</p>{/if}
+    {#if loaded.entries.length === 0 && !hidden}<p>{TEXT.anNone}</p>{/if}
     {#each GROUPS as g (g)}
       {const entries = $derived(
         all.entries.filter((e) => groupOf(e.record) === g),

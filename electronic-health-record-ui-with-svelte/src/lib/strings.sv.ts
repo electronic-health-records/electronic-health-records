@@ -427,6 +427,8 @@ export const SV: Strings = {
     "Det finns inget i din journal att fråga om. Det betyder inte att inget registrerades.",
   askNotAvailable:
     "Att begära rättelse är inte tillgängligt för dig här. Det betyder inte att din journal är korrekt.",
+  askSomeNotLoaded:
+    "Hela din journal kunde inte läsas in, så något som du kan fråga om kan saknas. Det betyder inte att det inte finns antecknat.",
   askCouldNot:
     "Dina begäranden kunde inte läsas in. Det betyder inte att du inte har gjort några.",
   askYours: "Dina begäranden",

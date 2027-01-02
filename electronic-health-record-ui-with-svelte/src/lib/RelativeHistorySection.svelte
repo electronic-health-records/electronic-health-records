@@ -328,7 +328,7 @@
   {:else if loaded}
     {const hidden = $derived(withheldText(loaded))}
     {#if hidden}<p><strong>{hidden}</strong></p>{/if}
-    {#if loaded.entries.length === 0}
+    {#if loaded.entries.length === 0 && !hidden}
       <p>{TEXT.anNone}</p>
     {:else}
       <ul>

@@ -448,6 +448,8 @@ export const CY: Strings = {
     "Nid oes dim yn eich cofnod i ofyn amdano. Nid yw hyn yn golygu na chofnodwyd dim.",
   askNotAvailable:
     "Nid yw gofyn am gywiriad ar gael i chi yma. Nid yw hyn yn golygu bod eich cofnod yn gywir.",
+  askSomeNotLoaded:
+    "Ni ellid llwytho’ch cofnod cyfan, felly efallai fod rhai pethau y gallwch holi amdanynt ar goll. Nid yw hyn yn golygu nad ydynt wedi’u cofnodi.",
   askCouldNot:
     "Nid oedd modd llwytho eich ceisiadau. Nid yw hyn yn golygu nad ydych wedi gwneud rhai.",
   askYours: "Eich ceisiadau",

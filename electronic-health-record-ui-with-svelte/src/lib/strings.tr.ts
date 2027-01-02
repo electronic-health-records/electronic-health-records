@@ -429,6 +429,8 @@ export const TR: Strings = {
     "Kaydınızda hakkında istekte bulunulacak bir şey yok. Bu, hiçbir şeyin kaydedilmediği anlamına gelmez.",
   askNotAvailable:
     "Burada düzeltme isteğinde bulunamazsınız. Bu, kaydınızın doğru olduğu anlamına gelmez.",
+  askSomeNotLoaded:
+    "Kaydınızın tamamı yüklenemedi; bu nedenle sorabileceğiniz bazı şeyler eksik olabilir. Bu, onların kaydedilmediği anlamına gelmez.",
   askCouldNot:
     "İstekleriniz yüklenemedi. Bu, hiç istekte bulunmadığınız anlamına gelmez.",
   askYours: "İstekleriniz",

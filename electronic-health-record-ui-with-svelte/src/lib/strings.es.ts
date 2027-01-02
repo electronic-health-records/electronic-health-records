@@ -435,6 +435,8 @@ export const ES: Strings = {
     "No hay nada en su historia sobre lo que pedir una corrección. Esto no significa que no se haya registrado nada.",
   askNotAvailable:
     "Pedir una corrección no está disponible para usted aquí. Esto no significa que su historia sea correcta.",
+  askSomeNotLoaded:
+    "No se pudo cargar todo su historial, así que puede faltar algo sobre lo que podría preguntar. Esto no significa que no esté registrado.",
   askCouldNot:
     "No se pudieron cargar sus solicitudes. Esto no significa que no haya hecho ninguna.",
   askYours: "Sus solicitudes",

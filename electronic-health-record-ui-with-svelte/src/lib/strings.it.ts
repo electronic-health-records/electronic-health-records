@@ -436,6 +436,8 @@ export const IT: Strings = {
     "Nella tua cartella non c'è nulla su cui fare richiesta. Questo non significa che non sia stato registrato nulla.",
   askNotAvailable:
     "Qui non puoi chiedere una correzione. Questo non significa che la tua cartella sia corretta.",
+  askSomeNotLoaded:
+    "Non è stato possibile caricare tutta la sua cartella, quindi può mancare qualcosa su cui potrebbe chiedere. Questo non significa che non sia registrato.",
   askCouldNot:
     "Non è stato possibile caricare le tue richieste. Questo non significa che tu non ne abbia fatte.",
   askYours: "Le tue richieste",

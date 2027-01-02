@@ -426,6 +426,8 @@ export const VI: Strings = {
     "Không có gì trong hồ sơ của quý vị để yêu cầu. Điều này không có nghĩa là chưa có gì được ghi nhận.",
   askNotAvailable:
     "Quý vị không thể yêu cầu sửa ở đây. Điều này không có nghĩa là hồ sơ của quý vị đúng.",
+  askSomeNotLoaded:
+    "Không tải được toàn bộ hồ sơ của bạn, nên có thể thiếu một số mục bạn có thể hỏi. Điều này không có nghĩa là chúng không được ghi lại.",
   askCouldNot:
     "Không tải được các yêu cầu của quý vị. Điều này không có nghĩa là quý vị chưa gửi yêu cầu nào.",
   askYours: "Các yêu cầu của quý vị",

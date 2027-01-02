@@ -362,6 +362,7 @@
       patientId={stored.id}
       status={pastProblems?.status ?? null}
       notes={p ? [withheldText(p)] : []}
+      whole={p?.completeness === "whole"}
       lines={(p?.entries ?? []).map((e) => ({
         id: e.id,
         text: `${problemText(e.record)} · ${p ? detailText(e.record, p) : ""}`,
@@ -407,6 +408,7 @@
         patientId={stored.id}
         status={pastRelatives?.status ?? null}
         notes={r ? [withheldText(r)] : []}
+        whole={r?.completeness === "whole"}
         lines={(r?.entries ?? []).map((e) => ({
           id: e.id,
           text: relativeLine(e.record),

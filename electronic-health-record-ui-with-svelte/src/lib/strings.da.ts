@@ -426,6 +426,8 @@ export const DA: Strings = {
     "Der er intet i din journal at spørge om. Det betyder ikke, at intet blev registreret.",
   askNotAvailable:
     "Det er ikke muligt for dig at bede om en rettelse her. Det betyder ikke, at din journal er korrekt.",
+  askSomeNotLoaded:
+    "Ikke hele din journal kunne indlæses, så noget, du kan spørge om, kan mangle. Det betyder ikke, at det ikke er registreret.",
   askCouldNot:
     "Dine anmodninger kunne ikke indlæses. Det betyder ikke, at du ikke har sendt nogen.",
   askYours: "Dine anmodninger",

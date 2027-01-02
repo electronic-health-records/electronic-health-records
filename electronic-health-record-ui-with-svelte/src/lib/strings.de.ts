@@ -439,6 +439,8 @@ export const DE: Strings = {
     "In Ihrer Akte gibt es nichts, wozu Sie bitten können. Das heißt nicht, dass nichts erfasst wurde.",
   askNotAvailable:
     "Eine Bitte um Berichtigung ist Ihnen hier nicht möglich. Das heißt nicht, dass Ihre Akte richtig ist.",
+  askSomeNotLoaded:
+    "Ihre Akte konnte nicht vollständig geladen werden. Deshalb kann etwas fehlen, wonach Sie fragen könnten. Das bedeutet nicht, dass es nicht erfasst ist.",
   askCouldNot:
     "Ihre Bitten konnten nicht geladen werden. Das heißt nicht, dass Sie keine gestellt haben.",
   askYours: "Ihre Bitten",

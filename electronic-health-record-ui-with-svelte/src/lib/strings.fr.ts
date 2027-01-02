@@ -437,6 +437,8 @@ export const FR: Strings = {
     "Il n'y a rien dans votre dossier sur quoi poser une demande. Cela ne signifie pas que rien n'a été enregistré.",
   askNotAvailable:
     "Demander une correction n'est pas disponible pour vous ici. Cela ne signifie pas que votre dossier est correct.",
+  askSomeNotLoaded:
+    "Votre dossier n’a pas pu être chargé en entier : il peut manquer des éléments sur lesquels vous pourriez poser une question. Cela ne veut pas dire qu’ils ne sont pas enregistrés.",
   askCouldNot:
     "Vos demandes n'ont pas pu être chargées. Cela ne signifie pas que vous n'en avez fait aucune.",
   askYours: "Vos demandes",

@@ -427,6 +427,8 @@ export const IS: Strings = {
     "Ekkert er í skránni þinni til að spyrja um. Það merkir ekki að ekkert hafi verið skráð.",
   askNotAvailable:
     "Þér stendur ekki til boða að biðja um leiðréttingu hér. Það merkir ekki að skráin þín sé rétt.",
+  askSomeNotLoaded:
+    "Ekki tókst að hlaða allri sjúkraskránni þinni, svo eitthvað sem þú getur spurt um gæti vantað. Það þýðir ekki að það sé ekki skráð.",
   askCouldNot:
     "Ekki tókst að hlaða beiðnunum þínum. Það merkir ekki að þú hafir engar sent.",
   askYours: "Beiðnirnar þínar",

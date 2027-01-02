@@ -14,6 +14,7 @@
     status,
     lines,
     notes = [],
+    whole = true,
   }: {
     id: string;
     name: string;
@@ -26,6 +27,8 @@
     lines: { id: string; text: string; changed: boolean; patient: string }[];
     /** What must be said of the list as a whole, before its entries. */
     notes?: (string | null)[];
+    /** False when entries are withheld, or the reader is not told whether any are. */
+    whole?: boolean;
   } = $props();
 </script>
 
@@ -42,7 +45,7 @@
       <p>{note}</p>
     {/each}
     {#if lines.length === 0}
-      <p>{TEXT.asNone}</p>
+      {#if whole}<p>{TEXT.asNone}</p>{/if}
     {:else}
       <ul>
         {#each lines as l (l.id)}

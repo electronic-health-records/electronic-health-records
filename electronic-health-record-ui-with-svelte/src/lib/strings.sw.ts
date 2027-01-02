@@ -430,6 +430,8 @@ export const SW: Strings = {
     "Hakuna kitu katika rekodi yako cha kuulizia. Hii haimaanishi kwamba hakuna kilichorekodiwa.",
   askNotAvailable:
     "Kuomba marekebisho hakupatikani kwako hapa. Hii haimaanishi kwamba rekodi yako ni sahihi.",
+  askSomeNotLoaded:
+    "Rekodi yako yote haikuweza kupakiwa, kwa hivyo baadhi ya mambo unayoweza kuuliza huenda yakakosekana. Hii haimaanishi kwamba hayajarekodiwa.",
   askCouldNot:
     "Maombi yako hayakuweza kupakiwa. Hii haimaanishi kwamba hujafanya yoyote.",
   askYours: "Maombi yako",

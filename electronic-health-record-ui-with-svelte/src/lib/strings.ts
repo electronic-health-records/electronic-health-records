@@ -410,6 +410,8 @@ export const STRINGS = {
     "There is nothing in your record to ask about. This does not mean nothing was recorded.",
   askNotAvailable:
     "Asking for a correction is not available to you here. This does not mean your record is correct.",
+  askSomeNotLoaded:
+    "Not all of your record could be loaded, so what you can ask about may be missing. This does not mean it is not recorded.",
   askCouldNot:
     "Your requests could not be loaded. This does not mean you have made none.",
   askYours: "Your requests",

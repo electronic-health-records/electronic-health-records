@@ -434,6 +434,8 @@ export const PT: Strings = {
     "Não há nada no seu registro sobre o que pedir. Isto não significa que nada foi registrado.",
   askNotAvailable:
     "Pedir uma correção não está disponível para si aqui. Isto não significa que o seu registro esteja correto.",
+  askSomeNotLoaded:
+    "Não foi possível carregar todo o seu registo, por isso pode faltar algo sobre o qual poderia perguntar. Isto não significa que não esteja registado.",
   askCouldNot:
     "Não foi possível carregar os seus pedidos. Isto não significa que não tenha feito nenhum.",
   askYours: "Os seus pedidos",

@@ -439,6 +439,8 @@ export const ID: Strings = {
     "Tidak ada yang dapat ditanyakan dalam rekam Anda. Ini tidak berarti tidak ada yang dicatat.",
   askNotAvailable:
     "Meminta perbaikan tidak tersedia bagi Anda di sini. Ini tidak berarti rekam Anda benar.",
+  askSomeNotLoaded:
+    "Tidak semua catatan Anda dapat dimuat, jadi sebagian hal yang bisa Anda tanyakan mungkin tidak ada. Ini tidak berarti hal itu tidak tercatat.",
   askCouldNot:
     "Permintaan Anda tidak dapat dimuat. Ini tidak berarti Anda belum membuat permintaan.",
   askYours: "Permintaan Anda",

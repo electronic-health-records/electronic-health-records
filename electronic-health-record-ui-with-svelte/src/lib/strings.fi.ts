@@ -441,6 +441,8 @@ export const FI: Strings = {
     "Tiedoissanne ei ole mitään, mistä voisi tehdä pyynnön. Tämä ei tarkoita, ettei mitään ole kirjattu.",
   askNotAvailable:
     "Korjauksen pyytäminen ei ole teille täällä mahdollista. Tämä ei tarkoita, että tietonne olisivat oikein.",
+  askSomeNotLoaded:
+    "Kaikkia tietojasi ei voitu ladata, joten jotakin, mistä voisit kysyä, voi puuttua. Se ei tarkoita, ettei sitä ole kirjattu.",
   askCouldNot:
     "Pyyntöjänne ei voitu ladata. Tämä ei tarkoita, ettette olisi tehnyt yhtään pyyntöä.",
   askYours: "Omat pyyntönne",

@@ -385,6 +385,8 @@ export const ZH_TW: Strings = {
   askSent: "您的請求已傳送。",
   askNoReadings: "您的記錄中沒有可詢問的內容。這並不表示沒有記錄過任何內容。",
   askNotAvailable: "您在此處無法要求更正。這並不表示您的記錄正確。",
+  askSomeNotLoaded:
+    "無法載入您的完整紀錄，因此您可以詢問的部分內容可能缺漏。這不代表這些內容沒有紀錄。",
   askCouldNot: "無法載入您的請求。這並不表示您沒有提出過。",
   askYours: "您的請求",
   askNone: "您沒有提出過請求。",

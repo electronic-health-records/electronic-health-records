@@ -428,6 +428,8 @@ export const ET: Strings = {
     "Teie tervisekaardil pole midagi, mille kohta küsida. See ei tähenda, et midagi pole kirja pandud.",
   askNotAvailable:
     "Parandust ei saa te siin taotleda. See ei tähenda, et teie tervisekaart on õige.",
+  askSomeNotLoaded:
+    "Kogu teie toimikut ei õnnestunud laadida, seega võib puududa midagi, mille kohta saaksite küsida. See ei tähenda, et seda pole kirja pandud.",
   askCouldNot:
     "Teie taotlusi ei õnnestunud laadida. See ei tähenda, et te pole ühtegi esitanud.",
   askYours: "Teie taotlused",

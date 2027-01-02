@@ -431,6 +431,8 @@ export const NL: Strings = {
     "Er is niets in uw dossier waarover u iets kunt vragen. Dit betekent niet dat er niets is vastgelegd.",
   askNotAvailable:
     "Om een correctie vragen is hier niet voor u beschikbaar. Dit betekent niet dat uw dossier juist is.",
+  askSomeNotLoaded:
+    "Niet uw hele dossier kon worden geladen, dus er kan iets ontbreken waarover u zou kunnen vragen. Dat betekent niet dat het niet is vastgelegd.",
   askCouldNot:
     "Uw verzoeken konden niet worden geladen. Dit betekent niet dat u er geen hebt gedaan.",
   askYours: "Uw verzoeken",

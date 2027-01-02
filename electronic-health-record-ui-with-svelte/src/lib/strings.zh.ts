@@ -399,6 +399,8 @@ export const ZH: Strings = {
   askSent: "您的请求已发送。",
   askNoReadings: "您的记录中没有可询问的内容。这并不表示没有记录过任何内容。",
   askNotAvailable: "您在此处无法要求更正。这并不表示您的记录正确。",
+  askSomeNotLoaded:
+    "未能加载您的全部记录，因此您可以询问的部分内容可能缺失。这并不表示这些内容没有记录。",
   askCouldNot: "无法加载您的请求。这并不表示您没有提出过。",
   askYours: "您的请求",
   askNone: "您没有提出过请求。",

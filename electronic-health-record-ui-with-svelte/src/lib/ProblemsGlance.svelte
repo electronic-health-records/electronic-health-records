@@ -43,7 +43,7 @@
     {const hidden = $derived(withheldText(list))}
     <p role="note">{TEXT.plIntro}</p>
     {#if hidden}<p><strong>{hidden}</strong></p>{/if}
-    {#if standing.length === 0}<p>{TEXT.anNone}</p>{/if}
+    {#if standing.length === 0 && !hidden}<p>{TEXT.anNone}</p>{/if}
     {#each ["current", "unsure"] as const as g (g)}
       {const entries = $derived(inGroup(g))}
       {#if entries.length > 0}
