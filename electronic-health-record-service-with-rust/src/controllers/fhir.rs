@@ -24,7 +24,7 @@ use crate::auth::{self, Agent};
 use crate::death::Answer;
 use crate::death_store;
 use crate::interop::fhir_patient::{
-    deceased_element, from_fhir_json, keep_no_middle_name, to_fhir, with_death,
+    DRILL_TAG_SYSTEM, deceased_element, from_fhir_json, keep_no_middle_name, to_fhir, with_death,
 };
 use crate::interop::{fhir_allergy, fhir_audit, fhir_condition, fhir_observation};
 use crate::observations_store::StoredObservation;
@@ -36,8 +36,8 @@ use axa::prelude::*;
 use axa::problem::Problem;
 use axum::{
     Extension,
-    extract::{Path, Query, RawQuery, Request},
-    http::{HeaderMap, HeaderValue, StatusCode, header},
+    extract::{FromRequestParts, Path, RawQuery, Request},
+    http::{HeaderMap, HeaderValue, StatusCode, header, request::Parts},
     middleware::{Next, from_fn},
     response::{IntoResponse, Response},
     routing::MethodRouter,
@@ -573,6 +573,55 @@ fn patient_from(
     Ok(read.patient)
 }
 
+/// Whether the body carries the tag this server puts on a drill record (EC-10).
+fn marked_as_drill(body: &str) -> bool {
+    serde_json::from_str::<serde_json::Value>(body)
+        .ok()
+        .and_then(|v| v.pointer("/meta/tag").and_then(|t| t.as_array().cloned()))
+        .is_some_and(|tags| {
+            tags.iter().any(|t| {
+                t.get("system").and_then(|s| s.as_str()) == Some(DRILL_TAG_SYSTEM)
+                    && t.get("code").and_then(|c| c.as_str()) == Some("drill")
+            })
+        })
+}
+
+/// The first search parameter given twice. `date` is meant to be repeated, to give a range.
+fn repeated_parameter(query: &str) -> Option<String> {
+    let pairs = serde_urlencoded::from_str::<Vec<(String, String)>>(query).ok()?;
+    let mut seen = std::collections::HashSet::new();
+    pairs
+        .into_iter()
+        .map(|(key, _)| key)
+        .find(|key| key != "date" && !seen.insert(key.clone()))
+}
+
+/// A query as one value for each name, refusing one given twice rather than keeping the last.
+fn once_each(query: &str) -> Result<HashMap<String, String>, String> {
+    if let Some(key) = repeated_parameter(query) {
+        return Err(format!(
+            "the search parameter {} is given more than once, which is not supported",
+            shown_name(&key)
+        ));
+    }
+    serde_urlencoded::from_str::<Vec<(String, String)>>(query)
+        .map(|pairs| pairs.into_iter().collect())
+        .map_err(|_| "the query could not be read".to_string())
+}
+
+/// The search parameters, each given once (`once_each`).
+pub(super) struct Once(pub(super) HashMap<String, String>);
+
+impl<S: Send + Sync> FromRequestParts<S> for Once {
+    type Rejection = Response;
+
+    async fn from_request_parts(parts: &mut Parts, _: &S) -> Result<Self, Self::Rejection> {
+        once_each(parts.uri.query().unwrap_or(""))
+            .map(Self)
+            .map_err(|m| outcome(StatusCode::BAD_REQUEST, "not-supported", &m))
+    }
+}
+
 /// `GET /fhir/R4/Patient/{id}`: the patient through [`patients::read_service`], so the gate, consent and audit row are
 /// the JSON route's. Carries a weak `ETag` for the version.
 pub(super) async fn read_patient(
@@ -596,7 +645,7 @@ pub(super) async fn search_patients(
     Extension(subject): Extension<Subject>,
     headers: HeaderMap,
     axum::extract::OriginalUri(uri): axum::extract::OriginalUri,
-    Query(params): Query<HashMap<String, String>>,
+    Once(params): Once,
 ) -> Response {
     let search = match search_from(&params) {
         Ok(s) => s,
@@ -642,6 +691,14 @@ async fn create_patient(
         Ok(p) => p,
         Err(r) => return *r,
     };
+    // This route creates real patients only. An update may send the mark back: it changes nothing there.
+    if marked_as_drill(&body) {
+        return outcome(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "not-supported",
+            "this resource is marked as a drill record and this route does not create one",
+        );
+    }
     let request = CreateRequest {
         patient,
         reason: None,
@@ -956,6 +1013,9 @@ async fn search_audit_events(
     RawQuery(raw): RawQuery,
 ) -> Response {
     let raw = raw.as_deref().unwrap_or(""); // no query string is an empty one
+    if let Err(m) = once_each(raw) {
+        return outcome(StatusCode::BAD_REQUEST, "not-supported", &m);
+    }
     let Ok(pairs) = serde_urlencoded::from_str::<Vec<(String, String)>>(raw) else {
         return outcome(
             StatusCode::BAD_REQUEST,
@@ -1210,7 +1270,7 @@ pub(super) async fn search_allergies(
     Extension(agent): Extension<Agent>,
     Extension(subject): Extension<Subject>,
     headers: HeaderMap,
-    Query(params): Query<HashMap<String, String>>,
+    Once(params): Once,
 ) -> Response {
     let retracted =
         match refuse_unknown(&params, &["patient", "verification-status"]).and_then(|()| {
@@ -1392,7 +1452,7 @@ pub(super) async fn search_conditions(
     Extension(agent): Extension<Agent>,
     Extension(subject): Extension<Subject>,
     headers: HeaderMap,
-    Query(params): Query<HashMap<String, String>>,
+    Once(params): Once,
 ) -> Response {
     let retracted =
         match refuse_unknown(&params, &["patient", "verification-status"]).and_then(|()| {
@@ -1598,7 +1658,7 @@ pub(super) async fn search_devices(
     Extension(agent): Extension<Agent>,
     Extension(subject): Extension<Subject>,
     headers: HeaderMap,
-    Query(params): Query<HashMap<String, String>>,
+    Once(params): Once,
 ) -> Response {
     implants_as(&ctx, &agent, &subject, &headers, &params, device_bundle).await
 }
@@ -1777,7 +1837,7 @@ pub(super) async fn search_immunizations(
     Extension(agent): Extension<Agent>,
     Extension(subject): Extension<Subject>,
     headers: HeaderMap,
-    Query(params): Query<HashMap<String, String>>,
+    Once(params): Once,
 ) -> Response {
     if let Err(m) = refuse_unknown(&params, &["patient"]) {
         return outcome(StatusCode::BAD_REQUEST, "not-supported", &m);
@@ -1820,7 +1880,7 @@ pub(super) async fn search_flags(
     Extension(agent): Extension<Agent>,
     Extension(subject): Extension<Subject>,
     headers: HeaderMap,
-    Query(params): Query<HashMap<String, String>>,
+    Once(params): Once,
 ) -> Response {
     if let Err(m) = refuse_unknown(&params, &["patient"]) {
         return outcome(StatusCode::BAD_REQUEST, "not-supported", &m);
@@ -1861,7 +1921,7 @@ pub(super) async fn search_observations(
     Extension(subject): Extension<Subject>,
     headers: HeaderMap,
     axum::extract::OriginalUri(uri): axum::extract::OriginalUri,
-    Query(params): Query<HashMap<String, String>>,
+    Once(params): Once,
 ) -> Response {
     // `cursor` and `limit` are this server's own, from the `next` link it gave.
     let retracted = match refuse_unknown(&params, &["patient", "status", "cursor", "limit"])
@@ -2679,6 +2739,62 @@ mod tests {
         assert_eq!(
             if_match_version(&with("W/\"x\"")).err().map(|r| r.status()),
             Some(StatusCode::BAD_REQUEST)
+        );
+    }
+
+    /// A former name, number or address has no place in the record, and stored without its `use` it reads as current.
+    #[test]
+    fn a_patient_body_with_a_former_value_is_refused_not_stored_as_current() {
+        for (element, entry) in [
+            ("name", r#"{"use":"old","family":"Jones"}"#),
+            ("telecom", r#"{"use":"old","system":"phone","value":"1"}"#),
+            ("address", r#"{"use":"old","postalCode":"AB1 2CD"}"#),
+            (
+                "identifier",
+                r#"{"use":"old","system":"urn:x","value":"1"}"#,
+            ),
+        ] {
+            let body = format!(r#"{{"resourceType":"Patient","{element}":[{entry}]}}"#);
+            let r = patient_from(&body, None, None).expect_err(element);
+            assert_eq!(r.status(), StatusCode::UNPROCESSABLE_ENTITY, "{element}");
+        }
+        let current = r#"{"resourceType":"Patient","name":[{"use":"official","family":"Smith"}]}"#;
+        assert!(patient_from(current, None, None).is_ok());
+    }
+
+    /// A drill record copied in through FHIR would become a real patient, and the mark cannot be changed after.
+    #[test]
+    fn a_body_marked_as_a_drill_record_is_known_for_one() {
+        let tagged = |code: &str| {
+            format!(
+                r#"{{"resourceType":"Patient","meta":{{"tag":[{{"system":"urn:ehr:record-kind","code":"{code}"}}]}}}}"#
+            )
+        };
+        assert!(marked_as_drill(&tagged("drill")));
+        assert!(!marked_as_drill(&tagged("temporary-identity")));
+        assert!(!marked_as_drill(r#"{"resourceType":"Patient"}"#));
+    }
+
+    /// FHIR reads a repeated parameter as "both" or "either"; keeping only the last answers another question.
+    #[test]
+    fn a_repeated_search_parameter_is_refused() {
+        assert_eq!(
+            repeated_parameter("given=Jane&given=Marie"),
+            Some("given".into())
+        );
+        assert_eq!(
+            repeated_parameter("patient=a&patient=b"),
+            Some("patient".into())
+        );
+        assert_eq!(repeated_parameter("family=Smith&given=Jane"), None);
+        assert_eq!(
+            repeated_parameter("date=ge2026-01-01&date=lt2026-02-01"),
+            None
+        );
+        assert!(once_each("family=Smith&family=Jones").is_err());
+        assert_eq!(
+            once_each("family=Smith%20Jones").unwrap()["family"],
+            "Smith Jones"
         );
     }
 

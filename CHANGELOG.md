@@ -4,6 +4,14 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2027-01-02 — Four FHIR faults: a failed read, a drill record made real, a former name made current, a lost filter (H-002, H-012, H-033)
+
+- **Fixed:** a contact system such as `mobile`, accepted by the JSON route, made the FHIR read of that patient, and any bundle holding them, answer 500. It is now written `other`.
+- **Fixed:** a drill record read from FHIR and created again became a real patient. That create is now refused.
+- **Fixed:** a former name, number or address (`use: old`) was stored as a current one. It is now refused.
+- **Fixed:** a repeated search parameter kept only the last value, so `patient=A&patient=B` on `AuditEvent` showed only B's trail. It is now refused.
+- **Not done or not verified:** other nested elements (`address.line`, `name.use` other than `old`) are still dropped without saying; whether they should be refused is a decision. The JSON route still accepts any contact system. Drill records already created through FHIR are not searched for.
+
 ## 2027-01-02 — The record's mobile apps keep "not viewable" in a search answer (H-002)
 
 - **Fixed:** both cores dropped `not_viewable`, so a search naming a patient whose record may not be shown read as an empty list, "found nobody", which invites a second record. `SearchOutcome` now carries it.

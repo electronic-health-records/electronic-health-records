@@ -264,7 +264,7 @@ pub fn to_fhir(stored: &Stored) -> Result<Resource, String> {
             "identifier".into(),
             p.identifiers
                 .iter()
-                .map(|i| json!({ "system": i.system, "value": i.value }))
+                .map(|i| json!({ "system": as_uri(&i.system), "value": i.value }))
                 .collect(),
         );
     }
@@ -318,7 +318,7 @@ pub fn to_fhir(stored: &Stored) -> Result<Resource, String> {
             "telecom".into(),
             p.telecom
                 .iter()
-                .map(|t| json!({ "system": t.system, "value": t.value }))
+                .map(|t| json!({ "system": contact_system(&t.system), "value": t.value }))
                 .collect(),
         );
     }
@@ -329,6 +329,20 @@ pub fn to_fhir(stored: &Stored) -> Result<Resource, String> {
     } else {
         Err(format!("the FHIR model rejects the result: {issues:?}"))
     }
+}
+
+/// A stored identifier system as a FHIR `uri`, which may hold no space: the JSON route does not require one.
+fn as_uri(system: &str) -> String {
+    system.split_whitespace().collect::<Vec<_>>().join("%20")
+}
+
+/// A stored contact system as one of FHIR's `ContactPoint.system` codes. The JSON route accepts any word, and an
+/// unknown one is `other`: refusing to write it would stop the whole record, and any bundle holding it, being read.
+fn contact_system(system: &str) -> &'static str {
+    ["phone", "fax", "email", "pager", "url", "sms"]
+        .into_iter()
+        .find(|code| system.eq_ignore_ascii_case(code))
+        .unwrap_or("other")
 }
 
 /// How deeply a resource's objects and arrays may nest. A `Patient` needs fewer than ten. Each level of the typed model
@@ -507,6 +521,17 @@ pub fn from_fhir_json(text: &str) -> Result<FromFhir, Unreadable> {
     if total_lost {
         dropped.push("patient-multipleBirthTotal".into());
     }
+    // The record cannot say a value is a former one, and stored without that it reads as current.
+    for element in ["name", "identifier", "address", "telecom"] {
+        let entries = raw.get(element).and_then(Value::as_array);
+        if entries
+            .into_iter()
+            .flatten()
+            .any(|e| e.get("use").and_then(Value::as_str) == Some("old"))
+        {
+            dropped.push(format!("{element}.use old"));
+        }
+    }
     let temporary_identity = raw
         .pointer("/meta/tag")
         .and_then(Value::as_array)
@@ -615,6 +640,34 @@ mod tests {
                 }],
             },
         }
+    }
+
+    /// The JSON route accepts any contact system and an identifier system with spaces in it. Neither may stop the
+    /// record being read, or fail the whole bundle it is in.
+    #[test]
+    fn a_contact_or_identifier_system_fhir_does_not_have_still_reads() {
+        let mut s = stored();
+        s.patient.telecom = vec![
+            Telecom {
+                system: "mobile".into(),
+                value: "07700 900001".into(),
+            },
+            Telecom {
+                system: "Email".into(),
+                value: "a@example.org".into(),
+            },
+        ];
+        s.patient.identifiers = vec![Identifier {
+            system: " urn:x local ".into(),
+            value: "7".into(),
+        }];
+        let json = serde_json::to_value(to_fhir(&s).unwrap()).unwrap();
+        assert_eq!(
+            json["telecom"][0],
+            json!({ "system": "other", "value": "07700 900001" })
+        );
+        assert_eq!(json["telecom"][1]["system"], "email");
+        assert_eq!(json["identifier"][0]["system"], "urn:x%20local");
     }
 
     #[test]
