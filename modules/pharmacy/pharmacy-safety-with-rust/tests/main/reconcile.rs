@@ -98,3 +98,16 @@ fn a_medicine_with_no_name_on_the_list_is_undecided_whatever_was_decided() {
     assert_eq!(r.undecided, list(&[""]));
     assert!(!r.complete);
 }
+
+/// RX-4: a medicine listed with no name is undecided, and a word for nothing is no name.
+#[test]
+fn a_medicine_listed_as_unknown_is_undecided_whatever_was_decided() {
+    for nameless in ["unknown", "N/A", "-"] {
+        let r = reconcile(
+            &list(&[nameless]),
+            &decisions(vec![(nameless, Decision::Continue)]),
+        );
+        assert!(r.decided.is_empty(), "{nameless:?}");
+        assert!(!r.complete, "{nameless:?}");
+    }
+}

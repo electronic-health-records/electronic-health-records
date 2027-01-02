@@ -4,6 +4,7 @@
 //! no reason, so that medicine is undecided too (it can arrive through serde, past any constructor). So is one with two
 //! decisions that differ, and one on the list with no name.
 
+use crate::blank::says_nothing;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -67,7 +68,7 @@ pub fn reconcile(before: &[String], decisions: &BTreeMap<String, Decision>) -> R
     let (decided, undecided): (Vec<String>, Vec<String>) = before
         .iter()
         .cloned()
-        .partition(|m| !m.is_empty() && by_name.get(m).is_some_and(|d| agreed(d)));
+        .partition(|m| !says_nothing(m) && by_name.get(m).is_some_and(|d| agreed(d)));
     let unexpected = by_name
         .keys()
         .filter(|k| !before.contains(k))

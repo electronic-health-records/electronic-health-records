@@ -1,5 +1,10 @@
 # Changelog — Pharmacy and medication safety
 
+## 2027-01-02 — A medicine listed as unknown is undecided
+
+- **Fixed (clinical, H-004):** `unknown` with the decision Continue was reconciled and could complete the list.
+- **Not done or not verified:** Reasons for a change or a stop still take any words. No clinician has reviewed the change.
+
 ## 2027-01-02 — A word for nothing is nothing
 
 - **Fixed:** `unknown` or `N/A` passed where a source or a person is required; only a blank was refused.\n- **Not done or not verified:** only words on the shared list are refused. Reasons (why something was not done) still accept any words. No clinician has reviewed it.
