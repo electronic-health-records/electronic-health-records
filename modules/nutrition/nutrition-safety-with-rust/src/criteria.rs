@@ -6,6 +6,7 @@
 //!
 //! This says what the criteria say. **It is not a diagnosis**: a clinician makes one.
 
+use crate::exact::{decimal, ratio, shifted};
 use crate::weight::Change;
 use serde::{Deserialize, Serialize};
 
@@ -158,10 +159,12 @@ pub struct Result {
 /// Body mass index from a weight and a height, or `None` when either is missing or is not a number above zero. Pure.
 #[must_use]
 pub fn bmi(kg: Option<f64>, height_cm: Option<f64>) -> Option<f64> {
-    let usable = |v: &f64| v.is_finite() && *v > 0.0_f64;
-    let kg = kg.filter(usable)?;
-    let metres = height_cm.filter(usable)? / 100.0_f64;
-    Some(kg / (metres * metres)).filter(usable)
+    let (kg, kg_places) = decimal(kg?)?;
+    let (cm, cm_places) = decimal(height_cm?)?;
+    // kg / (cm / 100)^2, with each number's decimals moved to the other side.
+    let above = shifted(kg, cm_places.checked_mul(2)?.checked_add(4)?)?;
+    let below = shifted(cm.checked_mul(cm)?, kg_places)?;
+    ratio(above, below).filter(|b| *b > 0.0_f64)
 }
 
 fn makes_sense(c: &Criteria) -> bool {

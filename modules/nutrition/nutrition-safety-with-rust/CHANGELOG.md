@@ -1,5 +1,10 @@
 # Changelog — nutrition-safety
 
+## Unreleased
+
+- **Fixed (clinical, 2027-01-02):** a weight loss of exactly 5, 10 or 20 percent could count as more than it, and a body mass index of exactly 20 as below it, because of binary floating point (H-008). 62.0 to 58.9 kg is now -5.0 percent.
+- **Not done or not verified:** not published to crates.io. Other suspected decimal boundaries in other modules are separate work. No clinician has reviewed it.
+
 ## 0.1.1 — 2026-12-25
 
 - **Fixed (clinical, 2026-12-25):** food was "may serve" for a patient whose allergy list says "unknown", or when an ingredient or the texture says so. It is Unknown (H-003).

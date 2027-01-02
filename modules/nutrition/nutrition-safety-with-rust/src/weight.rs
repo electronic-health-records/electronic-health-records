@@ -4,6 +4,7 @@
 //! they allow for, is something to check (a unit, a scale, the wrong patient) before anybody acts on it. An answer built on an
 //! estimated weight says so.
 
+use crate::exact::{decimal, ratio, shifted};
 use serde::{Deserialize, Serialize};
 
 /// How a weight was got.
@@ -77,6 +78,16 @@ fn check(reason: &str) -> Change {
     }
 }
 
+/// The change as a percentage of the earlier weight, from the decimals the weights are written in.
+fn percent_change(before: f64, after: f64) -> Option<f64> {
+    let (a, a_places) = decimal(before)?;
+    let (b, b_places) = decimal(after)?;
+    let places = a_places.max(b_places);
+    let a = shifted(a, places.checked_sub(a_places)?)?;
+    let b = shifted(b, places.checked_sub(b_places)?)?;
+    ratio(b.checked_sub(a)?.checked_mul(100)?, a)
+}
+
 /// The change from one weight to a later one. Pure.
 #[must_use]
 pub fn change(earlier: &Reading, later: &Reading, limits: &Limits) -> Change {
@@ -100,7 +111,9 @@ pub fn change(earlier: &Reading, later: &Reading, limits: &Limits) -> Change {
             "a weight is outside the plausible range: check it, its unit and the patient",
         );
     }
-    let percent = (after - before) / before * 100.0_f64;
+    let Some(percent) = percent_change(before, after) else {
+        return check("the weights cannot be compared: check them");
+    };
     if percent.abs() > limits.max_change_percent {
         return check("the change is larger than is plausible: weigh again");
     }

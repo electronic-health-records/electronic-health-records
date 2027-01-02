@@ -33,6 +33,7 @@
 )]
 
 mod blank;
+mod exact;
 
 pub mod content;
 pub mod criteria;

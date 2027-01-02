@@ -115,3 +115,23 @@ fn a_range_of_one_weight_can_be_used() {
     let same = change(&at(Some(80.0), 1), &at(Some(80.0), 11), &one);
     assert!(matches!(same, Change::Changed { .. }));
 }
+
+#[test]
+fn a_percentage_that_is_exact_in_decimals_is_exact() {
+    for (before, after, percent) in [
+        (62.0, 58.9, -5.0),
+        (61.0, 54.9, -10.0),
+        (58.0, 46.4, -20.0),
+        (80.4, 88.44, 10.0),
+    ] {
+        assert_eq!(
+            from_to(before, after),
+            Change::Changed {
+                percent,
+                days: 10,
+                estimated: false
+            },
+            "{before} to {after}"
+        );
+    }
+}

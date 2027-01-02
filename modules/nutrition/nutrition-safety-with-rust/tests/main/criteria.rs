@@ -299,3 +299,28 @@ fn only_the_figures_for_asia_with_a_low_index_leave_the_stage_open() {
     assert_eq!(assess(&general, &glim()).low_bmi, Met::Yes);
     assert_eq!(stage(&general), Some(Stage::Moderate));
 }
+
+#[test]
+fn a_body_mass_index_exactly_on_a_figure_is_not_below_it() {
+    for (kg, height_cm) in [(64.8, 180.0), (51.2, 160.0)] {
+        assert_eq!(
+            bmi(Some(kg), Some(height_cm)),
+            Some(20.0),
+            "{kg} at {height_cm}"
+        );
+        let f = Findings {
+            bmi: bmi(Some(kg), Some(height_cm)),
+            ..well()
+        };
+        assert_eq!(assess(&f, &glim()).low_bmi, Met::No);
+    }
+    // Every height from 100.0 to 220.0 cm, at a weight that gives exactly 20 or 22.
+    for tenths in (1000_u32..=2200).step_by(5) {
+        let cm = f64::from(tenths) / 10.0;
+        for on in [20_u32, 22] {
+            // kg = on * (cm / 100)^2, in exact decimal arithmetic.
+            let kg = f64::from(on * tenths * tenths) / 1_000_000.0;
+            assert_eq!(bmi(Some(kg), Some(cm)), Some(f64::from(on)), "{kg} at {cm}");
+        }
+    }
+}

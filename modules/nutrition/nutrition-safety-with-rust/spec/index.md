@@ -19,5 +19,6 @@
 
 - Pure: no IO, no clock, no randomness; the only dependency is `serde`. A rule that needs the time or the day takes it as an argument.
 - Every answer that can be "I do not know" has a variant for it, with a reason. It is never mapped to a normal, clear or done value.
+- A percentage of weight change and a body mass index are worked out from the decimals the numbers are written in, in integers, and divided once, so that a result exactly on a figure is on it.
 - Arithmetic is checked: the lints in `src/lib.rs` deny unchecked arithmetic, `unwrap`, `expect`, `panic` and indexing outside tests.
 - Tests of the rules use invented numbers. Those of `criteria` test each edge of the published figures.
