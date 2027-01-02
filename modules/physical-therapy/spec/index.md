@@ -27,7 +27,7 @@ Treatment by hand or exercise can harm somebody whose pain comes from a break, a
 | Id | Requirement |
 |---|---|
 | PHT-1 | Every sign that the caller's rule names has to have been answered "no" within the rule's time. One that nobody asked about, or that the person could not answer, is listed and the answer is Unknown. A "no" given before or at the moment the person could not answer no longer counts. |
-| PHT-2 | A "yes" stops treatment until a later "no", however old it is and whatever else is not known. |
+| PHT-2 | A "yes" stops treatment until a later "no", however old it is and whatever else is not known. This holds for a "yes" stamped later than now. |
 | PHT-3 | The help that somebody needs is known only from an assessment that a named person made within the caller's time, with nothing having happened since. Otherwise it is Unknown. |
 | PHT-4 | People and equipment that are short are told by number and by name. |
 | PHT-5 | No clinical content is built in. |

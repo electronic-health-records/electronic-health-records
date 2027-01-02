@@ -135,3 +135,20 @@ fn a_no_is_not_current_once_somebody_could_not_say_at_or_after_it() {
     ];
     assert_eq!(warning(&answered_since, &rule(), 1000), Warning::NoneFound);
 }
+
+/// PHT-2: a "yes" stops treatment. One written by a device whose clock runs ahead is still a "yes".
+#[test]
+fn a_yes_stamped_after_now_still_stops_treatment() {
+    let list = [
+        said("alpha", Some(false), 900),
+        said("alpha", Some(true), 1001),
+        said("beta", Some(false), 1000),
+    ];
+    assert_eq!(
+        warning(&list, &rule(), 1000),
+        Warning::Stop {
+            signs: names(&["alpha"]),
+            not_known: names(&[]),
+        }
+    );
+}

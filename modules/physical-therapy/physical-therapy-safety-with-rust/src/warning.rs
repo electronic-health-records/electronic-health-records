@@ -63,14 +63,12 @@ pub fn warning(answers: &[Answer], rule: &Rule, now: i64) -> Warning {
     let mut signs = Vec::new();
     let mut not_known = Vec::new();
     for sign in &rule.signs {
-        let said = || {
-            answers
-                .iter()
-                .filter(|a| norm(&a.sign) == norm(sign) && a.at_unix <= now)
-        };
+        let about = || answers.iter().filter(|a| norm(&a.sign) == norm(sign));
+        let said = || about().filter(|a| a.at_unix <= now);
         let last = |has: bool| {
-            said()
-                .filter(|a| a.has == Some(has))
+            // A "yes" stamped later than now is a clock that runs ahead, and no less a "yes".
+            about()
+                .filter(|a| a.has == Some(has) && (has || a.at_unix <= now))
                 .map(|a| a.at_unix)
                 .max()
         };
