@@ -31,6 +31,7 @@
     )
 )]
 
+mod blank;
 pub mod cumulative;
 pub mod cycle;
 #[path = "../../../decimal_sum.rs"]

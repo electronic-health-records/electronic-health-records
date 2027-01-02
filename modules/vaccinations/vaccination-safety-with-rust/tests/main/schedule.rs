@@ -394,3 +394,13 @@ fn a_dose_that_may_be_left_out_and_cannot_be_offered_in_its_age_does_not_end_the
     let s = standing(Some(BORN), &doses(&[1060]), &schedule, 1070);
     assert_eq!(s.next, Next::NotYet { from_day: 1200 });
 }
+
+#[test]
+fn a_word_for_nothing_is_no_source_for_a_schedule() {
+    let unsourced = Schedule {
+        source: "N/A".into(),
+        ..two_doses()
+    };
+    let got = standing(Some(BORN), &doses(&[1100]), &unsourced, 1120);
+    assert!(unknown(&got), "{got:?}");
+}

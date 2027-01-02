@@ -158,3 +158,16 @@ fn an_agent_is_the_same_whatever_its_capitals() {
     let answer = total(&whole(), &[given], 50.0, &limit);
     assert!(matches!(answer, Total::Over { .. }), "{answer:?}");
 }
+
+#[test]
+fn a_word_for_nothing_is_no_source_and_established_no_history() {
+    let unnamed = History::Whole {
+        by: "unknown".into(),
+    };
+    assert!(is_unknown(&total(&unnamed, &[], 1.0, &lifetime())));
+    let unsourced = Lifetime {
+        source: "N/A".into(),
+        ..lifetime()
+    };
+    assert!(is_unknown(&total(&whole(), &[], 1.0, &unsourced)));
+}

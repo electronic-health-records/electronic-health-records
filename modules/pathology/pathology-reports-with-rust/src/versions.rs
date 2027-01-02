@@ -1,5 +1,6 @@
 //! The version of a report that counts, and who has read only an older one.
 
+use crate::blank::says_nothing;
 use serde::{Deserialize, Serialize};
 
 /// One version.
@@ -108,7 +109,7 @@ pub fn behind(versions: &[Version], readings: &[Reading]) -> Result<Vec<Behind>,
     let place = |r: &Reading| line.iter().position(|v| v.id == r.version);
     if readings
         .iter()
-        .any(|r| r.by.trim().is_empty() || place(r).is_none())
+        .any(|r| says_nothing(&r.by) || place(r).is_none())
     {
         return Err("a reading names no person or no version that is there".to_string());
     }

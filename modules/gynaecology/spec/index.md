@@ -26,11 +26,11 @@ Two questions are often answered by a guess: is this person pregnant, and is the
 
 | Id | Requirement |
 |---|---|
-| GYN-1 | Somebody is "not pregnant" only by evidence that still holds: a negative test within the caller's time, what the person said if the caller accepts that, or a recorded reason why it cannot be, with who recorded it. Otherwise they "may be". |
+| GYN-1 | Somebody is "not pregnant" only by evidence that still holds: a negative test within the caller's time, what the person said if the caller accepts that, or a recorded reason why it cannot be, with who recorded it. Otherwise they "may be". A word for nothing (`unknown`, `N/A`) names nobody and is no source. |
 | GYN-2 | A pregnancy on record stands until its end is recorded. Later evidence against it, with no end recorded, does not remove it: they may be. |
 | GYN-3 | Nothing is worked out from age or from recorded sex. Neither is an input. |
 | GYN-4 | A next test is counted from the newest one that could be read. One that could not be read needs a repeat, one with no result is waited for, and a result the caller gives no interval for needs a person. |
-| GYN-5 | Recall stops only for a reason, given by a named person. |
+| GYN-5 | Recall stops only for a reason, given by a named person. A word for nothing (`unknown`, `N/A`) names nobody and is no source. |
 | GYN-6 | No clinical content is built in. |
 
 ## Open questions

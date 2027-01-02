@@ -133,3 +133,13 @@ fn a_newer_result_is_the_same_check_whatever_its_capitals() {
     newer.name = " Count ".into();
     assert!(stopped(&at(&[check(15.0, 4990), newer])));
 }
+
+#[test]
+fn a_word_for_nothing_is_no_source_for_a_protocol() {
+    let unsourced = Protocol {
+        source: "N/A".into(),
+        ..protocol()
+    };
+    let got = readiness(&unsourced, &Previous::None, &[check(15.0, 5000)], 5000);
+    assert!(!got.is_clear(), "{got:?}");
+}

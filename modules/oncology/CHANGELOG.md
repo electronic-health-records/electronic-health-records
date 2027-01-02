@@ -1,5 +1,9 @@
 # Changelog — Oncology
 
+## 2027-01-02 — A word for nothing is nothing
+
+- **Fixed:** `unknown` or `N/A` passed where a source or a person is required; only a blank was refused.\n- **Not done or not verified:** only words on the shared list are refused. Reasons (why something was not done) still accept any words. No clinician has reviewed it.
+
 ## 2027-01-02 — A name that differs only in capitals is the same check or agent
 
 - **Fixed (clinical):** a newer out-of-limit result named with other capitals was ignored and an older passing one used, so the cycle came out clear (H-001). A lifetime dose recorded with other capitals gave Unknown, not Over.

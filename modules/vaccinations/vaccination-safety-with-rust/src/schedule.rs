@@ -166,7 +166,7 @@ fn same(a: &str, b: &str) -> bool {
 }
 
 fn check_schedule(schedule: &Schedule) -> Result<(), &'static str> {
-    if schedule.course.trim().is_empty() || schedule.source.trim().is_empty() {
+    if schedule.course.trim().is_empty() || says_nothing(&schedule.source) {
         return Err("the schedule names no course or no source");
     }
     let usable = |s: &Step| {

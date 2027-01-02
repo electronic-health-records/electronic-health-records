@@ -1,5 +1,6 @@
 //! When is the next screening test due? From the newest test that could be read, by intervals the caller supplies.
 
+use crate::blank::says_nothing;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -69,7 +70,7 @@ pub fn recall(
         reason: reason.to_string(),
     };
     if let Some(s) = stopped {
-        return if s.reason.trim().is_empty() || s.by.trim().is_empty() {
+        return if s.reason.trim().is_empty() || says_nothing(&s.by) {
             person("recall was stopped with no reason, or by nobody")
         } else {
             Recall::Stopped

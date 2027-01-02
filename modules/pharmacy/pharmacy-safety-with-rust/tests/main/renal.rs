@@ -100,3 +100,15 @@ fn a_rule_with_no_source_gives_no_limit() {
         Limit::Unknown { .. }
     ));
 }
+
+#[test]
+fn a_word_for_nothing_is_no_source_for_a_renal_rule() {
+    let mut unsourced = rules();
+    for rule in &mut unsourced {
+        rule.source = "N/A".into();
+    }
+    assert!(matches!(
+        limit(Some(10.0), &unsourced),
+        Limit::Unknown { .. }
+    ));
+}

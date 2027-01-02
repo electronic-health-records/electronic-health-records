@@ -3,6 +3,7 @@
 //! The answer lists stops and unknowns apart, and a cycle is clear only when there is neither. Clear means that nothing
 //! recorded is against it. It is not advice to treat: a person decides.
 
+use crate::blank::says_nothing;
 use serde::{Deserialize, Serialize};
 
 /// One check before a cycle, such as a blood count.
@@ -91,7 +92,7 @@ fn finding(about: &str, why: &str) -> Finding {
 }
 
 fn unusable(protocol: &Protocol) -> Option<&'static str> {
-    if protocol.source.trim().is_empty() {
+    if says_nothing(&protocol.source) {
         return Some("the protocol does not say where it comes from");
     }
     if protocol.least_seconds_between_cycles <= 0 {

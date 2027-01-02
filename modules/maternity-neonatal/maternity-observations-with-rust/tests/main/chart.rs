@@ -290,3 +290,10 @@ fn a_chart_with_no_source_scores_nothing() {
     let scored = score(&unsourced, &both(12.0, 6.0));
     assert_eq!((scored.total, scored.trigger), (None, Trigger::Unknown));
 }
+
+#[test]
+fn a_word_for_nothing_is_no_source() {
+    let mut unsourced = chart();
+    unsourced.source = "N/A".into();
+    assert!(!validate(&unsourced).is_empty());
+}

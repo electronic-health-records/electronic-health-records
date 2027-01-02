@@ -1,5 +1,9 @@
 # Changelog — Psychology
 
+## 2027-01-02 — A word for nothing is nothing
+
+- **Fixed:** `unknown` or `N/A` passed where a source or a person is required; only a blank was refused.\n- **Not done or not verified:** only words on the shared list are refused. Reasons (why something was not done) still accept any words. No clinician has reviewed it.
+
 ## 2026-12-24 — The module starts
 
 - **Added:** `psychology-measures` (`score`: a total or its range, and the answers that need somebody now; `change`: a change between two scores of one questionnaire). Three hazards, none accepted or closed.

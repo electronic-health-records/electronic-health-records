@@ -3,6 +3,7 @@
 //! A total is never made from blanks. An answer that needs somebody is raised by itself: a mild total does not hide it, and
 //! an unfinished questionnaire does not either.
 
+use crate::blank::says_nothing;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -73,7 +74,7 @@ impl Raised {
 }
 
 fn problem(q: &Questionnaire) -> Option<&'static str> {
-    if q.source.trim().is_empty() {
+    if says_nothing(&q.source) {
         return Some("the questionnaire does not say where it comes from");
     }
     if q.questions.is_empty() {

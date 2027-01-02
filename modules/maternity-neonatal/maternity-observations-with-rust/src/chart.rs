@@ -10,6 +10,7 @@
 //! already triggers, No only when the total is known and does not, and Unknown otherwise: a missing value never makes a
 //! chart quiet.
 
+use crate::blank::says_nothing;
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
@@ -110,7 +111,7 @@ fn finite(v: Option<f64>) -> bool {
 #[must_use]
 pub fn validate(chart: &Chart) -> Vec<String> {
     let mut problems = Vec::new();
-    if chart.source.trim().is_empty() {
+    if says_nothing(&chart.source) {
         problems.push("the chart has no source".to_string());
     }
     if chart.parameters.is_empty() {

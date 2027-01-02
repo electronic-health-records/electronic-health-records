@@ -1,5 +1,9 @@
 # Changelog — Maternity and neonatal
 
+## 2027-01-02 — A word for nothing is nothing
+
+- **Fixed:** `unknown` or `N/A` passed where a source or a person is required; only a blank was refused.\n- **Not done or not verified:** only words on the shared list are refused. Reasons (why something was not done) still accept any words. No clinician has reviewed it.
+
 ## 2027-01-02 — A chart with no source scores nothing
 
 - **Fixed (clinical):** such a chart could answer that no response was triggered.

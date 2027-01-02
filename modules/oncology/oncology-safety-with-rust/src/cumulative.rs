@@ -3,6 +3,7 @@
 //! What is on record is only the least that was given. The answer is Within only when somebody has established that the
 //! history is whole. A sum that is over the limit is Over, whole or not: more history can only add to it.
 
+use crate::blank::says_nothing;
 use crate::decimal_sum::Sum;
 use serde::{Deserialize, Serialize};
 
@@ -77,7 +78,7 @@ fn dose_ok(dose: f64) -> bool {
 /// The lifetime total with the next dose. Pure.
 #[must_use]
 pub fn total(history: &History, courses: &[Course], next: f64, lifetime: &Lifetime) -> Total {
-    if lifetime.source.trim().is_empty() || !dose_ok(lifetime.limit) {
+    if says_nothing(&lifetime.source) || !dose_ok(lifetime.limit) {
         return unknown("the limit has no source or is not a usable number");
     }
     if !dose_ok(next) {
@@ -105,7 +106,7 @@ pub fn total(history: &History, courses: &[Course], next: f64, lifetime: &Lifeti
         return unknown("the dose of a course is not known");
     }
     match history {
-        History::Whole { by } if !by.trim().is_empty() => Total::Within {
+        History::Whole { by } if !says_nothing(by) => Total::Within {
             total: at_least,
             left: lifetime.limit - at_least,
         },

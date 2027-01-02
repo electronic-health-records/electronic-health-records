@@ -31,4 +31,5 @@
     )
 )]
 
+mod blank;
 pub mod chart;

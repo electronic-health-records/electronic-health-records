@@ -1,5 +1,6 @@
 //! May this person be pregnant? Never worked out from age or recorded sex: neither is an input.
 
+use crate::blank::says_nothing;
 use serde::{Deserialize, Serialize};
 
 /// What is known.
@@ -77,12 +78,12 @@ pub fn pregnancy(evidence: &[Evidence], holds: &Holds, now: i64) -> Pregnancy {
     let may_be = |reason: &str| Pregnancy::MayBe {
         reason: reason.to_string(),
     };
-    if holds.source.trim().is_empty() {
+    if says_nothing(&holds.source) {
         return may_be("nobody says where the rule comes from");
     }
     if evidence
         .iter()
-        .any(|e| e.at_unix > now || e.by.trim().is_empty())
+        .any(|e| e.at_unix > now || says_nothing(&e.by))
     {
         return may_be("something recorded is dated after now or does not say who recorded it");
     }

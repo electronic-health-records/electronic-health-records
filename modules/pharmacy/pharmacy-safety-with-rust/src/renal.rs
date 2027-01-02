@@ -3,6 +3,7 @@
 //! An eGFR that is missing or not a usable number gives **Unknown**, never "no adjustment". With no rules for the medicine
 //! the answer is Unknown too. When several rules apply the most restrictive (the smallest limit) wins.
 
+use crate::blank::says_nothing;
 use serde::{Deserialize, Serialize};
 
 /// One rule: below this eGFR the daily dose is limited.
@@ -48,7 +49,7 @@ pub fn limit(egfr: Option<f64>, rules: &[Rule]) -> Limit {
     if rules.is_empty() {
         return unknown("there is no renal rule for this medicine");
     }
-    if rules.iter().any(|r| r.source.trim().is_empty()) {
+    if rules.iter().any(|r| says_nothing(&r.source)) {
         return unknown("a renal rule has no source");
     }
     if rules.iter().any(|r| {

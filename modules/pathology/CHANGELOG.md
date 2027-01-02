@@ -1,5 +1,9 @@
 # Changelog — Pathology
 
+## 2027-01-02 — A word for nothing is nothing
+
+- **Fixed:** `unknown` or `N/A` passed where a source or a person is required; only a blank was refused.\n- **Not done or not verified:** only words on the shared list are refused. Reasons (why something was not done) still accept any words. No clinician has reviewed it.
+
 ## 2027-01-02 — A condition holds whatever the capitals
 
 - **Fixed:** an answer `Yes` did not meet a condition on `yes`, so the item that depends on it was never asked for.\n- **Not done or not verified:** other spellings of an answer (`y`) do not match.

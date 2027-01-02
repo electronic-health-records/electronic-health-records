@@ -31,5 +31,6 @@
     )
 )]
 
+mod blank;
 pub mod device;
 pub mod kidney;

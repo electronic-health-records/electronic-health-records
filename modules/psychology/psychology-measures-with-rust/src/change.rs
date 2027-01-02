@@ -1,5 +1,6 @@
 //! A change between two scores of one questionnaire, against the least change the caller says can be told from chance.
 
+use crate::blank::says_nothing;
 use serde::{Deserialize, Serialize};
 
 /// A score that was taken.
@@ -60,7 +61,7 @@ pub fn change(first: &Taken, second: &Taken, reading: &Reading) -> Change {
     if first.at_unix >= second.at_unix {
         return not_comparable("the first is not before the second");
     }
-    if reading.least_change == 0 || reading.source.trim().is_empty() {
+    if reading.least_change == 0 || says_nothing(&reading.source) {
         return not_comparable("the least change is nothing or has no source");
     }
     let by = first.total.abs_diff(second.total);

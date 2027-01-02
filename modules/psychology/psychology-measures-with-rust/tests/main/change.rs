@@ -79,3 +79,12 @@ fn a_reading_that_cannot_be_used_compares_nothing() {
     assert!(none(&change(&taken(10, 1), &taken(20, 2), &zero)));
     assert!(none(&change(&taken(10, 1), &taken(20, 2), &nowhere)));
 }
+
+#[test]
+fn a_word_for_nothing_is_no_source_for_a_least_change() {
+    let unsourced = Reading {
+        source: "N/A".into(),
+        ..reading()
+    };
+    assert!(none(&change(&taken(10, 1), &taken(20, 2), &unsourced)));
+}

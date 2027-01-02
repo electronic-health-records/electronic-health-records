@@ -156,3 +156,11 @@ fn it_round_trips_through_json() {
         form()
     );
 }
+
+#[test]
+fn a_word_for_nothing_is_no_source_for_a_questionnaire() {
+    let mut unsourced = form();
+    unsourced.source = "unknown".into();
+    let got = total(&unsourced, &answers(&[("a", 2), ("b", 3), ("danger", 0)]));
+    assert!(!matches!(got, Total::Is(_)), "{got:?}");
+}

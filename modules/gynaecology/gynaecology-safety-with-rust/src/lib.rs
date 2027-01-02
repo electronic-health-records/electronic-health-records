@@ -31,5 +31,6 @@
     )
 )]
 
+mod blank;
 pub mod pregnancy;
 pub mod recall;

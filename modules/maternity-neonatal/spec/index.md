@@ -26,7 +26,7 @@ A woman or a newborn can deteriorate quickly and the signs are easy to miss on a
 
 | Id | Requirement |
 |---|---|
-| MAT-1 | A chart with no source, blank or repeated parameter names, missing bands, gaps, overlaps, backwards bands or uncovered ends is unusable and scores nothing. |
+| MAT-1 | A chart with no source, blank or repeated parameter names, missing bands, gaps, overlaps, backwards bands or uncovered ends is unusable and scores nothing. A word for nothing (`unknown`, `N/A`) names nobody and is no source. |
 | MAT-2 | Missing, non-finite, wrong-unit and duplicate observations score nothing. Names match exactly. List each unmatched name once, unscored with a reason, in name order after the chart parameters. Any unscored entry withholds the total. The floor and any trigger it establishes still stand. |
 | MAT-3 | A missing observation never makes a chart quiet: the trigger is Yes if the floor already triggers, No only when the total is known and below, and Unknown otherwise. |
 | MAT-4 | A band includes its lower limit and excludes its upper limit. |

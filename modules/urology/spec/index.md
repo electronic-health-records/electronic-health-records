@@ -26,7 +26,7 @@ A stent that nobody took out can cost a kidney years later, and an operation on 
 
 | Id | Requirement |
 |---|---|
-| URO-1 | A device is out only when somebody recorded that it came out, not before it was put in. Otherwise it stays on the list. |
+| URO-1 | A device is out only when somebody recorded that it came out, not before it was put in. Otherwise it stays on the list. A word for nothing (`unknown`, `N/A`) names nobody and is no source. |
 | URO-2 | A device with no time to come out, or that was put in at a time nobody knows, is on the list as not planned. It is never "in time". |
 | URO-3 | The list puts what is overdue first, then what is not planned, then what is in time, by its date. |
 | URO-4 | Before an operation on one kidney the other is said to work only when that is recorded. Absent, not working and not known are told apart, and a side nobody named is told. |

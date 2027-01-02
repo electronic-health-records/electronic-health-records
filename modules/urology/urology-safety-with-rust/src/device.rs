@@ -1,5 +1,6 @@
 //! Temporary devices, such as stents and catheters: each stays on the list until somebody records that it came out.
 
+use crate::blank::says_nothing;
 use serde::{Deserialize, Serialize};
 
 /// A device came out.
@@ -49,7 +50,7 @@ pub enum Standing {
 #[must_use]
 pub fn standing(device: &Device, now: i64) -> Standing {
     if let Some(removed) = &device.removed
-        && !removed.by.trim().is_empty()
+        && !says_nothing(&removed.by)
         && removed.at_unix <= now
         && device
             .put_in_unix

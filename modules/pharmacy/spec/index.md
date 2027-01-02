@@ -28,7 +28,7 @@ Medicines are the largest source of avoidable harm. This module starts with the 
 |---|---|
 | RX-1 | Allergies not asked about, or listed as present but not named, are Unknown, never Clear. So is a list with a blank beside the names, unless a name matches, and a medicine with no name. A word for nothing, such as "unknown" or "N/A", is a blank. |
 | RX-2 | A medicine the knowledge base does not mention is unchecked, never clear of interactions. So is a medicine with no name: it is listed once, as an empty string, and a blank in the knowledge base matches none. |
-| RX-3 | A renal limit with no eGFR, an unusable eGFR, no rule or a rule with no source is Unknown, never "no adjustment"; the most restrictive rule wins. |
+| RX-3 | A renal limit with no eGFR, an unusable eGFR, no rule or a rule with no source is Unknown, never "no adjustment"; the most restrictive rule wins. A word for nothing (`unknown`, `N/A`) names nobody and is no source. |
 | RX-4 | A medicine nobody decided about, changed or stopped with a blank reason, decided twice in different ways (names are compared ignoring case and spaces) or listed with no name, is undecided, never continued; a list from before that is empty is never complete. |
 | RX-5 | No clinical knowledge is built in. |
 

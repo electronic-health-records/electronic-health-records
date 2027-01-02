@@ -165,3 +165,18 @@ fn it_round_trips_through_json() {
     let json = serde_json::to_string(&e).unwrap();
     assert_eq!(serde_json::from_str::<Vec<Evidence>>(&json).unwrap(), e);
 }
+
+#[test]
+fn a_word_for_nothing_is_no_source_and_nobody() {
+    for word in ["unknown", "N/A", "?"] {
+        let unsourced = Holds {
+            source: word.into(),
+            ..holds()
+        };
+        let got = pregnancy(&[on(What::NegativeTest, 1000)], &unsourced, 1000);
+        assert!(may_be(&got), "{word}");
+        let mut unnamed = on(What::NegativeTest, 1000);
+        unnamed.by = word.into();
+        assert!(may_be(&of(&[unnamed])), "{word}");
+    }
+}

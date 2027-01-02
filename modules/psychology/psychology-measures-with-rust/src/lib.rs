@@ -31,5 +31,6 @@
     )
 )]
 
+mod blank;
 pub mod change;
 pub mod score;

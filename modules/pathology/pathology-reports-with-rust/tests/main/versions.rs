@@ -126,3 +126,8 @@ fn it_round_trips_through_json() {
         three()
     );
 }
+
+#[test]
+fn a_word_for_nothing_read_nothing() {
+    assert!(behind(&three(), &[read("3", "unknown")]).is_err());
+}

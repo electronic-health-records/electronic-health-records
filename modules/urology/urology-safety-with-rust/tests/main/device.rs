@@ -102,3 +102,11 @@ fn it_round_trips_through_json() {
     let json = serde_json::to_string(&d).unwrap();
     assert_eq!(serde_json::from_str::<Device>(&json).unwrap(), d);
 }
+
+#[test]
+fn a_word_for_nothing_took_no_device_out() {
+    assert_eq!(
+        standing(&removed(150, "unknown"), 300),
+        Standing::Overdue { since_unix: 200 }
+    );
+}

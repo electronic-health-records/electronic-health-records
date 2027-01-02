@@ -110,3 +110,13 @@ fn recall_stops_only_for_a_reason_and_by_somebody() {
     assert!(needs_a_person(&stop(" ", "ann")));
     assert!(needs_a_person(&stop("they asked", "")));
 }
+
+#[test]
+fn a_word_for_nothing_stops_no_recall() {
+    let stopped = Stopped {
+        reason: "moved away".into(),
+        by: "unknown".into(),
+    };
+    let got = recall(&[], Some(&stopped), &BTreeMap::new(), 100);
+    assert!(needs_a_person(&got), "{got:?}");
+}
