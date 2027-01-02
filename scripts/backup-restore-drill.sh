@@ -87,6 +87,11 @@ if [ "$SOURCE_URL" = "$TARGET_URL" ]; then
   exit 2
 fi
 
+if [ -n "$KEEP_DUMP" ] && [ -e "$KEEP_DUMP" ]; then
+  echo "error: refusing to write over $KEEP_DUMP: give --keep-dump a path that does not exist" >&2
+  exit 2
+fi
+
 need_tool() {
   if ! command -v "$1" >/dev/null 2>&1; then
     echo "error: required tool not found in PATH: $1" >&2
@@ -160,6 +165,13 @@ if [ "$in_target" != "0" ]; then
   exit 2
 fi
 
+# A source with no patient record is the wrong database: two empty ones compare as the same.
+has_record="$(psql "$SOURCE_URL" -X -Atq -v ON_ERROR_STOP=1 -c "SELECT to_regclass('public.patient_versions') IS NOT NULL AND to_regclass('public.audit_events') IS NOT NULL;")"
+if [ "$has_record" != t ]; then
+  echo "error: the source is not a patient record: it has no patient_versions or audit_events table" >&2
+  exit 1
+fi
+
 STARTED_AT="$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
 fingerprint "$SOURCE_URL" >"$WORK/source-before"
 DUMP_START="$(date +%s)"
@@ -229,7 +241,9 @@ if [ -n "$SERVICE_BINARY" ]; then
     sleep 1
   done
   if [ -n "$VERIFY_TOKEN" ]; then
-    code="$(curl -sS -o "$WORK/verify" -w '%{http_code}' -H "Authorization: Bearer ${VERIFY_TOKEN}" "$base/api/audit/verify" 2>/dev/null)" || code=000
+    # The token goes to curl on its standard input, so that no process list shows it.
+    code="$(printf 'header = "authorization: Bearer %s"\n' "$VERIFY_TOKEN" |
+      curl -sS -K - -o "$WORK/verify" -w '%{http_code}' "$base/api/audit/verify" 2>/dev/null)" || code=000
   else
     code="$(curl -sS -o "$WORK/verify" -w '%{http_code}' "$base/api/audit/verify" 2>/dev/null)" || code=000
   fi

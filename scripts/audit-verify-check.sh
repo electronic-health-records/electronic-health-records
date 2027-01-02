@@ -11,17 +11,26 @@
 #   1  tampering found: a row was altered, removed or added (409); an incident, see the runbook
 #   2  rows could not be checked because the service does not hold their key (424); a key problem, not tampering
 #   3  no verdict: the service could not be reached, refused (401, 403, 5xx) or answered something else; the chain
-#      was not checked
+#      was not checked; also a setting that is missing, or an intact answer that could not be written to the log
 # The token is passed to curl on its standard input, so it is in no command line a process list shows.
 set -u
-api=${EHR_API:?set EHR_API, the base address of the service}
-token_command=${EHR_AUDIT_TOKEN_COMMAND:?set EHR_AUDIT_TOKEN_COMMAND, a command that prints a bearer token with the auditor role}
-log=${EHR_AUDIT_VERIFY_LOG:?set EHR_AUDIT_VERIFY_LOG, the file the result is appended to}
+# Not ${VAR:?}: its exit status is 1 in some shells and 2 in others, which here mean tampering and a key not held.
+unset_setting() {
+  echo "audit-verify-check: no verdict: set $1, $2" >&2
+  exit 3
+}
+api=${EHR_API:-}
+token_command=${EHR_AUDIT_TOKEN_COMMAND:-}
+log=${EHR_AUDIT_VERIFY_LOG:-}
+[ -n "$api" ] || unset_setting EHR_API "the base address of the service"
+[ -n "$token_command" ] || unset_setting EHR_AUDIT_TOKEN_COMMAND "a command that prints a bearer token with the auditor role"
+[ -n "$log" ] || unset_setting EHR_AUDIT_VERIFY_LOG "the file the result is appended to"
+recorded=yes
 
 now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 record() { # status, body
   printf '%s %s %s\n' "$now" "$1" "$(printf '%s' "$2" | tr -d '\r\n')" >>"$log" ||
-    echo "audit-verify-check: could not append to $log" >&2
+    { echo "audit-verify-check: could not append to $log" >&2; recorded=no; }
 }
 
 if ! token=$(sh -c "$token_command") || [ -z "$token" ]; then
@@ -41,7 +50,11 @@ record "$status" "$body"
 case $status in
   200)
     # Only the service's own words count: a proxy or a maintenance page can answer 200 to anything.
-    if grep -q '"intact": *true' "$body_file"; then exit 0; fi
+    if grep -q '"intact": *true' "$body_file"; then
+      [ "$recorded" = yes ] && exit 0
+      echo "audit-verify-check: the chain is intact, but the result was not recorded" >&2
+      exit 3
+    fi
     echo "audit-verify-check: no verdict: 200, but the answer does not say the chain is intact: $body" >&2
     exit 3
     ;;

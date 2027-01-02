@@ -31,6 +31,21 @@ if sh "$SCRIPT" \
   exit 1
 fi
 
+# 4b. A dump is never written over a file that is there: it keeps that file's mode, and a dump that fails destroys it.
+old="$(mktemp)"
+echo earlier >"$old"
+code=0
+sh "$SCRIPT" --source-url "postgres://a@127.0.0.1:1/a" --target-url "postgres://a@127.0.0.1:1/b" --keep-dump "$old" \
+  --dry-run >/dev/null 2>&1 || code=$?
+[ "$code" = 2 ] && [ "$(cat "$old")" = earlier ] || { echo "FAIL: --keep-dump on an existing file: exit $code" >&2; exit 1; }
+rm -f "$old"
+
+# 4c. The auditor's token reaches curl on its standard input, never in a command line a process list shows.
+if grep -q 'curl .*VERIFY_TOKEN' "$SCRIPT"; then
+  echo "FAIL: the token is on curl's command line" >&2
+  exit 1
+fi
+
 # 5. Distinct URLs in --dry-run succeed and print the verification plan.
 plan="$(sh "$SCRIPT" \
   --source-url "postgres://user:pass@127.0.0.1:5432/ehr" \
@@ -151,6 +166,13 @@ if grep -q '^DB_URL_FILE=' "$logs/service.env"; then
   exit 1
 fi
 echo "ok: the service gets the restored database alone"
+
+# 7b. A source that holds no patient record is the wrong database, not a drill that passes.
+sql postgres "CREATE DATABASE blank_db"
+sql postgres "CREATE DATABASE t11"
+code=0
+out="$(sh "$SCRIPT" --source-url "$server/blank_db" --target-url "$server/t11" 2>&1)" || code=$?
+expect "a source with no patient record fails" 1 "not a patient record"
 
 # 8. A target with anything in it, the source under another spelling among them, is not written to.
 code=0

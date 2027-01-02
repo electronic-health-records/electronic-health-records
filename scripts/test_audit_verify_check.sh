@@ -52,8 +52,36 @@ check "a refusal is no verdict" 403 3 ' 403 ' 'echo t0ken'
 check "a 200 that does not say the chain is intact is no verdict" page 3 ' 200 <html>' 'echo t0ken'
 check "a wrong token is no verdict" 200 3 ' 401 ' 'echo other'
 check "a token command that fails is no verdict" 200 3 ' none .*no token' 'false'
+# A clean answer that could not be written down is not a clean run: the saved head values are the checkpoints.
+echo 200 >"$tmp/want"
+code=0
+EHR_API="http://127.0.0.1:$port" EHR_AUDIT_TOKEN_COMMAND='echo t0ken' EHR_AUDIT_VERIFY_LOG="$tmp/no/such/log" \
+  sh scripts/audit-verify-check.sh >/dev/null 2>&1 || code=$?
+if [ "$code" -eq 3 ]; then echo "ok: a result that cannot be recorded is not clean"; else
+  echo "FAIL: a result that cannot be recorded exits $code, wanted 3"
+  fails=$((fails + 1))
+fi
+echo 409 >"$tmp/want"
+code=0
+EHR_API="http://127.0.0.1:$port" EHR_AUDIT_TOKEN_COMMAND='echo t0ken' EHR_AUDIT_VERIFY_LOG="$tmp/no/such/log" \
+  sh scripts/audit-verify-check.sh >/dev/null 2>&1 || code=$?
+[ "$code" -eq 1 ] || { echo "FAIL: unrecorded tampering exits $code, wanted 1"; fails=$((fails + 1)); }
 kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null || true; pid=
 check "a service that cannot be reached is no verdict" 200 3 ' 000 ' 'echo t0ken'
+
+# A setting that is missing is no verdict (3), never 1, which says tampering, or 2, which says a key is not held.
+for missing in EHR_API EHR_AUDIT_TOKEN_COMMAND EHR_AUDIT_VERIFY_LOG; do
+  code=0
+  (
+    export EHR_API=http://127.0.0.1:1 EHR_AUDIT_TOKEN_COMMAND='echo t0ken' EHR_AUDIT_VERIFY_LOG="$tmp/unused"
+    unset "$missing"
+    sh scripts/audit-verify-check.sh >/dev/null 2>&1
+  ) || code=$?
+  if [ "$code" -eq 3 ]; then echo "ok: no $missing is no verdict"; else
+    echo "FAIL: no $missing exits $code, wanted 3"
+    fails=$((fails + 1))
+  fi
+done
 
 [ "$(wc -l <"$tmp/log")" -eq 8 ] || { echo "FAIL: one log line per run"; fails=$((fails + 1)); }
 grep -q 't0ken' "$tmp/log" && { echo "FAIL: the token was written to the log"; fails=$((fails + 1)); }
@@ -67,7 +95,7 @@ fi
 # OnFailure= under [Service] nobody was told of tampering. Each key must be in the section that takes it.
 units="$(awk '/^```ini$/ { on = 1; next } /^```$/ { on = 0 } on' operations/audit/verify-daily.md)"
 misplaced="$(printf '%s\n' "$units" | awk '
-  BEGIN { n = split("Unit.OnFailure Service.Type Service.Environment Service.ExecStart Timer.OnCalendar Timer.Persistent Install.WantedBy", k, " ")
+  BEGIN { n = split("Unit.OnFailure Service.Type Service.Environment Service.LogsDirectory Service.ExecStart Timer.OnCalendar Timer.Persistent Install.WantedBy", k, " ")
           for (i = 1; i <= n; i++) known[k[i]] = 1 }
   /^# \/etc\// { section = "none" }
   /^\[/ { section = substr($0, 2, length($0) - 2) }

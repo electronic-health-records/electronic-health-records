@@ -65,6 +65,8 @@ OnFailure=ehr-alert@%n.service
 
 [Service]
 Type=oneshot
+# Makes /var/log/ehr: a result that cannot be recorded is not a clean run (exit 3).
+LogsDirectory=ehr
 Environment=EHR_API=https://ehr.example
 Environment=EHR_AUDIT_VERIFY_LOG=/var/log/ehr/audit-verify.log
 Environment=EHR_AUDIT_TOKEN_COMMAND=/etc/ehr/auditor-token

@@ -4,6 +4,13 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2027-01-02 — The audit check and the restore drill no longer report the wrong thing
+
+- **Fixed:** `audit-verify-check.sh` with a setting missing exited 1 or 2, which mean tampering and a key not held. It is now 3, no verdict. An intact answer that could not be written to the log exited 0; it is now 3, and the sample unit makes the log directory.
+- **Fixed:** the restore drill passed with an empty or wrong source database. A source with no `patient_versions` or `audit_events` table now fails before the dump.
+- **Fixed:** the drill put the auditor's token on `curl`'s command line, and `--keep-dump` wrote over a file that was there, keeping its permissions. The token now goes on standard input, and an existing file is refused.
+- **Not done or not verified:** the database passwords in the drill's URLs are still visible in a process list. The sample units have not been run under systemd. The drill's token change is checked by reading the script, not by a run against a service.
+
 ## 2027-01-02 — A misspelled key in a consent or an allergy is refused, not dropped (H-006, H-018)
 
 - **Fixed:** `{"effect":"permit","actor":["nurse"]}` (for `actors`) was accepted as a permit for every role, and `until` (for `end`) as a consent with no end. A misspelled `criticality` on an allergy was lost with a 201. Both routes now answer 422.
