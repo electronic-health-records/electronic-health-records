@@ -76,6 +76,8 @@ pub enum ModelError {
     OpenEnrolments(u64),
     /// The pathway has changed since the version the caller's `If-Match` names.
     Changed,
+    /// A merge or an import would leave a sensitive pathway's content without its protection.
+    Unprotects,
     /// A database failure.
     Sqlx(sqlx::Error),
     /// Any other failure (a malformed pid, a payload that does not parse).
@@ -98,6 +100,10 @@ impl fmt::Display for ModelError {
                 "the pathway has changed since you read it; read it again and make your \
                  change to what is there now",
             ),
+            Self::Unprotects => f.write_str(
+                "this would leave a sensitive pathway without its protection; merge the other way round, or \
+                 change the care setting by hand if that is meant",
+            ),
             Self::Sqlx(e) => e.fmt(f),
             Self::Any(e) => e.fmt(f),
         }
@@ -107,7 +113,9 @@ impl fmt::Display for ModelError {
 impl std::error::Error for ModelError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
-            Self::EntityNotFound | Self::OpenEnrolments(_) | Self::Changed => None,
+            Self::EntityNotFound | Self::OpenEnrolments(_) | Self::Changed | Self::Unprotects => {
+                None
+            }
             Self::Sqlx(e) => Some(e),
             Self::Any(e) => Some(e.as_ref()),
         }
@@ -131,6 +139,10 @@ impl From<ModelError> for axa::Error {
             ModelError::Changed => Self::CustomError(
                 axum::http::StatusCode::PRECONDITION_FAILED,
                 axa::error::ErrorDetail::new("precondition_failed", e.to_string()),
+            ),
+            ModelError::Unprotects => Self::CustomError(
+                axum::http::StatusCode::CONFLICT,
+                axa::error::ErrorDetail::new("would_unprotect", e.to_string()),
             ),
             ModelError::Sqlx(e) => Self::Sqlx(e),
             ModelError::Any(e) => Self::Any(e),

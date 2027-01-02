@@ -35,6 +35,7 @@ use serde::{Deserialize, Serialize};
 use sqlx::{Connection as _, PgConnection, PgPool};
 use uuid::Uuid;
 
+use crate::auth::is_sensitive;
 use crate::entity_tag::IfMatch;
 use crate::merge::{MergeOutcome, merge_pathways};
 use crate::models::audit_logs::Model as AuditModel;
@@ -550,6 +551,16 @@ pub async fn create_on(
     actor: Option<&str>,
 ) -> ModelResult<(PathwayModel, AfterCommit)> {
     let model = PathwayModel::create(&mut *conn, pathway).await?;
+    created_on(conn, model, pathway, actor).await
+}
+
+/// The event and audit rows of a row just created.
+async fn created_on(
+    conn: &mut PgConnection,
+    model: PathwayModel,
+    pathway: &CarePathway,
+    actor: Option<&str>,
+) -> ModelResult<(PathwayModel, AfterCommit)> {
     if transport().is_outbox() {
         let env = envelope(
             EventKind::Created,
@@ -568,6 +579,29 @@ pub async fn create_on(
         pathway: pathway.clone(),
     };
     Ok((model, after))
+}
+
+/// Whether replacing `model`'s payload with `incoming` would take a sensitive pathway's protection away. For a write
+/// nobody looks at row by row, such as an import; a person editing one record may mean it.
+pub(crate) fn would_unprotect(model: &PathwayModel, incoming: &CarePathway) -> bool {
+    model
+        .to_pathway()
+        .is_ok_and(|stored| is_sensitive(&stored) && !is_sensitive(&keep_masked(incoming, &stored)))
+}
+
+/// [`create_on`] under a `pid` the caller names: an import row that carries its record's identity with it.
+///
+/// # Errors
+///
+/// As [`create_on`], and when the `pid` is held by a record that is retired.
+pub async fn create_with_pid_on(
+    conn: &mut PgConnection,
+    pid: Uuid,
+    pathway: &CarePathway,
+    actor: Option<&str>,
+) -> ModelResult<(PathwayModel, AfterCommit)> {
+    let model = PathwayModel::create_with_pid(&mut *conn, pid, pathway).await?;
+    created_on(conn, model, pathway, actor).await
 }
 
 /// Replace a care pathway's payload on the caller's open transaction
@@ -935,14 +969,20 @@ pub async fn merge_and_emit(
         (second, first)
     };
     let dup_name = duplicate.name.clone();
+    let duplicate_pathway = duplicate.to_pathway()?;
     let MergeOutcome {
         merged: merged_pathway,
         transferred,
     } = merge_pathways(
         &main.to_pathway()?,
-        &duplicate.to_pathway()?,
+        &duplicate_pathway,
         (&main_pid.to_string(), &dup_pid.to_string()),
     );
+    // The survivor keeps its own care setting, so a sensitive record merged into a plain one would be shown to
+    // all who may read the plain one (H-004).
+    if is_sensitive(&duplicate_pathway) && !is_sensitive(&merged_pathway) {
+        return Err(ModelError::Unprotects);
+    }
     let merged = main.update_data(&mut *txn, &merged_pathway).await?;
     duplicate.soft_delete(&mut *txn).await?;
     MergeRecordModel::record(

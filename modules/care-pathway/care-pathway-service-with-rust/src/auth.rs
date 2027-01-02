@@ -596,15 +596,24 @@ pub fn care_pathway_resource_attrs(
             vec![format!("{setting:?}").to_lowercase()],
         );
     }
-    let sensitive = matches!(
+    attrs.insert(
+        "sensitive_setting".to_string(),
+        vec![is_sensitive(pathway).to_string()],
+    );
+    attrs
+}
+
+/// Whether a pathway is one a reader needs more than the ordinary right to see: a mental health or palliative
+/// setting, or a mental health condition code.
+#[must_use]
+pub fn is_sensitive(pathway: &care_pathway_matcher::CarePathway) -> bool {
+    matches!(
         pathway.care_setting,
         Some(
             care_pathway_matcher::CareSetting::MentalHealth
                 | care_pathway_matcher::CareSetting::Palliative
         )
-    ) || pathway.condition_codes.iter().any(is_mental_health_code);
-    attrs.insert("sensitive_setting".to_string(), vec![sensitive.to_string()]);
-    attrs
+    ) || pathway.condition_codes.iter().any(is_mental_health_code)
 }
 
 /// Whether a condition code names a mental, behavioural or

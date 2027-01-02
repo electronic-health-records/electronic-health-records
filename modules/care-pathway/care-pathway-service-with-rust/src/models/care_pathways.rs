@@ -78,8 +78,20 @@ impl Model {
     ///
     /// When serialization or the insert fails.
     pub async fn create(db: impl Into<Db<'_>>, pathway: &MatchPathway) -> ModelResult<Self> {
+        Self::create_with_pid(db, Uuid::new_v4(), pathway).await
+    }
+
+    /// [`Self::create`] under a `pid` the caller names.
+    ///
+    /// # Errors
+    ///
+    /// When serialization or the insert fails, a `pid` already held among the reasons.
+    pub async fn create_with_pid(
+        db: impl Into<Db<'_>>,
+        pid: Uuid,
+        pathway: &MatchPathway,
+    ) -> ModelResult<Self> {
         let data = serde_json::to_value(pathway).map_err(|e| ModelError::Any(e.into()))?;
-        let pid = Uuid::new_v4();
         // Both digests from one call, so neither can be stamped without
         // the other (see `record_integrity::digests`).
         let digests = record_integrity::digests(&record_integrity::RecordInput {

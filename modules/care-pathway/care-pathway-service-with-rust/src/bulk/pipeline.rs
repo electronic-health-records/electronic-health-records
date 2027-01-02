@@ -318,8 +318,15 @@ async fn import_upsert_on(
 ) -> axa::Result<(PathwayModel, bool, streaming::AfterCommit)> {
     lock_stable_key(&mut *conn, key).await?;
     if let Some(existing) = find_existing(&mut *conn, key).await? {
+        if streaming::would_unprotect(&existing, pathway) {
+            return Err(crate::models::ModelError::Unprotects.into());
+        }
         let (saved, after) = streaming::update_on(&mut *conn, existing, pathway, actor).await?;
         Ok((saved, true, after))
+    } else if let StableKey::Pid(pid) = key {
+        let (saved, after) =
+            streaming::create_with_pid_on(&mut *conn, *pid, pathway, actor).await?;
+        Ok((saved, false, after))
     } else {
         let (saved, after) = streaming::create_on(&mut *conn, pathway, actor).await?;
         Ok((saved, false, after))
@@ -821,6 +828,53 @@ mod stable_key_lock_tests {
         let pid = stable_key_lock_string(&StableKey::Pid(Uuid::nil()));
         assert_ne!(pid, a);
         assert!(!stable_key_lock_string(&StableKey::Pid(Uuid::nil())).contains('\0'));
+    }
+
+    /// A file without the fields that mark a record sensitive must not take the protection away.
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL via DB_URL"]
+    async fn an_import_does_not_take_away_the_protection_of_a_sensitive_pathway() {
+        let db = connect().await;
+        let provider = format!("sens-{}", Uuid::new_v4());
+        let stored = CarePathway {
+            provider_id: Some(provider),
+            pathway_code: Some("MH-01".to_string()),
+            care_setting: Some(care_pathway_matcher::CareSetting::MentalHealth),
+            ..CarePathway::new("Crisis")
+        };
+        let key = resolve_stable_key(None, &stored).expect("a key");
+        import_upsert(&db, &key, &stored, None)
+            .await
+            .expect("create");
+        let partial = CarePathway {
+            care_setting: None,
+            ..stored.clone()
+        };
+        let refused = import_upsert(&db, &key, &partial, None)
+            .await
+            .expect_err("refused");
+        assert!(refused.to_string().contains("sensitive"), "{refused}");
+        import_upsert(&db, &key, &stored, None)
+            .await
+            .expect("the same again is no change of protection");
+    }
+
+    /// A row that names a `pid` nobody holds creates it under that `pid`, so the file again updates it.
+    #[tokio::test]
+    #[ignore = "requires a running PostgreSQL via DB_URL"]
+    async fn importing_one_pid_twice_gives_one_record() {
+        let db = connect().await;
+        let pid = Uuid::new_v4();
+        let pathway = CarePathway::new("Carried across");
+        let key = resolve_stable_key(Some(pid), &pathway).expect("a pid key");
+        let (first, updated) = import_upsert(&db, &key, &pathway, None)
+            .await
+            .expect("first");
+        assert_eq!((first.pid, updated), (pid, false));
+        let (again, updated) = import_upsert(&db, &key, &pathway, None)
+            .await
+            .expect("again");
+        assert_eq!((again.pid, updated), (pid, true));
     }
 
     /// Two upserts of one stable key give one row. The first runs in an

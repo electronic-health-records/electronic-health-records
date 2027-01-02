@@ -9,6 +9,14 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+- **Fixed (H-001):** a merge could give one provider's record another provider's `pathway_code`.
+- **Fixed (H-004):** a merge of a mental health or palliative pathway into one that is not, and an import file without
+  the fields that mark a record sensitive, took the protection away. Both are now refused.
+- **Fixed:** importing a row keyed only by a `pid` the registry did not hold made a new copy each time.
+- **Not done / not verified:** an import still clears every other field its file leaves out; identifiers are looked
+  up with their case as written; a survivor with a code and no provider still takes the duplicate's provider.
+  Records already merged or imported were not looked at. No clinician or governance officer has reviewed the refusal.
+
 ### Fixed — A change of access policy withdraws earlier exports (H-003)
 
 - Each export job keeps a digest of the ABAC policy. Status, list, download

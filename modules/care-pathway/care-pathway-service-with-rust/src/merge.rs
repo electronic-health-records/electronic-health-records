@@ -67,14 +67,14 @@ pub fn merge_pathways(
     merged.alternate_names = union_strings(&alt_seed, &duplicate.alternate_names);
 
     // Scalars: keep main's, else adopt the duplicate's.
-    merged.pathway_code = main
-        .pathway_code
-        .clone()
-        .or_else(|| duplicate.pathway_code.clone());
     merged.provider_id = main
         .provider_id
         .clone()
         .or_else(|| duplicate.provider_id.clone());
+    // A pathway code is its provider's: the survivor takes the duplicate's only when both are then one provider's.
+    if main.pathway_code.is_none() && merged.provider_id == duplicate.provider_id {
+        merged.pathway_code.clone_from(&duplicate.pathway_code);
+    }
     merged.provider_name = main
         .provider_name
         .clone()
@@ -220,6 +220,27 @@ mod tests {
         assert_eq!(out.merged.pathway_code.as_deref(), Some("MAIN-01")); // kept
         assert_eq!(out.merged.provider_id.as_deref(), Some("trust-9")); // adopted
         assert_eq!(out.merged.care_setting, Some(CareSetting::Inpatient)); // adopted
+    }
+
+    /// A pathway code is one provider's: it does not travel to another provider's record.
+    #[test]
+    fn a_pathway_code_is_adopted_only_with_its_provider() {
+        let mut main = CarePathway::new("P");
+        main.provider_id = Some("trust-a".into());
+        let mut dup = CarePathway::new("Q");
+        dup.provider_id = Some("trust-b".into());
+        dup.pathway_code = Some("STROKE-01".into());
+        let out = merge_pathways(&main, &dup, PIDS);
+        assert_eq!(out.merged.pathway_code, None);
+        assert_eq!(out.merged.provider_id.as_deref(), Some("trust-a"));
+
+        dup.provider_id = Some("trust-a".into());
+        let same = merge_pathways(&main, &dup, PIDS);
+        assert_eq!(same.merged.pathway_code.as_deref(), Some("STROKE-01"));
+
+        let bare = merge_pathways(&CarePathway::new("P"), &dup, PIDS);
+        assert_eq!(bare.merged.provider_id.as_deref(), Some("trust-a"));
+        assert_eq!(bare.merged.pathway_code.as_deref(), Some("STROKE-01"));
     }
 
     /// List fields union without re-adding overlapping entries (keywords

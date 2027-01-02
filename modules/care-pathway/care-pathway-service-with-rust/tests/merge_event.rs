@@ -17,6 +17,37 @@ use serial_test::serial;
 #[tokio::test]
 #[serial]
 #[ignore = "requires PostgreSQL (DB_URL)"]
+async fn a_merge_that_would_leave_a_sensitive_pathway_unprotected_is_refused() {
+    request::<App, _, _>(|request, ctx| async move {
+        let mut plain = CarePathway::new("Ward");
+        plain.care_setting = Some(care_pathway_matcher::CareSetting::Inpatient);
+        let mut sensitive = CarePathway::new("Crisis");
+        sensitive.care_setting = Some(care_pathway_matcher::CareSetting::MentalHealth);
+        let plain = Model::create(&ctx.db, &plain).await.expect("create");
+        let sensitive = Model::create(&ctx.db, &sensitive).await.expect("create");
+        let refused = request
+            .post("/api/care-pathways/merge")
+            .json(&json!({"main_pid": plain.pid, "duplicate_pid": sensitive.pid}))
+            .await;
+        assert_eq!(refused.status_code(), 409, "{}", refused.text());
+        assert!(
+            refused.text().contains("would_unprotect"),
+            "{}",
+            refused.text()
+        );
+        // The other way round keeps the protection, and is allowed.
+        let kept = request
+            .post("/api/care-pathways/merge")
+            .json(&json!({"main_pid": sensitive.pid, "duplicate_pid": plain.pid}))
+            .await;
+        assert_eq!(kept.status_code(), 200, "{}", kept.text());
+    })
+    .await;
+}
+
+#[tokio::test]
+#[serial]
+#[ignore = "requires PostgreSQL (DB_URL)"]
 async fn a_merge_event_names_the_retired_record() {
     // SAFETY: set before the app boots or any other thread reads it.
     unsafe { std::env::set_var("CARE_PATHWAY_EVENT_TRANSPORT", "outbox") };

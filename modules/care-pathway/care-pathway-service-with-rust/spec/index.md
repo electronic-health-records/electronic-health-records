@@ -147,7 +147,12 @@ The API DTO is `care_pathway_matcher::CarePathway`: `name`,
    survivor in the same transaction, each with an
    `instance_pathway_merged` audit row, and the answer counts them in
    `enrolments_moved` (AD-6). A patient on both pathways keeps both
-   enrolments: which to close is a clinical decision. `GET /api/care-pathways/merges/recent` — merge history.
+   enrolments: which to close is a clinical decision. The survivor takes the
+   duplicate's `pathway_code` only when both are then one provider's. A merge
+   that would leave a sensitive pathway's content on a record that is not
+   sensitive is `409` `would_unprotect`, and an import row that would stop a
+   record being sensitive is a row error. An import row that names a `pid`
+   nobody holds creates the record under it. `GET /api/care-pathways/merges/recent` — merge history.
 9. `GET /api/care-pathways/audit/recent` + `/{pid}/audit` — audit-log
    query; `GET /api/care-pathways/events/recent` — in-memory event
    stream. Each create/update/delete/merge writes an `audit_logs` row
