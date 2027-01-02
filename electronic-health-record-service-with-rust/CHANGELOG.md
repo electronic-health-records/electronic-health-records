@@ -1,5 +1,10 @@
 # Changelog
 
+## 2027-01-02 — The watch list opens the record that holds the chart
+
+- **Fixed:** after a merge, a clinician's own watch list still linked to the merged-away record, which shows nothing filed since and cannot end the entry.
+- **Not done or not verified:** the access log still records the view under the record that owns the entry, as the task and referral lists do, so the surviving record's log does not show it. Not tried in a browser.
+
 ## [Unreleased]
 
 - **Fixed (H-044)** — The list of replies to referrals you sent was strictly oldest first and capped, so referrals that only stay quiet, which cannot be marked as seen, could hold a new decline off it. Replies are listed first. Not done: there is still no next page. **Found and not fixed:** when an inbound referral message matches, only its note is kept; the message's own text is stored nowhere.

@@ -398,6 +398,23 @@ pub(super) async fn own(
     {
         return r.into_response();
     }
+    // The audit is by the record that owns each entry. What is sent names the record that holds its chart now: an
+    // entry follows a merge, and the merged-away record can neither show what is filed since nor end it.
+    let (mut items, mut lapsed) = (items, lapsed);
+    let owners: Vec<String> = items
+        .iter()
+        .chain(&lapsed)
+        .map(|i| i.entry.patient_id.clone())
+        .collect();
+    let survivors = match crate::links::merged_into_many(&ctx.pool(), &owners).await {
+        Ok(s) => s,
+        Err(e) => return failure(e).into_response(),
+    };
+    for item in items.iter_mut().chain(&mut lapsed) {
+        if let Some(survivor) = survivors.get(&item.entry.patient_id) {
+            item.entry.patient_id.clone_from(survivor);
+        }
+    }
     Json(OwnList {
         items,
         limit: store::OWN_LIMIT,

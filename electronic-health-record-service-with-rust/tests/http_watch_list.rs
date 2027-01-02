@@ -288,6 +288,72 @@ async fn a_watch_list_entry_has_a_reason_and_an_end_and_stays_in_the_history() {
                 assert!(!d.contains(secret), "{secret} leaked into the audit row: {d}");
             }
         }
+
+        // An entry follows a merge: the owner's own list names the record that now holds the chart, which is where
+        // it can be opened and ended. The same for one that has lapsed.
+        let mut records = Vec::new();
+        let family = format!("watchmerge{}", nanos());
+        for _ in 0..2 {
+            let made = server
+                .post("/api/patients")
+                .add_header(ah.clone(), av.clone())
+                .json(&json!({ "drill": true, "override_reason": "watch list merge test", "patient": serde_json::to_value(Patient {
+                    names: vec![HumanName { family: Some(family.clone()), given: vec![family.clone()], goes_by: None, no_middle_name: false, }],
+                    birth_date: Some(dob()),
+                    ..Default::default()
+                }).unwrap() }))
+                .await;
+            assert_eq!(made.status_code(), StatusCode::CREATED, "{}", made.text());
+            let id = made.json::<Value>()["id"].as_str().unwrap().to_string();
+            let rel = server
+                .post(&format!("/api/patients/{id}/relationships"))
+                .add_header(ah.clone(), av.clone())
+                .json(&json!({ "relationship": { "subject": OWNER, "kind": "care-team", "status": "active" },
+                               "reason": "test" }))
+                .await;
+            assert_eq!(rel.status_code(), StatusCode::CREATED, "{}", rel.text());
+            records.push(id);
+        }
+        let (old, kept) = (records[0].clone(), records[1].clone());
+        let watched = server
+            .post(&format!("/api/patients/{old}/watch-list"))
+            .add_header(oh.clone(), ov.clone())
+            .json(&json!({ "entry": { "reason": "recheck" } }))
+            .await;
+        assert_eq!(watched.status_code(), StatusCode::CREATED, "{}", watched.text());
+        let watched_id = watched.json::<Value>()["id"].clone();
+        let lapsed_id: String = sqlx::query_scalar(
+            "INSERT INTO watch_entry_versions (entry_id, version, owner, patient_id, author, status, body)
+             VALUES (gen_random_uuid(), 1, $1, $2::uuid, $1, 'active',
+                     jsonb_build_object('reason', 'wound', 'until', '2001-01-01'))
+             RETURNING entry_id::text",
+        )
+        .bind(COLLEAGUE)
+        .bind(&old)
+        .fetch_one(&ctx.pool())
+        .await
+        .unwrap();
+        let merged = server
+            .post(&format!("/api/patients/{kept}/merge"))
+            .add_header(ah.clone(), av.clone())
+            .json(&json!({ "source": old, "reason": "same person" }))
+            .await;
+        assert!(merged.status_code().is_success(), "{}", merged.text());
+        let find = |list: &Value, id: &Value| {
+            list.as_array().unwrap().iter().find(|i| i["id"] == *id).cloned()
+        };
+        let mine = own(oh.clone(), ov.clone()).await;
+        let item = find(&mine["items"], &watched_id).expect("still on the owner's list");
+        assert_eq!(item["patient_id"], json!(kept), "{mine}");
+        let theirs = own(ch.clone(), cv.clone()).await;
+        let gone = find(&theirs["lapsed"], &json!(lapsed_id)).expect("still lapsed");
+        assert_eq!(gone["patient_id"], json!(kept), "{theirs}");
+        let r = server
+            .put(&format!("/api/patients/{kept}/watch-list/{}", watched_id.as_str().unwrap()))
+            .add_header(oh.clone(), ov.clone())
+            .json(&json!({ "expected_version": 1, "end_reason": "seen" }))
+            .await;
+        assert_eq!(r.status_code(), StatusCode::OK, "ended where the list sends: {}", r.text());
     })
     .await;
 }
