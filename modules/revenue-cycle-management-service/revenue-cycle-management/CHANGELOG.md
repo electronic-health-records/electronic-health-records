@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- **Fixed:** a line the payer had not decided was reported as underpaid by the whole contract amount; it is listed as
+  `undecided`. A notice posted after one with a later day erased that day's refusal, or brought back a settled one.
+- **Breaking:** code that builds a `LineBalance` or `PaymentReview` itself must add `last_notice` and `undecided`.
+- **Not done / not verified:** amounts from a late notice are still added; two notices of one day are taken in the order
+  posted. No billing professional has reviewed this.
+
 - **Fixed:** a takeback dated before the claim's first remittance was accepted, and its reason was neither kept nor
   returned. It is now refused, and each `LineBalance` has `taken_back` (`LineTakeback`: reference, day, reason).
 - **Breaking:** code that builds a `LineBalance` itself must add `taken_back`.

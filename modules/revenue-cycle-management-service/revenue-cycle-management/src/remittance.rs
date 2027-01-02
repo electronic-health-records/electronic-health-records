@@ -86,8 +86,10 @@ pub struct LineBalance {
     pub patient_owes: Money,
     /// What nobody has settled. Below zero, the payer has paid too much.
     pub outstanding: Money,
-    /// The last refusal and its day, until a later notice for the line has none.
+    /// The last refusal and its day, until a notice for the line of that day or later has none.
     pub denial: Option<(Denial, Date)>,
+    /// The day of the latest notice that names the line, or `None` while the payer has decided nothing on it.
+    pub last_notice: Option<Date>,
     /// Every takeback on the line, in the order posted, with the payer's reason.
     pub taken_back: Vec<LineTakeback>,
 }
@@ -133,6 +135,8 @@ pub struct PaymentReview {
     pub underpaid: Vec<Underpayment>,
     /// Lines that could not be judged, because no expected amount was given.
     pub not_judged: Vec<String>,
+    /// Lines with an expected amount that no notice has named: the payer has not decided them.
+    pub undecided: Vec<String>,
 }
 
 /// The money side of one claim. It is built from the claim and the payments, so it is written out and never read back.
@@ -163,6 +167,7 @@ impl Account {
             patient_owes: zero,
             outstanding: line.amount,
             denial: None,
+            last_notice: None,
             taken_back: Vec::new(),
         });
         Self {
@@ -228,7 +233,11 @@ impl Account {
                 .subtract(line.paid, "line_outstanding")?
                 .subtract(line.adjusted, "line_outstanding")?
                 .subtract(line.patient_owes, "line_outstanding")?;
-            line.denial = notice.denial.clone().map(|denial| (denial, remittance.on));
+            // By the notice's own day: one that arrives late does not undo a newer one.
+            if line.last_notice.is_none_or(|last| last <= remittance.on) {
+                line.denial = notice.denial.clone().map(|denial| (denial, remittance.on));
+                line.last_notice = Some(remittance.on);
+            }
         }
         self.lines = lines;
         self.first_remitted = Some(
@@ -463,12 +472,17 @@ impl Account {
         let mut review = PaymentReview {
             underpaid: Vec::new(),
             not_judged: Vec::new(),
+            undecided: Vec::new(),
         };
         for line in &self.lines {
             let Some(payment) = expected.iter().find(|p| p.line_id == line.line_id) else {
                 review.not_judged.push(line.line_id.clone());
                 continue;
             };
+            if line.last_notice.is_none() {
+                review.undecided.push(line.line_id.clone());
+                continue;
+            }
             let allowed = line.paid.add(line.patient_owes, "allowed")?;
             let shortfall = payment.amount.subtract(allowed, "shortfall")?;
             if shortfall.minor() > 0 {

@@ -477,3 +477,52 @@ fn a_takeback_follows_the_first_notice_and_its_reason_stays_on_the_line() {
     assert!(line.contains("not covered"), "the reason is lost: {line}");
     assert!(line.contains("2026-05-01"), "the day is lost: {line}");
 }
+
+#[test]
+fn a_line_no_notice_has_named_is_undecided_and_not_underpaid() {
+    let mut account = account();
+    let expected = |line_id: &str, minor| ExpectedPayment {
+        line_id: line_id.into(),
+        amount: gbp(minor),
+    };
+    let both = [expected("1", 800), expected("2", 5_000)];
+    let nothing_yet = account.review(&both).unwrap();
+    assert!(nothing_yet.underpaid.is_empty(), "{nothing_yet:?}");
+    assert_eq!(nothing_yet.undecided, ["1", "2"]);
+    account
+        .post(&remittance(
+            "r1",
+            "2026-04-01",
+            vec![notice("1", 700, 200, 100)],
+        ))
+        .unwrap();
+    let review = account.review(&both).unwrap();
+    assert!(review.underpaid.is_empty(), "{review:?}");
+    assert_eq!(review.undecided, ["2"]);
+    assert!(review.not_judged.is_empty());
+}
+
+#[test]
+fn an_older_notice_posted_late_does_not_undo_a_newer_one() {
+    let mut account = account();
+    account
+        .post(&remittance("r2", "2026-12-20", vec![refused("1")]))
+        .unwrap();
+    account
+        .post(&remittance("r1", "2026-12-01", vec![notice("1", 0, 0, 0)]))
+        .unwrap();
+    assert_eq!(account.denied().len(), 1, "the newer notice refused it");
+    assert_eq!(account.denied()[0].denied_on, day("2026-12-20"));
+    // Nor does an older refusal come back after a newer notice without one.
+    account
+        .post(&remittance(
+            "r4",
+            "2026-12-30",
+            vec![notice("2", 5_000, 0, 0)],
+        ))
+        .unwrap();
+    account
+        .post(&remittance("r3", "2026-12-10", vec![refused("2")]))
+        .unwrap();
+    assert_eq!(account.denied().len(), 1);
+}
