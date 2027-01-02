@@ -1,5 +1,10 @@
 # Changelog
 
+## 2027-01-02 — A fluid amount typed "1,000" is no longer saved as 1 mL (H-111)
+
+- **Fixed:** an amount with a thousands separator was read as a decimal, so a 1,000 mL bag was recorded as 1 mL. The amount is now asked for again.
+- **Not done or not verified:** the message says that the amount was not answered, not why. Entries already saved this way were not looked for; a fluid entry of 1 to 3 mL is worth checking.
+
 ## 2027-01-02 — On a shared workstation, one person's session stays theirs (H-025)
 
 - **Fixed:** after an idle sign-out, "Sign in" could let whoever was at the keyboard back in with no password, because Keycloak still held its own session. Sign-in now always asks (`prompt=login`).

@@ -292,7 +292,9 @@ export function buildFluid(
   zone: string | undefined,
   now: string,
 ): { record: FluidRecord } | { problem: string } {
-  const volume = parseNumber(f.volume);
+  // Millilitres have one decimal at most, so three figures after a dot or comma are a thousands separator (H-111).
+  // Read as a decimal it would save a litre as 1 mL: it is asked for again instead.
+  const volume = /[.,]\d{3}/.test(f.volume) ? null : parseNumber(f.volume);
   const why = f.why.trim();
   const note = f.note.trim();
   const other = f.route === "other-in" || f.route === "other-out";

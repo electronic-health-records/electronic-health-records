@@ -203,7 +203,16 @@ describe("what is sent", () => {
   });
 
   it("sends no zero for an amount that is empty or not a number", () => {
-    for (const volume of ["", " ", "some", "about 200"])
+    // "1,000" is a thousand to whoever types it, and 1 to a reader of decimal commas: it is neither (H-111).
+    for (const volume of [
+      "",
+      " ",
+      "some",
+      "about 200",
+      "1,000",
+      "1.000",
+      "2,500",
+    ])
       expect(problem({ volume })).toContain(STRINGS.fbAmount);
     expect(build({ volume: "0" })).toMatchObject({ record: { volume_ml: 0 } });
     expect(build({ volume: "450,5" })).toEqual({ record: URINE });
