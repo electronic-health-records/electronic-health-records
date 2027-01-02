@@ -102,10 +102,16 @@ pub(crate) fn refused(r: Refusal) -> StoreError {
 }
 
 fn check(record: &ResultRecord) -> Result<(), StoreError> {
-    match results::problems(record).first() {
-        Some(r) => Err(refused(*r)),
-        None => Ok(()),
+    if let Some(r) = results::problems(record).first() {
+        return Err(refused(*r));
     }
+    // Results are listed by this time: one dated ahead would stay above every newer one.
+    let ahead = crate::clock::parse_rfc3339(&record.issued)
+        .is_some_and(|at| crate::clock::in_future(at, jiff::Timestamp::now()));
+    if ahead {
+        return Err(StoreError::BadQuery("issued is in the future".into()));
+    }
+    Ok(())
 }
 
 /// File a new result at version 1, raising `result-filed` (TL-3) under the service's task rules
@@ -672,4 +678,28 @@ pub async fn sign_off_with_rules(
     .await
     .map_err(db_err)?;
     Ok((row_to_sign_off(&row)?, false, owner))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A year typed wrong would keep a result above every newer one.
+    #[test]
+    fn a_result_issued_in_the_future_is_refused() {
+        let at = |issued: String| -> ResultRecord {
+            serde_json::from_value(serde_json::json!({
+                "test": "Serum potassium", "status": "final", "issued": issued }))
+            .unwrap()
+        };
+        let now = jiff::Timestamp::now();
+        let after = |minutes| (now + jiff::SignedDuration::from_mins(minutes)).to_string();
+        assert!(check(&at(after(-60))).is_ok());
+        assert!(check(&at(after(2))).is_ok(), "a clock a little fast");
+        let refused = check(&at(after(60))).unwrap_err();
+        assert!(
+            format!("{refused:?}").contains("in the future"),
+            "{refused:?}"
+        );
+    }
 }

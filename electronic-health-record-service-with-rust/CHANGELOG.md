@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- **Fixed (H-050)** — A result with an `issued` time in the future (a mistyped year, say) was accepted and stayed above every newer result. It is now refused. Not done: results already stored were not searched or changed.
 - **Fixed (H-020)** — After a merge, a task or a referral reply of the merged-away record linked to that record, whose page shows no chart. Both lists now name the surviving record. Not done: the recipient inbox, worklist and other lists were not all checked for the same.
 - **Fixed (H-055)** — A lapsed watch-list entry stayed on its owner's lapsed list after they added the patient again, though the page says adding again takes it off. It now leaves that list (also when added on another record of the same chart). The entry stays on the patient's history, still lapsed.
 
