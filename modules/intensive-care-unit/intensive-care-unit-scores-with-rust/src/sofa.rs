@@ -193,10 +193,14 @@ fn liver(bilirubin: Option<f64>) -> Organ {
 }
 
 fn cardiovascular(map: Option<f64>, drugs: Option<Vasopressors>) -> Organ {
+    // What the usable rates prove on their own, whatever else is missing or impossible.
+    let floor = drugs
+        .and_then(catecholamine_score)
+        .map_or(0, |(score, _)| score);
     if let Some(m) = map
         && !usable(m)
     {
-        return unknown(0, "mean arterial pressure is impossible");
+        return unknown(floor, "mean arterial pressure is impossible");
     }
     let Some(v) = drugs else {
         return match map {
@@ -209,22 +213,10 @@ fn cardiovascular(map: Option<f64>, drugs: Option<Vasopressors>) -> Organ {
     };
     let rates = [v.dopamine, v.dobutamine, v.epinephrine, v.norepinephrine];
     if rates.iter().any(|r| !usable(*r)) {
-        return unknown(0, "a catecholamine rate is impossible");
+        return unknown(floor, "a catecholamine rate is impossible");
     }
-    if v.dopamine > 15.0_f64 || v.epinephrine > 0.1_f64 || v.norepinephrine > 0.1_f64 {
-        return organ(
-            4,
-            "dopamine above 15, or epinephrine or norepinephrine above 0.1",
-        );
-    }
-    if v.dopamine > 5.0_f64 || v.epinephrine > 0.0_f64 || v.norepinephrine > 0.0_f64 {
-        return organ(
-            3,
-            "dopamine above 5, or epinephrine or norepinephrine up to 0.1",
-        );
-    }
-    if v.dopamine > 0.0_f64 || v.dobutamine > 0.0_f64 {
-        return organ(2, "dopamine up to 5, or any dobutamine");
+    if let Some((score, note)) = catecholamine_score(v) {
+        return organ(score, note);
     }
     match map {
         Some(m) if m < 70.0_f64 => organ(1, "no catecholamine and mean arterial pressure below 70"),
@@ -234,6 +226,29 @@ fn cardiovascular(map: Option<f64>, drugs: Option<Vasopressors>) -> Organ {
             "no catecholamine, and the mean arterial pressure is missing",
         ),
     }
+}
+
+/// The score the catecholamines give, if any of them is running. A rate that is not a number proves nothing.
+fn catecholamine_score(v: Vasopressors) -> Option<(u8, &'static str)> {
+    let [dopamine, dobutamine, epinephrine, norepinephrine] =
+        [v.dopamine, v.dobutamine, v.epinephrine, v.norepinephrine]
+            .map(|r| if usable(r) { r } else { 0.0_f64 });
+    if dopamine > 15.0_f64 || epinephrine > 0.1_f64 || norepinephrine > 0.1_f64 {
+        return Some((
+            4,
+            "dopamine above 15, or epinephrine or norepinephrine above 0.1",
+        ));
+    }
+    if dopamine > 5.0_f64 || epinephrine > 0.0_f64 || norepinephrine > 0.0_f64 {
+        return Some((
+            3,
+            "dopamine above 5, or epinephrine or norepinephrine up to 0.1",
+        ));
+    }
+    if dopamine > 0.0_f64 || dobutamine > 0.0_f64 {
+        return Some((2, "dopamine up to 5, or any dobutamine"));
+    }
+    None
 }
 
 fn nervous_system(gcs: Option<u8>) -> Organ {
@@ -250,11 +265,18 @@ fn nervous_system(gcs: Option<u8>) -> Organ {
     }
 }
 
+fn creatinine_score(creatinine: f64) -> u8 {
+    bands_reached(creatinine, &[110.0_f64, 171.0_f64, 300.0_f64, 441.0_f64])
+}
+
 fn renal(creatinine: Option<f64>, urine: Option<f64>) -> Organ {
     if let Some(u) = urine
         && !usable(u)
     {
-        return unknown(0, "urine output is impossible");
+        let proven = creatinine
+            .filter(|c| usable(*c))
+            .map_or(0, creatinine_score);
+        return unknown(proven, "urine output is impossible");
     }
     // Urine output can only raise the score: below 500 a day gives 3, below 200 gives 4.
     let from_urine = match urine {
@@ -268,9 +290,8 @@ fn renal(creatinine: Option<f64>, urine: Option<f64>) -> Organ {
     if !usable(c) {
         return unknown(from_urine, "creatinine is impossible");
     }
-    let from_creatinine = bands_reached(c, &[110.0_f64, 171.0_f64, 300.0_f64, 441.0_f64]);
     organ(
-        from_creatinine.max(from_urine),
+        creatinine_score(c).max(from_urine),
         "creatinine, and urine output where it raises the score",
     )
 }

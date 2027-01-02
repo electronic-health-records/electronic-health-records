@@ -35,7 +35,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | Clinical decision support tests | 71 | `#[test]` and `#[tokio::test]` lines in the module |
 | Patient administration tests | 2219 total, including 936 ignored | `#[test]`, `#[tokio::test]` and `#[ignore]` lines |
 | Patient administration UI tests | 274 unit, 140 browser | `it(` / `test(` lines in its UI |
-| Intensive care unit tests | 61 | `#[test]` and `#[tokio::test]` lines in the module |
+| Intensive care unit tests | 62 | `#[test]` and `#[tokio::test]` lines in the module |
 | Forty-six pure-rule module tests (laboratory, pharmacy, emergency department, operating theatre, maternity and neonatal, paediatrics, task management, patient flow, vaccinations, nutrition, oncology, histology, pathology, gerontology, psychology, radiology, neurology, virology, haematology, gynaecology, urology, nephrology, physiology, kinesiology, immunology, dermatology, ophthalmology, gastroenterology, cardiology, endocrinology, otolaryngology, neonatology, rheumatology, anaesthetics, obstetrics, geriatrics, physical therapy, hormone therapy, occupational therapy, speech therapy, respiratory therapy, cognitive behaviour therapy, chemotherapy, radiotherapy, immunotherapy, acupuncture) | 638 | `#[test]` lines in the forty-six modules, counting shared source once |
 | Care pathway tests (matcher, service and three vendored libraries) | 979 total, including 167 ignored | `#[test]`, `#[tokio::test]` and `#[ignore]` lines |
 | Intensive care unit UI tests | 19 unit, 9 browser | `it(` / `test(` lines in its UI |
