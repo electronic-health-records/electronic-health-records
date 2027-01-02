@@ -143,6 +143,16 @@ pub struct AllergyRecord {
 pub fn prepare(r: &AllergyRecord, now: jiff::Timestamp) -> Result<AllergyRecord, StoreError> {
     let mut problems = validate(r);
     let mut out = r.clone();
+    // Nothing has started on a day to come. Only an active record is refused for it, so that one stored with such a
+    // date can still be ended or marked entered in error.
+    let today = crate::site::day_in(&crate::site::zone(), now).to_string();
+    if r.status == Status::Active
+        && r.onset.as_deref().is_some_and(|onset| {
+            crate::dates::partial_order(onset, &today) == Some(std::cmp::Ordering::Greater)
+        })
+    {
+        problems.push("onset is in the future".into());
+    }
     if let Some(late) = &r.late_entry {
         match crate::late_entry::normalize(late, now) {
             Ok(normal) => out.late_entry = Some(normal),
@@ -1063,6 +1073,23 @@ mod tests {
             assert!(check.contains(&format!("'{word}'")), "{word}");
         }
         assert!(check.contains(&NONE_ALONE.join("|")), "the words alone");
+    }
+
+    #[test]
+    fn an_onset_still_to_come_is_refused_while_the_allergy_is_active() {
+        let now: jiff::Timestamp = "2026-06-15T12:00:00Z".parse().unwrap();
+        let mut r = rec("Penicillin", Status::Active, None);
+        for onset in ["2026", "2026-06", "2026-06-15", "1990-01-01"] {
+            r.onset = Some(onset.into());
+            assert!(prepare(&r, now).is_ok(), "{onset}");
+        }
+        for onset in ["2027", "2026-07", "2026-06-16", "2062-03"] {
+            r.onset = Some(onset.into());
+            assert!(prepare(&r, now).is_err(), "{onset}");
+        }
+        // One stored before this rule can still be ended or withdrawn.
+        r.status = Status::EnteredInError;
+        assert!(prepare(&r, now).is_ok());
     }
 
     #[test]

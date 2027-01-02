@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **Fixed (clinical, H-018)** — An active allergy could be recorded with an onset in the future (2062 typed for 2026), which was shown and exported as FHIR `onsetDateTime`. It is now refused (`onset is in the future`). Records already stored are not changed or searched for, and can still be ended or marked entered in error. Unit test only.
+
 - **Fixed (clinical, H-016)** — A birth date in the future was accepted on registration, correction and the HL7 feed. It is now refused (`birth_date_in_future`; `errors` "birth_date is in the future"), with one day allowed past the site's today. A record already stored with such a date is not changed, and a correction to it is refused until the date is put right. Records already stored were not searched for one. Unit test of the rule; seen refused in a browser against a local stack.
 
 - **EHDS-4, H-009 (breaking for exhaustive `AccessLogEntry` enum callers).** `GET /api/me/patients/{id}/access-log` (JSON and CSV) now emits a specific patient-facing `what` string for every `policy::Resource` (all 42) and audited sub-resource (`what_for_resource` / `ALL_WHAT`) instead of falling back to `"record"`, and `AccessLogEntry.did` now declares `"printed"` (OM-5) in `openapi.json` (`EHR_BLESS=break`). Census tests fail if any `policy::Resource` or audited resource literal has no patient-facing name. No clinician or speaker review of the wording; EHDS priority-category taxonomy and origin remain `NA-12`.
