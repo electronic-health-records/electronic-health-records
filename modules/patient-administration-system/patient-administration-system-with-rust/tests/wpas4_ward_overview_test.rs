@@ -103,3 +103,24 @@ async fn the_overview_lists_each_bed_and_who_is_in_it() {
         );
     }
 }
+
+/// A mistyped id must not read as a ward with no patients.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL); run with `cargo test -- --ignored`"]
+async fn a_ward_that_does_not_exist_is_not_shown_as_empty() {
+    let s = common::build_state(&common::database_url().unwrap()).await;
+    let app = patient_administration_system::api::rest::router(s);
+    for what in ["overview", "occupancy"] {
+        let res = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri(format!("/api/wards/{}/{what}", Uuid::new_v4()))
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), StatusCode::NOT_FOUND, "{what}");
+    }
+}

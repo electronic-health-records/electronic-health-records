@@ -5,6 +5,8 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- The ward overview and occupancy answer `404` for a ward that does not exist; the ward page shows its not-found page. A mistyped id read as "0 of 0 beds occupied" (FR-218). The dashboard is unchanged. The page was not tried in a browser.
+
 - A waiting-list entry is stored with its service name trimmed, and a blank name or one over 200 characters is refused (FR-288). The board trims what is typed and matches exactly, so a padded name put a patient where no search found them. Entries already stored are not changed or looked for.
 - A treated or already removed waiting-list entry can no longer be removed (`409`, FR-289). Removing a treated one made it read as if the patient had been taken off the list. Removing a booked entry is allowed as before, and still leaves its appointment booked.
 

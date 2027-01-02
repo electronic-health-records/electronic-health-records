@@ -14,5 +14,11 @@ export const load: PageServerLoad = async ({ locals, fetch, url }) => {
   // With no ward chosen, list the wards to choose from.
   if (!ward) return { timeZone, ward, invalid: false, overview: null, places: await fromPas(facilitiesWithWards(f)) };
   if (!isUuid(ward)) return { timeZone, ward, invalid: true, overview: null, places: [] };
-  return { timeZone, ward, invalid: false, overview: await fromPas(wardOverview(f, ward)), places: [] };
+  return {
+    timeZone,
+    ward,
+    invalid: false,
+    overview: await fromPas(wardOverview(f, ward), { notFound: true }),
+    places: [],
+  };
 };

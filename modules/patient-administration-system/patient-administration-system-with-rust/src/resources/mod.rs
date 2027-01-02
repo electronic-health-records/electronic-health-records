@@ -75,7 +75,16 @@ impl ResourcesService {
         })
     }
 
+    /// # Errors
+    ///
+    /// Not found for a ward that does not exist: no beds would read as a ward with nobody in it.
     pub async fn ward_occupancy(&self, ward_id: Uuid) -> Result<WardOccupancy> {
+        if crate::db::repositories::facility::WardRepository::find_by_id(&self.db, ward_id)
+            .await?
+            .is_none()
+        {
+            return Err(Error::not_found(format!("ward {ward_id}")));
+        }
         let beds = BedRepository::list_by_ward(&self.db, ward_id).await?;
         Ok(tally_occupancy(ward_id, &beds))
     }
