@@ -33,7 +33,11 @@ describe("an entry written by somebody who could not see the record (H-108)", ()
         AllergySection as never,
         {
           patientId: "p1",
-          data: { allergies: [entry("e1", seen), entry("e2", {})], statement },
+          data: {
+            allergies: [entry("e1", seen), entry("e2", {})],
+            statement,
+            summary: { state: "not-recorded", inactive: 0 },
+          },
           onchange: async () => {},
         } as never,
       );

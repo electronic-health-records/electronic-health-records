@@ -224,7 +224,12 @@
         {/if}
       </section>
     {:else if section === "implants"}
-      <ImplantsGlance {implants} headingId="sum-implants-h" />
+      <ImplantsGlance
+        {implants}
+        headingId="sum-implants-h"
+        recordPath={`/patients/${id}`}
+        {locale}
+      />
     {:else if section === "problems"}
       <ProblemsGlance
         {problems}

@@ -2895,6 +2895,42 @@ test("a clinician records, ends and retracts an allergy and states none known; t
   await axe(page);
 });
 
+test("a no-known-allergies statement that no longer stands can be stated again", async ({
+  page,
+}) => {
+  const sent: unknown[] = [];
+  await page.route(`**/api/proxy/api/patients/${ANN.id}`, (route) =>
+    json(route, 200, ANN),
+  );
+  // Stated, then an allergy was recorded and ended: the statement is still on file and no longer stands.
+  await stubAllergies(page, {
+    allergies: [],
+    statement: {
+      version: 3,
+      author: "dr",
+      recorded_at: "2026-10-21T11:00:00.000000Z",
+      no_known_allergies: true,
+    },
+    summary: { state: "none-active", inactive: 1 },
+  });
+  await page.route("**/api/proxy/api/patients/*/allergy-statement", (route) => {
+    sent.push(route.request().postDataJSON());
+    return json(route, 200, {});
+  });
+  await page.goto(`/en-001/patients/${ANN.id}`);
+  await page
+    .getByRole("button", { name: "Record: no known allergies" })
+    .click();
+  await expect
+    .poll(() => sent)
+    .toEqual([{ none_known: true, expected_version: 3 }]);
+  await expect(
+    page.getByRole("button", {
+      name: "Withdraw the no-known-allergies statement",
+    }),
+  ).toBeVisible();
+});
+
 test("a role that may not read allergies sees no allergy section and a banner that says so", async ({
   page,
 }) => {
@@ -8751,6 +8787,19 @@ test("the emergency sheet shows the implants in place with their MRI status, bel
   await expect(
     page.getByRole("heading", { name: "blood products" }),
   ).toBeVisible();
+
+  // Emergency access would show them: that is said as a list not read, with the way to the record, and never as a
+  // matter of role alone.
+  status = 403;
+  answer = { detail: "forbidden", break_glass_offer: true };
+  await page.reload();
+  await expect(section.getByRole("alert")).toContainText(
+    "This does not mean there are none",
+  );
+  await expect(section.getByRole("link")).toHaveAttribute(
+    "href",
+    new RegExp(`/patients/${ANN.id}$`),
+  );
 
   status = 200;
   answer = {

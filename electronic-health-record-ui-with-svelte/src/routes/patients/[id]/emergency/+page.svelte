@@ -295,6 +295,12 @@
       {/if}
     </section>
 
-    <ImplantsGlance {implants} headingId="em-implants-h" loud />
+    <ImplantsGlance
+      {implants}
+      headingId="em-implants-h"
+      recordPath={`/patients/${id}`}
+      {locale}
+      loud
+    />
   {/if}
 </div>

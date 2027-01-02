@@ -4,14 +4,20 @@
   // not mean the patient has none. A list that could not be read says so, apart from one the role may not see.
   import { TEXT } from "#lib/i18n.js";
   import { implantLine, inPlace, type ImplantLoad } from "#lib/implants.js";
+  import { localizePath, type Locale } from "#lib/locales.js";
 
   let {
     implants,
     headingId,
+    recordPath,
+    locale,
     loud = false,
   }: {
     implants: ImplantLoad | null;
     headingId: string;
+    /** The patient's record, where emergency access is opened. */
+    recordPath: string;
+    locale: Locale;
     /** The emergency sheet's large type for a failure and the MRI note. */
     loud?: boolean;
   } = $props();
@@ -21,6 +27,12 @@
   <h2 id={headingId}>{TEXT.summaryImplants}</h2>
   {#if implants === null}
     <p role="status">{TEXT.loading}</p>
+  {:else if implants.status === 403 && implants.offer}
+    <!-- Emergency access would show them: not a matter of role alone, and not "none". -->
+    <p class={{ loud }} role="alert">
+      {TEXT.implantsLoadFailed}
+      <a href={localizePath(recordPath, locale)}>{TEXT.summaryBack}</a>
+    </p>
   {:else if implants.status === 403}
     <p>
       {implants.not_viewable ? TEXT.partNotViewable : TEXT.implantsNotShown}

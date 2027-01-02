@@ -275,7 +275,9 @@
         >
           {TEXT.allergyWithdrawNone}
         </button>
-      {:else}
+      {/if}
+      <!-- One on file that a later allergy voided no longer stands, and can be stated again. -->
+      {#if !data.statement?.no_known_allergies || data.summary.state !== "no-known"}
         <button
           disabled={busy.on}
           type="button"

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2027-01-02 — A voided allergy statement can be restated, and hidden implants are not read as a matter of role
+
+- **Fixed:** after an allergy was recorded and ended, "no known allergies" no longer stood but only "Withdraw" was offered.
+- **Fixed:** on the emergency sheet and the summary, implants that emergency access would show read as "not shown for your role or purpose", with no word that there may be some.
+- **Not done or not verified:** tested against stubbed answers, not a running service.
+
 ## 2027-01-02 — A merge confirmation belongs to one record, and a saved entry still says so
 
 - **Fixed (H-020)** — After a merge was stopped for refusals of treatment, correcting the id and pressing the confirm button merged the record first typed. The confirmation is now offered only while the field names the record whose refusals were counted, and its tick is cleared when the field changes.
