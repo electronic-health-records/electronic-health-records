@@ -94,3 +94,16 @@ fn a_word_for_no_batch_cannot_be_ruled_out() {
         }
     }
 }
+
+/// VX-6: a batch written with a space or a hyphen in one place and not the other cannot be ruled out.
+#[test]
+fn a_batch_written_with_other_punctuation_cannot_be_ruled_out() {
+    let (affected, maybe, _) = run(&[
+        dose("p1", Some("alpha"), Some("B 1")),
+        dose("p2", Some("alpha"), Some("b-1")),
+        dose("p3", Some("beta"), Some("B.1")),
+        dose("p4", Some("alpha"), Some("B-2")),
+    ]);
+    assert!(affected.is_empty());
+    assert_eq!(maybe, ["p1", "p2", "p3"].map(String::from).to_vec());
+}

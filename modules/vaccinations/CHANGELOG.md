@@ -1,5 +1,10 @@
 # Changelog — Vaccinations
 
+## 2027-01-02 — A batch number with a space or a hyphen is still the batch
+
+- **Fixed (clinical, H-005, H-006):** A recall of `AB1234` left out a dose recorded as `AB 1234` or `AB-1234`, and such a vial could be usable.
+- **Not done or not verified:** Two different batches that differ only in punctuation would both be caught, on the cautious side. The record does not call these two rules. No clinician has reviewed the change.
+
 ## 2027-01-02 — A word for nothing is nothing
 
 - **Fixed:** `unknown` or `N/A` passed where a source or a person is required; only a blank was refused.\n- **Not done or not verified:** only words on the shared list are refused. Reasons (why something was not done) still accept any words. No clinician has reviewed it.

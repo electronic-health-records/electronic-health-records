@@ -117,3 +117,14 @@ fn a_word_for_no_batch_is_unknown_and_never_usable() {
         );
     }
 }
+
+/// VX-5: a withdrawn batch is withdrawn however its number is punctuated.
+#[test]
+fn a_withdrawn_batch_written_with_other_punctuation_is_refused() {
+    for written in ["B 9", "b-9", "B.9"] {
+        assert!(
+            refused(&with(|v| v.batch = Some(written.into()))),
+            "{written}"
+        );
+    }
+}

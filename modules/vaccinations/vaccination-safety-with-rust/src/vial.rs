@@ -82,6 +82,11 @@ fn norm(s: &str) -> String {
     s.trim().to_lowercase()
 }
 
+/// A batch number's letters and digits: a space or hyphen is written in one place and left out in another.
+fn bare(s: &str) -> String {
+    norm(s).chars().filter(|c| c.is_alphanumeric()).collect()
+}
+
 /// Look at a vial. `withdrawn` is the list of withdrawn batches of this product, or `None` when nobody checked. Pure.
 #[must_use]
 pub fn check(vial: &Vial, withdrawn: Option<&[String]>, now: i64) -> Use {
@@ -114,7 +119,7 @@ pub fn check(vial: &Vial, withdrawn: Option<&[String]>, now: i64) -> Use {
         (None, _) => unknown.push("the batch is not recorded"),
         (_, None) => unknown.push("nobody checked for withdrawn batches"),
         (Some(batch), Some(list)) => {
-            if list.iter().any(|w| norm(w) == batch) {
+            if list.iter().any(|w| bare(w) == bare(&batch)) {
                 no.push("the batch was withdrawn");
             } else if list.iter().any(|w| says_nothing(w)) {
                 unknown.push("a batch on the withdrawn list has no name");

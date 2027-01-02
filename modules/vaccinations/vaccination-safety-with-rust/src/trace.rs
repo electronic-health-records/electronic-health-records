@@ -41,6 +41,11 @@ fn norm(s: &str) -> String {
     s.trim().to_lowercase()
 }
 
+/// A batch number's letters and digits.
+fn bare(s: &str) -> String {
+    norm(s).chars().filter(|c| c.is_alphanumeric()).collect()
+}
+
 /// Does a recorded value match? `None` when it is not recorded.
 fn matches(value: Option<&String>, wanted: &str) -> Option<bool> {
     value
@@ -62,11 +67,17 @@ pub fn trace(doses: &[Dose], product: &str, batch: &str) -> Trace {
     let mut maybe = BTreeSet::new();
     let mut nameless = Vec::new();
     for dose in doses {
+        // The same letters and digits written another way: not surely the batch, and not surely another.
+        let near = dose
+            .batch
+            .as_ref()
+            .is_some_and(|b| norm(b) != batch && bare(b) == bare(&batch));
         let list = match (
             matches(dose.product.as_ref(), &product),
             matches(dose.batch.as_ref(), &batch),
         ) {
             (Some(true), Some(true)) => &mut affected,
+            _ if near => &mut maybe,
             // Another batch, or another product with no batch recorded.
             (_, Some(false)) | (Some(false), None) => continue,
             _ => &mut maybe,
