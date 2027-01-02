@@ -519,3 +519,48 @@ async fn a_ride_is_only_for_a_visit_in_person() {
     let ride = w.s.transport.booking_for(b.id).await.unwrap().unwrap();
     assert_eq!(ride.status, "booked");
 }
+
+/// A visit moved on its own is still a visit of its series, and still known by the id its sender gave it (FR-88, FR-259).
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL); run with `cargo test -- --ignored`"]
+async fn a_moved_visit_stays_in_its_series_and_keeps_its_senders_id() {
+    let w = world().await;
+    let input = CreateSeriesInput {
+        person_id: w.person,
+        worker_id: None,
+        service_type: w.service.clone(),
+        start_datetime: Timestamp::now() + SignedDuration::from_hours(240),
+        duration_minutes: 30,
+        rule: RecurrenceRule {
+            frequency: Frequency::Weekly,
+            interval: 1,
+            end: RecurrenceEnd::Count { count: 2 },
+            by_weekday: None,
+        },
+        reason: Some("dressing change".into()),
+    };
+    let made = w.s.series.create(input, &sys()).await.unwrap();
+    let first = made.appointments[0].id;
+    w.run(
+        "INSERT INTO appointment_placer_ids (issuer, value, appointment_id) VALUES ('other', 'A1-' || $1::text, $1)",
+        vec![first.into()],
+    )
+    .await;
+
+    let to = w.slot(40).await;
+    let (_, moved) = w.s.scheduling.rebook(first, to, &sys()).await.unwrap();
+    let series = "SELECT coalesce(series_id::text, 'none') AS v FROM appointments WHERE id = $1";
+    assert_eq!(w.text(series, moved.id).await, made.series.id.to_string());
+    let reason = "SELECT coalesce(reason, 'none') AS v FROM appointments WHERE id = $1";
+    assert_eq!(w.text(reason, moved.id).await, "dressing change");
+    let theirs = "SELECT appointment_id::text AS v FROM appointment_placer_ids WHERE value = 'A1-' || $1::text";
+    assert_eq!(w.text(theirs, first).await, moved.id.to_string());
+
+    let done =
+        w.s.series
+            .cancel(made.series.id, CancellationReason::PatientRequest, &sys())
+            .await
+            .unwrap();
+    let after = done.appointments.iter().find(|a| a.id == moved.id);
+    assert_eq!(after.map(|a| a.status), Some(AppointmentStatus::Cancelled));
+}

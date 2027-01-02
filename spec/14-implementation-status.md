@@ -33,8 +33,8 @@ no network, database or compilation; counts are source lines, not test runs):
 | Revenue cycle management service tests | 8 | the same patterns in its service |
 | Revenue cycle management UI tests | 15 unit, 7 browser | `it(` / `test(` lines in its UI |
 | Clinical decision support tests | 73 | `#[test]` and `#[tokio::test]` lines in the module |
-| Patient administration tests | 2228 total, including 945 ignored | `#[test]`, `#[tokio::test]` and `#[ignore]` lines |
-| Patient administration UI tests | 280 unit, 140 browser | `it(` / `test(` lines in its UI |
+| Patient administration tests | 2230 total, including 947 ignored | `#[test]`, `#[tokio::test]` and `#[ignore]` lines |
+| Patient administration UI tests | 281 unit, 140 browser | `it(` / `test(` lines in its UI |
 | Intensive care unit tests | 65 | `#[test]` and `#[tokio::test]` lines in the module |
 | Forty-six pure-rule module tests (laboratory, pharmacy, emergency department, operating theatre, maternity and neonatal, paediatrics, task management, patient flow, vaccinations, nutrition, oncology, histology, pathology, gerontology, psychology, radiology, neurology, virology, haematology, gynaecology, urology, nephrology, physiology, kinesiology, immunology, dermatology, ophthalmology, gastroenterology, cardiology, endocrinology, otolaryngology, neonatology, rheumatology, anaesthetics, obstetrics, geriatrics, physical therapy, hormone therapy, occupational therapy, speech therapy, respiratory therapy, cognitive behaviour therapy, chemotherapy, radiotherapy, immunotherapy, acupuncture) | 680 | `#[test]` lines in the forty-six modules, counting shared source once |
 | Care pathway tests (matcher, service and three vendored libraries) | 984 total, including 171 ignored | `#[test]`, `#[tokio::test]` and `#[ignore]` lines |

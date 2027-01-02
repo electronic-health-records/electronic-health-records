@@ -337,6 +337,16 @@ impl StandbyService {
         if !entry.active {
             return Err(Error::conflict("that standby entry is no longer active"));
         }
+        // A slot that has started is past: booking it would take the patient off the list for nothing (FR-31).
+        let started = txn
+            .count(Stmt::new(
+                "SELECT count(*) AS n FROM slots WHERE id = $1 AND start_datetime <= now()",
+                [slot_id.into()],
+            ))
+            .await?;
+        if started > 0 {
+            return Err(Error::conflict("that slot has already started"));
+        }
         let appt = SchedulingService::book_tx(txn, slot_id, entry.person_id, ctx).await?;
         txn.run(Stmt::new(
             "UPDATE standby_entries SET active = false, updated_at = now() WHERE id = $1",
@@ -410,11 +420,14 @@ impl StandbyService {
         if status != ReleaseStatus::Open {
             return Err(Error::conflict("that slot has already been refilled"));
         }
+        let start: Timestamp = rel.col("start_datetime")?;
+        if start <= Timestamp::now() {
+            return Err(Error::conflict("that slot has already started"));
+        }
         let service: Option<String> = rel.col("service_type")?;
         let Some(service) = service else {
             return Ok(Vec::new());
         };
-        let start: Timestamp = rel.col("start_datetime")?;
         let end: Timestamp = rel.col("end_datetime")?;
         let gave_up: Option<Uuid> = rel.col("person_id")?;
         self.db.all_as::<StandbyEntry>(Stmt::new("SELECT se.id, se.person_id, se.service_type, se.short_notice_ok, se.language, se.needs_transport, se.phone_only, se.active, se.created_at, se.updated_at \

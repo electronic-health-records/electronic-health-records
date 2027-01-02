@@ -500,3 +500,49 @@ async fn the_booking_team_sees_open_refilled_and_expired_releases_with_a_summary
     let (s, _) = get(app, "/api/slot-releases?status=bogus").await;
     assert_eq!(s, StatusCode::BAD_REQUEST);
 }
+
+/// A released slot that has started is offered to nobody: a booking in the past would take the patient off the list.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL); run with `cargo test -- --ignored`"]
+async fn a_released_slot_that_has_started_is_offered_to_nobody_from_standby() {
+    let w = world().await;
+    let (a, slot) = booked(&w, Uuid::new_v4(), 6).await;
+    let entry = w
+        .state
+        .standby
+        .add(standby(Uuid::new_v4(), &w.service), &ctx())
+        .await
+        .unwrap();
+    cancel(&w, &a, None).await;
+    let id: Uuid = release_for(&w, slot).await["id"]
+        .as_str()
+        .unwrap()
+        .parse()
+        .unwrap();
+    // The slot and the release of it, which keeps its own copy of the start.
+    for sql in [
+        "UPDATE slots SET start_datetime = now() - interval '1 hour', \
+         end_datetime = now() - interval '30 minutes' WHERE id = $1",
+        "UPDATE slot_releases SET start_datetime = now() - interval '1 hour' WHERE slot_id = $1",
+    ] {
+        w.state.db.run(Stmt::new(sql, [slot.into()])).await.unwrap();
+    }
+
+    let offered = w
+        .state
+        .standby
+        .candidates(id, &CandidateFilter::default())
+        .await;
+    assert!(offered.is_err(), "{offered:?}");
+    let booked = w
+        .state
+        .standby
+        .book_from_standby(entry.id, slot, &ctx())
+        .await;
+    assert!(booked.is_err(), "{booked:?}");
+    assert_eq!(
+        w.state.standby.list(Some(&w.service)).await.unwrap().len(),
+        1,
+        "still on standby"
+    );
+}

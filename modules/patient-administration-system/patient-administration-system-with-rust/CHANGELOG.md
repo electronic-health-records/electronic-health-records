@@ -5,6 +5,10 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- A visit of a recurring series moved on its own left the series, so cancelling the series left it booked and reminded. It stays in the series with its reason, and an id given to it by another system by HL7 v2 moves with it (FR-88, FR-259). Visits moved before this are not looked for or repaired.
+
+- A released slot that had already started could still be booked from the standby list, which took the patient off the list. It is refused with a `409` (FR-31). Bookings already made this way are not looked for.
+
 - The reminder run counted a person service that did not answer as "no channel", so an outage looked like patients with no phone or email. It is counted as a failed lookup and tried again (FR-291). Not done: the count is only in the log line; nothing raises an alert on it.
 
 - The dashboard's count of undelivered events stopped at 500, so a growing backlog looked steady. It counts them all. The number is not shown on the SvelteKit pages by this change, and no one was alerted by it before or now.

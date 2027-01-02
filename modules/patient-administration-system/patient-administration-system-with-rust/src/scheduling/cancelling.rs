@@ -171,14 +171,24 @@ impl SchedulingService {
             .from_waitlist_entry_id
             .map_or(EntryLink::None, EntryLink::Inherit);
         let booked = Self::book_inner(txn, new_slot_id, old.person_id, link, ctx).await?;
-        // The referral is not part of the appointment model, so it is carried over here (FR-214).
+        // What the booking does not set is carried over here: the referral (FR-214), and the series and reason (FR-88).
         txn.run(Stmt::new(
-            "UPDATE appointments SET referral_id = \
-             (SELECT referral_id FROM appointments WHERE id = $1) WHERE id = $2",
+            "UPDATE appointments n SET referral_id = o.referral_id, series_id = o.series_id, reason = o.reason \
+             FROM appointments o WHERE o.id = $1 AND n.id = $2",
+            [old.id.into(), booked.id.into()],
+        ))
+        .await?;
+        // The id another system gave the visit follows it (FR-259).
+        txn.run(Stmt::new(
+            "UPDATE appointment_placer_ids SET appointment_id = $2 WHERE appointment_id = $1",
             [old.id.into(), booked.id.into()],
         ))
         .await?;
         Self::mark_referral_booked(txn, booked.id, ctx).await?;
+        // Read again, so what is answered says what was just carried over.
+        let booked = AppointmentRepository::find_by_id(txn, booked.id)
+            .await?
+            .ok_or_else(|| Error::not_found(format!("appointment {}", booked.id)))?;
         let booked = Self::keep_modality(txn, old, booked, ctx).await?;
         Ok((cancelled, booked))
     }
