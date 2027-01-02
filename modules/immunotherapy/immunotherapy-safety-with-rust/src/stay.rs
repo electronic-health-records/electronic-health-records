@@ -47,14 +47,18 @@ pub fn stay(given_unix: Option<i64>, looks: &[Look], rule: &Rule, now: i64) -> S
     let Some(given) = given_unix.filter(|at| *at <= now) else {
         return Stay::Unknown;
     };
+    // A reaction stamped later than now is a clock that runs ahead, and no less a reaction.
+    if looks
+        .iter()
+        .any(|l| l.at_unix >= given && l.reaction == Some(true))
+    {
+        return Stay::Reaction;
+    }
     let since = || {
         looks
             .iter()
             .filter(|l| l.at_unix >= given && l.at_unix <= now)
     };
-    if since().any(|l| l.reaction == Some(true)) {
-        return Stay::Reaction;
-    }
     if says_nothing(&rule.source) || rule.least_seconds <= 0_i64 {
         return Stay::Unknown;
     }

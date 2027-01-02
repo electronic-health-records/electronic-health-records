@@ -88,3 +88,10 @@ fn it_round_trips_through_json() {
     let json = serde_json::to_string(&answer).unwrap();
     assert_eq!(serde_json::from_str::<Stay>(&json).unwrap(), answer);
 }
+
+/// IMT-4: a reaction keeps them. One written by a device whose clock is ahead is still a reaction.
+#[test]
+fn a_reaction_stamped_after_now_still_keeps_them() {
+    let looks = [look(1100, Some(false)), look(1201, Some(true))];
+    assert_eq!(of(&looks, 1200), Stay::Reaction);
+}

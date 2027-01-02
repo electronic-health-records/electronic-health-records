@@ -29,7 +29,7 @@ Immunotherapy can turn the body against itself months after the last dose, when 
 | IMT-1 | A symptom that began between the first dose and the end of the caller's time after the last one MayBeDue. |
 | IMT-2 | Nobody having asked whether they had immunotherapy, or a time that nobody knows, is Unknown, unless what is known settles it (a symptom within the time of the first dose may be due, whenever the last was). Never having had any has to be said by a named person. |
 | IMT-3 | Somebody may leave only after the caller's whole time since the last injection, and when a named person looked after it and saw no reaction. |
-| IMT-4 | A reaction keeps them, whatever a later look or the rule says: somebody has to decide. |
+| IMT-4 | A reaction keeps them, whatever a later look or the rule says: somebody has to decide. This holds for a reaction stamped later than now. |
 | IMT-5 | No clinical content is built in. |
 
 ## Open questions

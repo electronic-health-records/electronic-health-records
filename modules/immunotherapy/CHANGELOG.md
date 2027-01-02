@@ -1,5 +1,10 @@
 # Changelog — Immunotherapy
 
+## 2027-01-02 — A reaction from a clock that runs ahead still counts
+
+- **Fixed (clinical, H-003):** A reaction stamped after `now` was dropped, and an earlier all-clear gave "may leave".
+- **Not done or not verified:** A reaction stamped before the last injection is still taken to be about something else; two injections minutes apart need a decision. No clinician has reviewed the change.
+
 ## 2027-01-02 — A symptom near the first dose may be due
 
 - **Fixed:** with no time for the last dose, a symptom soon after the first read as unknown.\n- **Not done or not verified:** no clinician has reviewed it.
