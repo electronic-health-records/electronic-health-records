@@ -12,6 +12,7 @@ use patient_administration_system::api::dashboard::{
 };
 use patient_administration_system::api::rest::AppState;
 use patient_administration_system::db::connect;
+use patient_administration_system::db::sql::{Conn, Stmt};
 use patient_administration_system::streaming::InMemoryEventPublisher;
 use std::sync::Arc;
 use tower::ServiceExt;
@@ -97,4 +98,41 @@ async fn fetch_html(app: &axum::Router, uri: &str) -> String {
         .await
         .unwrap();
     String::from_utf8(bytes.to_vec()).expect("utf8")
+}
+
+/// The panel counts every waiting event: a count that stops at a page makes a growing backlog look steady.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL); run with `cargo test -- --ignored`"]
+async fn the_outbox_panel_counts_past_five_hundred() {
+    let url = common::database_url().unwrap();
+    let db = connect(&url).await.expect("connect");
+    migration::up(&db).await.expect("migrate");
+    let clear =
+        "DELETE FROM outbox_events WHERE at < '2001-01-01' AND event_type = 'DashboardCountTest'";
+    db.run(Stmt::text(clear)).await.unwrap();
+    db.run(Stmt::text(
+        "INSERT INTO outbox_events (id, event_type, payload, published, at, retry_count) \
+         SELECT gen_random_uuid(), 'DashboardCountTest', '{}'::jsonb, false, timestamptz '2000-01-01', 0 \
+         FROM generate_series(1, 501)",
+    ))
+    .await
+    .unwrap();
+
+    let state = AppState::new(
+        connect(&url).await.unwrap(),
+        Arc::new(InMemoryEventPublisher::new()),
+    );
+    let app = axum::Router::new()
+        .route("/dashboard/outbox", axum::routing::get(dashboard_outbox))
+        .with_state(state);
+    let html = fetch_html(&app, "/dashboard/outbox").await;
+    db.run(Stmt::text(clear)).await.unwrap();
+
+    let shown: u64 = html
+        .split("aria-label=\"Unpublished outbox events\">")
+        .nth(1)
+        .and_then(|rest| rest.split('<').next())
+        .and_then(|n| n.parse().ok())
+        .expect("a count");
+    assert!(shown >= 501, "{shown}");
 }

@@ -5,6 +5,8 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- The dashboard's count of undelivered events stopped at 500, so a growing backlog looked steady. It counts them all. The number is not shown on the SvelteKit pages by this change, and no one was alerted by it before or now.
+
 - A treatment clock can no longer be started for a blank service, or held or stopped with a blank reason (FR-290). Clocks already stored are not changed.
 
 - A patient changed to outpatient and back to inpatient was listed twice for one bed on the ward page, one line with the ended stay's days, and an HL7 transfer or discharge could act on the ended admission. Both now take the latest admission of the stay (FR-218). The ended admission row is not marked or changed.

@@ -66,6 +66,14 @@ impl OutboxRepository {
         .await
     }
 
+    /// How many events have not been delivered, all of them.
+    pub async fn count_unpublished<C: Conn>(conn: &C) -> Result<u64> {
+        conn.count(Stmt::text(
+            "SELECT count(*) AS n FROM outbox_events WHERE published = false",
+        ))
+        .await
+    }
+
     /// How many undelivered events wait behind a held dead letter or an earlier event of their record.
     pub async fn count_held<C: Conn>(conn: &C) -> Result<u64> {
         conn.count(Stmt::text(

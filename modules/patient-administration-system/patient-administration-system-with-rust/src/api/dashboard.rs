@@ -259,12 +259,12 @@ async fn collect_breaches(state: &AppState) -> Option<Breaches> {
     Some(Breaches { total, worst: out })
 }
 
-async fn collect_unpublished(state: &AppState) -> Option<usize> {
+async fn collect_unpublished(state: &AppState) -> Option<u64> {
+    // Counted, not listed: a list stops at a page, and a growing backlog would look steady.
     read(
         "outbox",
-        OutboxRepository::fetch_unpublished(&state.db, 500_i32).await,
+        OutboxRepository::count_unpublished(&state.db).await,
     )
-    .map(|v| v.len())
 }
 
 async fn collect_audit(state: &AppState) -> Option<Vec<AuditRow>> {
@@ -314,7 +314,7 @@ fn breaches_ctx(breaches: Option<&Breaches>) -> Context {
     ctx
 }
 
-fn outbox_ctx(count: Option<usize>) -> Context {
+fn outbox_ctx(count: Option<u64>) -> Context {
     let mut ctx = Context::new();
     ctx.insert("unread", &count.is_none());
     if let Some(count) = count {
