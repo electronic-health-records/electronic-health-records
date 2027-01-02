@@ -78,8 +78,14 @@ pub fn next(so: &So, loaded_version: &str, plan: &Plan, now: i64) -> Next {
     };
     // More than can be counted is more than was prescribed.
     let count = u32::try_from(given.len()).unwrap_or(u32::MAX);
+    let broken_off = given.iter().any(|g| g.whole == Some(false));
     if count >= plan.treatments {
-        return Next::Complete;
+        // No more is numbered either way; a treatment cut short is still said.
+        return if broken_off {
+            Next::BrokenOff
+        } else {
+            Next::Complete
+        };
     }
     if says_nothing(loaded_version) {
         return Next::Unknown;
@@ -87,7 +93,7 @@ pub fn next(so: &So, loaded_version: &str, plan: &Plan, now: i64) -> Next {
     if loaded_version.trim() != plan.version.trim() {
         return Next::AnotherPlan;
     }
-    if given.iter().any(|g| g.whole == Some(false)) {
+    if broken_off {
         return Next::BrokenOff;
     }
     let last = given.iter().filter_map(|g| g.at_unix).max();

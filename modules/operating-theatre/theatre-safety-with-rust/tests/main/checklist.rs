@@ -82,3 +82,22 @@ fn not_done_with_a_blank_reason_is_unrecorded() {
     let p = progress(&items(), &a);
     assert_eq!((p.not_done, p.unrecorded), (0, 3));
 }
+
+#[test]
+fn a_reason_that_says_nothing_leaves_the_item_unrecorded() {
+    for reason in ["-", ".", "unknown", "N/A"] {
+        let a = answers(vec![
+            ("one", Answer::Done),
+            ("two", Answer::Done),
+            (
+                "three",
+                Answer::NotApplicable {
+                    reason: reason.into(),
+                },
+            ),
+        ]);
+        let p = progress(&items(), &a);
+        assert!(!p.may_proceed, "{reason}");
+        assert_eq!(p.unrecorded, 1, "{reason}");
+    }
+}

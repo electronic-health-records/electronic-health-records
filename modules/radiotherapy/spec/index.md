@@ -26,7 +26,7 @@ A course of radiotherapy is many small doses, so the ways to go wrong are to giv
 
 | Id | Requirement |
 |---|---|
-| RDT-1 | The next treatment has a number only when every one so far is known, was whole, and was long enough ago. When as many were given as were prescribed, the course is Complete, whatever else is not known. |
+| RDT-1 | The next treatment has a number only when every one so far is known, was whole, and was long enough ago. When as many were given as were prescribed, the course is Complete, whatever else is not known, unless one of them was broken off, which is told instead. |
 | RDT-2 | A plan that is not the version in force is told. One treatment that was broken off is told, and somebody has to say what is to be made up. |
 | RDT-3 | Earlier doses to the same part of the body are added to the new one. Over is told as soon as the known doses are over, whatever else is not known. |
 | RDT-4 | Nobody having asked about earlier radiotherapy is Unknown. Other parts that were treated are named: one may overlap this one. |

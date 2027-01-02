@@ -1,5 +1,9 @@
 # Changelog — Physical therapy
 
+## 2027-01-02 — A later could not say is heeded
+
+- **Fixed:** an earlier "no" hid a later "could not say", and read as no warning sign.\n- **Not done or not verified:** no clinician has reviewed it.
+
 ## 2026-12-26 — The module starts
 
 - **Added:** `physical-therapy-safety` (`warning`: whether the warning signs were asked about before treatment starts; `moving`: whether the people and the equipment that somebody needs to be moved are there). Three hazards, none accepted or closed.

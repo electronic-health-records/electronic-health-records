@@ -113,3 +113,10 @@ fn what_nobody_looked_at_or_prescribed_is_unknown() {
         Next::Number(2)
     );
 }
+
+#[test]
+fn a_course_with_a_broken_off_treatment_is_not_said_to_be_complete() {
+    let mut short = whole(500);
+    short.whole = Some(false);
+    assert_eq!(of(&[whole(100), whole(300), short], 1000), Next::BrokenOff);
+}

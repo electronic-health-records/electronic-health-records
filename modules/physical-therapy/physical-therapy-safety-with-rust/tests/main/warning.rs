@@ -116,3 +116,22 @@ fn it_round_trips_through_json() {
     let json = serde_json::to_string(&answer).unwrap();
     assert_eq!(serde_json::from_str::<Warning>(&json).unwrap(), answer);
 }
+
+#[test]
+fn a_no_is_not_current_once_somebody_could_not_say_at_or_after_it() {
+    let beta = said("beta", Some(false), 1000);
+    for at in [950, 990] {
+        let list = [
+            said("alpha", Some(false), 950),
+            said("alpha", None, at),
+            beta.clone(),
+        ];
+        assert_eq!(warning(&list, &rule(), 1000), unknown(&["alpha"]), "{at}");
+    }
+    let answered_since = [
+        said("alpha", None, 940),
+        said("alpha", Some(false), 950),
+        beta,
+    ];
+    assert_eq!(warning(&answered_since, &rule(), 1000), Warning::NoneFound);
+}

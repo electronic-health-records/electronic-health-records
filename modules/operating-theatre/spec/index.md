@@ -26,7 +26,7 @@ A checklist that can be ticked by leaving it blank is worse than none. This modu
 
 | Id | Requirement |
 |---|---|
-| OT-1 | An item nobody answered, or answered "not applicable" or "not done" with a blank reason, is unrecorded, never done; this holds for input that arrives through serde. |
+| OT-1 | An item nobody answered, or answered "not applicable" or "not done" with a blank reason, or one that says nothing (`-`, `N/A`, `unknown`), is unrecorded, never done; this holds for input that arrives through serde. |
 | OT-2 | A phase may proceed only when it has items and every one is done or not applicable with a reason; one item not done stops it. |
 | OT-3 | A count not made at the close is NotCounted, never Correct; a count that overflows is Invalid. |
 | OT-4 | A set of counts is all correct only when it is not empty and every count is correct. |

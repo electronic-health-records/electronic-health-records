@@ -75,7 +75,10 @@ pub fn warning(answers: &[Answer], rule: &Rule, now: i64) -> Warning {
                 .max()
         };
         let (yes, no) = (last(true), last(false));
+        // A later "could not say" leaves an earlier "no" behind.
+        let could_not_say = said().filter(|a| a.has.is_none()).map(|a| a.at_unix).max();
         let fresh = no
+            .filter(|at| could_not_say.is_none_or(|later| *at > later))
             .and_then(|at| now.checked_sub(at))
             .is_some_and(|age| age <= rule.no_lasts_seconds);
         // At the same moment, "yes" counts.

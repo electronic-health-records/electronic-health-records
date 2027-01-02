@@ -31,5 +31,6 @@
     )
 )]
 
+mod blank;
 pub mod checklist;
 pub mod count;

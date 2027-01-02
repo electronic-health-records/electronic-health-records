@@ -1,5 +1,9 @@
 # Changelog — Operating theatre
 
+## 2027-01-02 — A reason that says nothing is no reason
+
+- **Fixed:** an item not applicable for the reason "-" or "unknown" let a phase proceed.\n- **Not done or not verified:** any other words are still accepted as a reason.
+
 ## 2026-12-21 — The module starts
 
 - **Added:** the safety crate (`checklist`, `count`). four hazards, none accepted or closed.

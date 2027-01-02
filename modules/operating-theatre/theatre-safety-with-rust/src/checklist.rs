@@ -4,6 +4,7 @@
 //! An item nobody answered is **unrecorded**, never done. Not applicable needs a reason, and a blank reason is no reason
 //! (it can arrive through serde). The phase may proceed only when every item is done, or not applicable with a reason.
 
+use crate::blank::says_nothing;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -50,8 +51,8 @@ enum Kind {
 fn kind(answer: Option<&Answer>) -> Kind {
     match answer {
         Some(Answer::Done) => Kind::Done,
-        Some(Answer::NotDone { reason }) if !reason.trim().is_empty() => Kind::NotDone,
-        Some(Answer::NotApplicable { reason }) if !reason.trim().is_empty() => Kind::NotApplicable,
+        Some(Answer::NotDone { reason }) if !says_nothing(reason) => Kind::NotDone,
+        Some(Answer::NotApplicable { reason }) if !says_nothing(reason) => Kind::NotApplicable,
         _ => Kind::Unrecorded,
     }
 }
