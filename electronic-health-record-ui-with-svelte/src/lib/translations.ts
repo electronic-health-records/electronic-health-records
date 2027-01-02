@@ -2092,6 +2092,7 @@ export function refusalWords(locale: Locale): RefusalWords {
 export type PatientProblemWords = Record<
   | "familyNameRequired"
   | "birthDateInvalid"
+  | "birthDateInFuture"
   | "nationalNumberPlaceholder"
   | "nationalNumberCheckDigit"
   | "identifierIncomplete"
@@ -2104,6 +2105,7 @@ export type PatientProblemWords = Record<
 >;
 
 const problem_de: PatientProblemWords = {
+  birthDateInFuture: "Das Geburtsdatum liegt in der Zukunft.",
   familyNameRequired: "Mindestens ein Name mit Familiennamen ist erforderlich.",
   birthDateInvalid:
     "Das Geburtsdatum muss ein Jahr, ein Jahr mit Monat oder ein echtes Datum sein.",
@@ -2125,6 +2127,7 @@ const problem_de: PatientProblemWords = {
 };
 
 const problem_es: PatientProblemWords = {
+  birthDateInFuture: "La fecha de nacimiento está en el futuro.",
   familyNameRequired: "Se requiere al menos un nombre con apellido.",
   birthDateInvalid:
     "La fecha de nacimiento debe ser un año, un año y mes, o una fecha real.",
@@ -2146,6 +2149,7 @@ const problem_es: PatientProblemWords = {
 };
 
 const problem_fr: PatientProblemWords = {
+  birthDateInFuture: "La date de naissance est dans le futur.",
   familyNameRequired: "Au moins un nom avec un nom de famille est obligatoire.",
   birthDateInvalid:
     "La date de naissance doit être une année, une année et un mois, ou une date réelle.",
@@ -2167,6 +2171,7 @@ const problem_fr: PatientProblemWords = {
 };
 
 const problem_ru: PatientProblemWords = {
+  birthDateInFuture: "Дата рождения находится в будущем.",
   familyNameRequired: "Нужно хотя бы одно имя с фамилией.",
   birthDateInvalid:
     "Дата рождения должна быть годом, годом и месяцем или настоящей датой.",
@@ -2188,6 +2193,7 @@ const problem_ru: PatientProblemWords = {
 };
 
 const problem_bn: PatientProblemWords = {
+  birthDateInFuture: "জন্মতারিখ ভবিষ্যতের।",
   familyNameRequired: "পদবিসহ অন্তত একটি নাম দরকার।",
   birthDateInvalid:
     "জন্মতারিখ একটি বছর, বছর ও মাস, অথবা একটি প্রকৃত তারিখ হতে হবে।",
@@ -2209,6 +2215,7 @@ const problem_bn: PatientProblemWords = {
 };
 
 const problem_id: PatientProblemWords = {
+  birthDateInFuture: "Tanggal lahir berada di masa depan.",
   familyNameRequired: "Setidaknya satu nama dengan nama keluarga diperlukan.",
   birthDateInvalid:
     "Tanggal lahir harus berupa tahun, tahun dan bulan, atau tanggal yang sebenarnya.",
@@ -2230,6 +2237,7 @@ const problem_id: PatientProblemWords = {
 };
 
 const problem_ja: PatientProblemWords = {
+  birthDateInFuture: "生年月日が未来の日付です。",
   familyNameRequired: "姓のある名前が、少なくとも 1 つ必要です。",
   birthDateInvalid:
     "生年月日は、実在する年、年と月、または日付でなければなりません。",
@@ -2251,6 +2259,7 @@ const problem_ja: PatientProblemWords = {
 };
 
 const problem_ko: PatientProblemWords = {
+  birthDateInFuture: "생년월일이 미래입니다.",
   familyNameRequired: "성이 있는 이름이 하나 이상 필요합니다.",
   birthDateInvalid:
     "생년월일은 실제로 존재하는 연도, 연월 또는 날짜여야 합니다.",
@@ -2272,6 +2281,7 @@ const problem_ko: PatientProblemWords = {
 };
 
 const problem_sw: PatientProblemWords = {
+  birthDateInFuture: "Tarehe ya kuzaliwa iko katika wakati ujao.",
   familyNameRequired: "Angalau jina moja lenye jina la ukoo linahitajika.",
   birthDateInvalid:
     "Tarehe ya kuzaliwa lazima iwe mwaka, mwaka na mwezi, au tarehe halisi.",
@@ -2293,6 +2303,7 @@ const problem_sw: PatientProblemWords = {
 };
 
 const problem_sv: PatientProblemWords = {
+  birthDateInFuture: "Födelsedatumet ligger i framtiden.",
   familyNameRequired: "Minst ett namn med ett efternamn krävs.",
   birthDateInvalid:
     "Födelsedatumet måste vara ett år, ett år och en månad, eller ett verkligt datum.",
@@ -2314,6 +2325,7 @@ const problem_sv: PatientProblemWords = {
 };
 
 const problem_nl: PatientProblemWords = {
+  birthDateInFuture: "De geboortedatum ligt in de toekomst.",
   familyNameRequired: "Ten minste één naam met een achternaam is verplicht.",
   birthDateInvalid:
     "De geboortedatum moet een jaar, een jaar en maand, of een echte datum zijn.",
@@ -2336,6 +2348,7 @@ const problem_nl: PatientProblemWords = {
 };
 
 const problem_vi: PatientProblemWords = {
+  birthDateInFuture: "Ngày sinh nằm trong tương lai.",
   familyNameRequired: "Bắt buộc có ít nhất một tên kèm họ.",
   birthDateInvalid:
     "Ngày sinh phải là một năm, một năm và tháng, hoặc một ngày có thật.",
@@ -2357,6 +2370,7 @@ const problem_vi: PatientProblemWords = {
 };
 
 const problem_pt: PatientProblemWords = {
+  birthDateInFuture: "A data de nascimento está no futuro.",
   familyNameRequired: "É obrigatório pelo menos um nome com sobrenome.",
   birthDateInvalid:
     "A data de nascimento deve ser um ano, um ano e mês, ou uma data real.",
@@ -2378,6 +2392,7 @@ const problem_pt: PatientProblemWords = {
 };
 
 const problem_zh: PatientProblemWords = {
+  birthDateInFuture: "出生日期在未来。",
   familyNameRequired: "至少需要一个带姓氏的姓名。",
   birthDateInvalid: "出生日期必须是年份、年月或真实日期。",
   nationalNumberPlaceholder:
@@ -2393,6 +2408,7 @@ const problem_zh: PatientProblemWords = {
 };
 
 const problem_zhtw: PatientProblemWords = {
+  birthDateInFuture: "出生日期在未來。",
   familyNameRequired: "至少需要一個帶姓氏的姓名。",
   birthDateInvalid: "出生日期必須是年份、年月或真實日期。",
   nationalNumberPlaceholder:
@@ -2408,6 +2424,7 @@ const problem_zhtw: PatientProblemWords = {
 };
 
 const problem_hi: PatientProblemWords = {
+  birthDateInFuture: "जन्म तिथि भविष्य की है।",
   familyNameRequired: "कम से कम एक नाम, उपनाम के साथ, आवश्यक है।",
   birthDateInvalid:
     "जन्म तिथि एक वर्ष, वर्ष और महीना, या वास्तविक तिथि होनी चाहिए।",
@@ -2428,6 +2445,7 @@ const problem_hi: PatientProblemWords = {
 };
 
 const problem_ar: PatientProblemWords = {
+  birthDateInFuture: "تاريخ الميلاد في المستقبل.",
   familyNameRequired: "مطلوب اسم واحد على الأقل مع اسم العائلة.",
   birthDateInvalid:
     "يجب أن يكون تاريخ الميلاد سنة، أو سنة وشهرًا، أو تاريخًا حقيقيًا.",
@@ -2448,6 +2466,7 @@ const problem_ar: PatientProblemWords = {
 };
 
 const problem_cy: PatientProblemWords = {
+  birthDateInFuture: "Mae'r dyddiad geni yn y dyfodol.",
   familyNameRequired: "Mae angen o leiaf un enw gydag enw teuluol.",
   birthDateInvalid:
     "Rhaid i'r dyddiad geni fod yn flwyddyn, yn flwyddyn a mis, neu'n ddyddiad go iawn.",
@@ -2469,6 +2488,7 @@ const problem_cy: PatientProblemWords = {
 };
 
 const problem_da: PatientProblemWords = {
+  birthDateInFuture: "Fødselsdatoen ligger i fremtiden.",
   familyNameRequired: "Mindst ét navn med et efternavn er påkrævet.",
   birthDateInvalid:
     "Fødselsdatoen skal være et år, et år og en måned, eller en rigtig dato.",
@@ -2490,6 +2510,7 @@ const problem_da: PatientProblemWords = {
 };
 
 const problem_it: PatientProblemWords = {
+  birthDateInFuture: "La data di nascita è nel futuro.",
   familyNameRequired: "È richiesto almeno un nome con un cognome.",
   birthDateInvalid:
     "La data di nascita deve essere un anno, un anno e un mese, oppure una data reale.",
@@ -2511,6 +2532,7 @@ const problem_it: PatientProblemWords = {
 };
 
 const problem_ur: PatientProblemWords = {
+  birthDateInFuture: "تاریخ پیدائش مستقبل کی ہے۔",
   familyNameRequired: "کم از کم ایک نام خاندانی نام کے ساتھ ضروری ہے۔",
   birthDateInvalid:
     "تاریخ پیدائش سال، سال اور مہینہ، یا حقیقی تاریخ ہونی چاہیے۔",
@@ -2531,6 +2553,7 @@ const problem_ur: PatientProblemWords = {
 };
 
 const problem_tr: PatientProblemWords = {
+  birthDateInFuture: "Doğum tarihi gelecekte.",
   familyNameRequired: "Soyadı içeren en az bir ad zorunludur.",
   birthDateInvalid:
     "Doğum tarihi bir yıl, yıl ve ay veya gerçek bir tarih olmalıdır.",
@@ -2552,6 +2575,7 @@ const problem_tr: PatientProblemWords = {
 };
 
 const problem_th: PatientProblemWords = {
+  birthDateInFuture: "วันเกิดเป็นวันในอนาคต",
   familyNameRequired: "ต้องมีชื่ออย่างน้อยหนึ่งชื่อที่มีนามสกุล",
   birthDateInvalid: "วันเกิดต้องเป็นปี ปีและเดือน หรือวันที่ที่มีอยู่จริง",
   nationalNumberPlaceholder:
@@ -2568,6 +2592,7 @@ const problem_th: PatientProblemWords = {
 };
 
 const problem_et: PatientProblemWords = {
+  birthDateInFuture: "Sünnikuupäev on tulevikus.",
   familyNameRequired: "Vaja on vähemalt ühte nime koos perekonnanimega.",
   birthDateInvalid:
     "Sünnikuupäev peab olema aasta, aasta ja kuu või tegelik kuupäev.",
@@ -2589,6 +2614,7 @@ const problem_et: PatientProblemWords = {
 };
 
 const problem_fi: PatientProblemWords = {
+  birthDateInFuture: "Syntymäaika on tulevaisuudessa.",
   familyNameRequired: "Vähintään yksi nimi, jossa on sukunimi, vaaditaan.",
   birthDateInvalid:
     "Syntymäajan on oltava vuosi, vuosi ja kuukausi tai todellinen päivämäärä.",
@@ -2610,6 +2636,7 @@ const problem_fi: PatientProblemWords = {
 };
 
 const problem_is: PatientProblemWords = {
+  birthDateInFuture: "Fæðingardagurinn er í framtíðinni.",
   familyNameRequired:
     "Að minnsta kosti eitt nafn með eftirnafni er nauðsynlegt.",
   birthDateInvalid:

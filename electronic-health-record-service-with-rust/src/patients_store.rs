@@ -142,6 +142,11 @@ pub fn validate_coded(patient: &Patient) -> Vec<(&'static str, String)> {
         .is_some_and(|d| !valid_birth_date(d))
     {
         problems.push((BIRTH_DATE_INVALID.0, BIRTH_DATE_INVALID.1.to_string()));
+    } else if patient.birth_date.as_deref().is_some_and(is_still_to_come) {
+        problems.push((
+            "birth_date_in_future",
+            "birth_date is in the future".to_string(),
+        ));
     }
     // The field is the matcher's, and is filled only from a standing assertion (OQ-BV3). A death has an
     // author and a reason, so it is reported on its own route and never arrives with an identity.
@@ -212,6 +217,16 @@ pub fn refusal(patient: &Patient) -> Option<crate::api_error::ApiError> {
 }
 
 pub(crate) use crate::dates::valid_birth_date;
+
+/// Whether a birth date (already a real one) is later than tomorrow at the site: nobody has been born then. A year or
+/// a month is compared as far as it goes. One day is allowed, since the sender's calendar can be ahead of the site's.
+fn is_still_to_come(birth_date: &str) -> bool {
+    let today = crate::site::today();
+    let latest = today.tomorrow().unwrap_or(today).to_string();
+    latest
+        .get(..birth_date.len())
+        .is_some_and(|latest| birth_date > latest)
+}
 
 /// Read one row into a [`Stored`] patient, putting the row's id into the record.
 ///
@@ -893,6 +908,28 @@ mod tests {
         }
         assert!(!validate(&patient("  ", None)).is_empty());
         assert!(!validate(&Patient::default()).is_empty());
+        // Nobody has been born yet on a day to come; one day is allowed, since a site's calendar can be ahead of UTC.
+        let day = |ahead: i64| {
+            jiff::Timestamp::now()
+                .saturating_add(jiff::SignedDuration::from_hours(ahead.saturating_mul(24)))
+                .expect("in range")
+                .to_string()
+                .chars()
+                .take(10)
+                .collect::<String>()
+        };
+        let part = |ahead: i64, len: usize| day(ahead).chars().take(len).collect::<String>();
+        for fine in [day(0), day(1), part(0, 4), part(0, 7)] {
+            assert!(
+                validate(&patient("Smith", Some(&fine))).is_empty(),
+                "{fine}"
+            );
+        }
+        for ahead in [day(3), part(40, 7), part(400, 4)] {
+            let coded = validate_coded(&patient("Smith", Some(&ahead)));
+            assert_eq!(coded.len(), 1, "{ahead}");
+            assert_eq!(coded[0].0, "birth_date_in_future", "{ahead}");
+        }
         let coded = validate_coded(&patient("Smith", Some("1980-02-30")));
         assert_eq!(coded.len(), 1);
         assert_eq!(coded[0].0, "birth_date_invalid");

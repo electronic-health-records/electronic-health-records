@@ -255,6 +255,7 @@ describe("a refused patient", () => {
     "identifier_incomplete",
     "temporary_identity_reason_required",
     "birth_order_not_possible",
+    "birth_date_in_future",
     "multiple_birth_reason_required",
   ];
   const english = CODES.map((c) => `english ${c}`);

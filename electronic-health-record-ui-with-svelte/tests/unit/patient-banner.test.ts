@@ -65,6 +65,23 @@ describe("PatientBanner (CQ-35, ID-7)", () => {
     }
   });
 
+  it("does not call a birth date that it cannot count an age from unrecorded", () => {
+    const born = (birth_date?: string) =>
+      show({
+        stored: stored({ patient: { ...stored().patient, birth_date } }),
+      });
+    // A date still to come, as a record stored before the service refused one may hold.
+    const { container, unmount } = born("2031-05-05");
+    expect(container.textContent).toContain(
+      `${STRINGS.bannerAge}: ${STRINGS.notAvailable}`,
+    );
+    expect(container.textContent).not.toContain(STRINGS.bannerNoBirthDate);
+    unmount();
+    expect(born(undefined).container.textContent).toContain(
+      `${STRINGS.bannerAge}: ${STRINGS.bannerNoBirthDate}`,
+    );
+  });
+
   it("says who this is: family name in capitals, given name", () => {
     show();
     // The banner, and not the strip of a small screen, which a screen reader is not given (XP-3).

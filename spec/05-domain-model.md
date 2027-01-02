@@ -125,7 +125,7 @@ year is `0000`, whatever the month and day (`0000-*`), and there are no others.*
 1. **It is an absent date.** It is never stored, shown or compared as a date, and never turned into the nearest one or into an epoch.
 2. **Every other date is the date it says.** 1 January 1900, 1 January 1970 and 31 December 9999 are not placeholders: people were
    born on the first two, and guessing that a real date is missing loses it. A rule of a field's own still applies (a birth date is
-   from 1800, a measured time from 1900 and not in the future), and refuses a date as wrong, not as absent.
+   from 1800 and no later than tomorrow at the site, which HL7 and API writes alike refuse; a measured time from 1900 and not in the future), and refuses a date as wrong, not as absent.
 3. **A message is read without it.** In an HL7 message the field is left blank with a warning that says why, counted with the other
    warnings, and the rest of the message is used. A real date already on record stays.
 4. **A placeholder date of death reports no death** by itself, because a system can send one for everybody who is alive. When the

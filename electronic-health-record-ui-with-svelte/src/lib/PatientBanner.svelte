@@ -141,7 +141,8 @@
   );
   const age = $derived.by(() => {
     const a = ageOn(p.birth_date, asOf, stored.site_time_zone);
-    if (!a) return TEXT.bannerNoBirthDate;
+    // A date is shown beside this: one that no age can be counted from is not "not recorded".
+    if (!a) return p.birth_date ? TEXT.notAvailable : TEXT.bannerNoBirthDate;
     if (a.months !== undefined)
       return TEXT.bannerAgeMonths.replace("{n}", String(a.months));
     return (
