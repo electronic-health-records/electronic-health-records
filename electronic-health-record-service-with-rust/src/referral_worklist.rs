@@ -188,8 +188,9 @@ fn waiting(timeouts: &Timeouts) -> String {
     )
 }
 
-/// The referrals `by` sent that wait for them, oldest first, up to [`LIST_LIMIT`]; `more` says whether any were
-/// left behind (PR-1). Timed against the periods [`crate::referral_timeouts::init`] checked.
+/// The referrals `by` sent that wait for them: replies first, then the rest, each oldest first, up to [`LIST_LIMIT`];
+/// `more` says whether any were left behind (PR-1). A reply comes first because marking it as seen clears it, where
+/// the other items stay until something happens elsewhere, and would otherwise hold a new decline off the list. Timed against the periods [`crate::referral_timeouts::init`] checked.
 ///
 /// # Errors
 ///
@@ -232,7 +233,7 @@ pub async fn list_at(
                 "SELECT c.referral_id::text AS id, c.patient_id::text AS patient_id, c.version, c.state, c.why,
                         to_char(c.recorded_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS at,
                         to_char(c.waiting_since AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"') AS since
-                 {} ORDER BY c.waiting_since, c.referral_id LIMIT {}",
+                 {} ORDER BY (c.why <> 'reply'), c.waiting_since, c.referral_id LIMIT {}",
                 waiting(timeouts),
                 LIST_LIMIT + 1
             )))

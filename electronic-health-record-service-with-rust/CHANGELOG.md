@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- **Fixed (H-044)** — The list of replies to referrals you sent was strictly oldest first and capped, so referrals that only stay quiet, which cannot be marked as seen, could hold a new decline off it. Replies are listed first. Not done: there is still no next page. **Found and not fixed:** when an inbound referral message matches, only its note is kept; the message's own text is stored nowhere.
 - **Fixed** — When archived audit rows and live ones were each signed with a key the service does not hold, `GET /api/audit/verify` named only the live rows' key, with their count alone. The answer now names both and counts both. Tested on the joining of the two results, not against a partitioned database.
 - **Fixed (H-020)** — After a merge, a death recorded on the surviving record did not reach the merged record: a patient or proxy login linked to it kept reading, and a queued message naming it was still sent. Both are now decided on the survivor, and an unmerge restores them. Not done: the patient's own access log on the survivor still leaves out accesses made to a record before it was merged (the spec reads as if that may be meant; it needs a decision). Records already merged were not searched for messages that went out this way.
 - **Fixed (H-021)** — An HL7 feed dropped a phone number sent in XTN.5 to XTN.7 or XTN.12 without a warning, and skipped a hospital number whose authority was only a universal ID. Both are read now. Not done: messages already applied are not read again, and no real sender was tried.

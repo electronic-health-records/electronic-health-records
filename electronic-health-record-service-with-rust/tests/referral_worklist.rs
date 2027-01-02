@@ -346,6 +346,49 @@ async fn a_referral_made_on_paper_has_waited_since_then_and_not_since_it_was_typ
 
 #[tokio::test]
 #[ignore = "needs Postgres: set DB_URL"]
+async fn a_reply_is_listed_before_older_items_that_cannot_be_marked_as_seen() {
+    // The list is capped: a decline must not wait behind referrals that only stay quiet.
+    let db = db().await;
+    let sender = format!(
+        "dr-first-{}",
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    );
+    let quiet = referral_by(&db, &sender).await;
+    let declined = referral_by(&db, &sender).await;
+    step(
+        &db,
+        &declined.id,
+        1,
+        Actor::Recipient,
+        "cardio-1",
+        Event::Decline,
+        Some("not ours"),
+    )
+    .await;
+    let periods = Timeouts::parse(Some(r#"{"no_response_days":{"routine":2}}"#)).unwrap();
+    let later = jiff::Timestamp::now()
+        .checked_add(electronic_health_record::clock::days(3).unwrap())
+        .unwrap();
+    let listed: Vec<(String, Why)> = wl::list_at(&db, &sender, &periods, later)
+        .await
+        .unwrap()
+        .iter()
+        .map(|i| (i.referral_id.clone(), i.why))
+        .collect();
+    assert_eq!(
+        listed,
+        [
+            (declined.id.clone(), Why::Reply),
+            (quiet.id.clone(), Why::NoResponse)
+        ]
+    );
+}
+
+#[tokio::test]
+#[ignore = "needs Postgres: set DB_URL"]
 async fn a_referral_that_has_gone_quiet_is_listed_only_for_a_priority_with_a_period() {
     // PC-3, hazard H-044. Priority is `routine` in the helper's referral.
     let db = db().await;
