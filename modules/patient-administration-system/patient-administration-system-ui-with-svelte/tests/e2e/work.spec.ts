@@ -56,6 +56,9 @@ test("taking the next item of a queue takes the most urgent open one", async ({ 
   await page.getByLabel("Take from the queue").selectOption("operations");
   await page.getByRole("button", { name: "Take the next item" }).click();
   await expect(page.getByRole("status").filter({ hasText: "The next item is yours." })).toBeVisible();
+  // The view and the queue are as they were: pressed again, it takes from the same queue.
+  await expect(page.getByLabel("Take from the queue")).toHaveValue("operations");
+  expect(new URL(page.url()).searchParams.get("view")).toBe("all");
   await page.goto("/en-001/work?view=mine&queue=operations");
   await expect(page.locator('tr[data-item="eeeeeeee-0000-4000-8000-000000000003"]')).toContainText("You");
 });

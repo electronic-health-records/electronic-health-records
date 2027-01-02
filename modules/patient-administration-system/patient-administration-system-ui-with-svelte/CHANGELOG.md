@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- On the work page, taking the next item, taking one or giving one back forgot the view and the queue, so a second press took from the first queue in the list. The page comes back as it was. Tried against the mock PAS, not a real one.
+
 - The staff calendar says which days it has loaded (31 back, 62 ahead). It can be moved to any month, and one outside that range looked as if nothing were booked (FR-275). What is loaded is unchanged. The sentence is machine-written in every language but English. Unit test of the load; not seen in a browser.
 
 - Choosing a new time from a reply link said "that time has just been taken" for any failure. It says so only for a conflict; otherwise "That could not be done. Try again." (FR-275). Unit test; not tried in a browser.

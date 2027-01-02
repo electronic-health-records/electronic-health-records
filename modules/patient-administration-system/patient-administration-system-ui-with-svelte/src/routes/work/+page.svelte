@@ -2,6 +2,7 @@
   import type { ActionData, PageData } from "./$types";
   import { i18n, t } from "#lib/i18n.svelte.js";
   import ListCut from "#lib/ListCut.svelte";
+  import { page } from "$app/state";
 
   let { data, form }: { data: PageData; form: ActionData } = $props();
   const when = (iso: string) =>
@@ -9,6 +10,12 @@
       new Date(iso),
     );
   const href = (view: string, queue: string | null) => `?view=${view}${queue ? `&queue=${queue}` : ""}`;
+  // An action keeps what the address says of the list, so that the page comes back as it was: the queue to take from is
+  // the one that was chosen, not the first in the dropdown. The action's own name is the part that begins with "/".
+  const act = (name: string) => {
+    const kept = new URLSearchParams([...page.url.searchParams].filter(([k]) => !k.startsWith("/"))).toString();
+    return `?${kept ? `${kept}&` : ""}/${name}`;
+  };
   const owner = (o: string | null | undefined) => (!o ? t("work.owner.none") : o === data.me ? t("work.owner.you") : o);
   const remindersCount = $derived(data.reminders.overdue.length + data.reminders.due_today.length);
 </script>
@@ -120,7 +127,7 @@
   {/if}
 </section>
 
-<form method="POST" action="?/next">
+<form method="POST" action={act("next")}>
   <label>
     {t("work.next.queue")}
     <select name="queue">
@@ -167,12 +174,12 @@
           <td>{owner(w.owner)}</td>
           <td>
             {#if w.status === "open"}
-              <form method="POST" action="?/claim">
+              <form method="POST" action={act("claim")}>
                 <input type="hidden" name="item" value={w.id} />
                 <button class="button" type="submit">{t("work.claim")}</button>
               </form>
             {:else if w.owner === data.me}
-              <form method="POST" action="?/release">
+              <form method="POST" action={act("release")}>
                 <input type="hidden" name="item" value={w.id} />
                 <button class="button" type="submit">{t("work.release")}</button>
               </form>
