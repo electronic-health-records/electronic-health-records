@@ -1,5 +1,10 @@
 # Changelog — Care Pathway
 
+## 2027-01-02 — The review queue drops pairs whose pathway was merged or deleted
+
+- **Fixed (clinical, H-003):** with sign-in off, such a pair stayed listed and could be confirmed as ready for merge.
+- **Not done / not verified:** the stored rows are kept. The full database suite was not run locally, only the review queue tests.
+
 ## 2027-01-02 — A duplicate's link opens it, and an unrelated edit keeps commas (H-014, H-015)
 
 - **Fixed (clinical):** following a duplicate's link changed the address but kept the old pathway on screen, with its Edit and Delete. Saving any edit split values holding a comma. A failed duplicate check or merge replaced the whole pathway with the error.

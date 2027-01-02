@@ -159,7 +159,8 @@ pub async fn upsert(db: impl Into<Db<'_>>, items: &[NewReviewItem]) -> Result<Ve
 /// one status token, or to `undecided` (`pending` or `automerged`): up to `limit` rows after skipping `offset`. The order
 /// ends in the unique `id`, so a page boundary is stable. The controller
 /// takes `offset` and `limit` from a cursor page it signed, so neither is
-/// bounded here.
+/// bounded here. A pair with a merged or deleted pathway is left out: there is
+/// nothing left to review.
 ///
 /// # Errors
 ///
@@ -183,6 +184,8 @@ pub async fn list(
          FROM review_queue
          WHERE ($1::text IS NULL OR status = $1
                 OR ($1 = 'undecided' AND status IN ('pending', 'automerged')))
+           AND NOT EXISTS (SELECT 1 FROM care_pathways p
+                           WHERE p.pid IN (record_id_a, record_id_b) AND p.deleted_at IS NOT NULL)
          ORDER BY created_at DESC, id
          LIMIT $2 OFFSET $3",
         status,

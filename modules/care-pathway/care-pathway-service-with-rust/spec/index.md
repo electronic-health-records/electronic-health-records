@@ -797,7 +797,7 @@ is still undecided: `POST …/review-queue/{id}/decision` accepts a
 takes `status=undecided` for both, and a screen must not say that the
 pair was merged. A re-scan refreshes `score` and
 `evidence` but never a stored `status`, so a pair first queued
-`pending` stays `pending` until an operator decides it.
+`pending` stays `pending` until an operator decides it. A pair with a merged or deleted pathway is not listed, and cannot be decided (`404`), with sign-in on or off.
 
 **Value frequencies (§7 of the contract).** The frequency component is
 the pathway `name`: agreeing on "Stroke Pathway", which many trusts

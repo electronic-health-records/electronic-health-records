@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, record_id_a, record_id_b, match_score, match_quality,\n                detection_method, score_breakdown, status, provenance,\n                evidence, reviewed_by, created_at AS \"created_at: _\", reviewed_at AS \"reviewed_at: _\"\n         FROM review_queue\n         WHERE ($1::text IS NULL OR status = $1\n                OR ($1 = 'undecided' AND status IN ('pending', 'automerged')))\n         ORDER BY created_at DESC, id\n         LIMIT $2 OFFSET $3",
+  "query": "SELECT id, record_id_a, record_id_b, match_score, match_quality,\n                detection_method, score_breakdown, status, provenance,\n                evidence, reviewed_by, created_at AS \"created_at: _\", reviewed_at AS \"reviewed_at: _\"\n         FROM review_queue\n         WHERE ($1::text IS NULL OR status = $1\n                OR ($1 = 'undecided' AND status IN ('pending', 'automerged')))\n           AND NOT EXISTS (SELECT 1 FROM care_pathways p\n                           WHERE p.pid IN (record_id_a, record_id_b) AND p.deleted_at IS NOT NULL)\n         ORDER BY created_at DESC, id\n         LIMIT $2 OFFSET $3",
   "describe": {
     "columns": [
       {
@@ -170,5 +170,5 @@
       true
     ]
   },
-  "hash": "7fdc9d695c95750e2aa800c62279907dd730f80e69c7b21895f646243ad5e32e"
+  "hash": "982ba1153dbd9ce28cb3ae0417f7d1f42b2a31504105f4db1b917073d4e0c215"
 }

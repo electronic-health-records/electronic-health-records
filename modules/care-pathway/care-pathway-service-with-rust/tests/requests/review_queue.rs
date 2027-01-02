@@ -328,3 +328,65 @@ async fn conflicting_identifiers_are_contradicted_and_stay_pending() {
     })
     .await;
 }
+
+/// A pair is work only while both pathways are there (H-003), with sign-in off as with it on.
+#[tokio::test]
+#[serial]
+#[ignore = "requires PostgreSQL (config/test.yaml); run with: cargo test -- --ignored"]
+async fn a_pair_with_a_retired_pathway_is_neither_listed_nor_decided() {
+    super::isolate_search_index();
+    request::<App, _, _>(|request, _ctx| async move {
+        let name = format!(
+            "DedupGone {}",
+            &uuid::Uuid::new_v4().simple().to_string()[..8]
+        );
+        let mut pids = Vec::new();
+        for _ in 0..2 {
+            let made: Value = request
+                .post("/api/care-pathways")
+                .json(&json!({"name": name}))
+                .await
+                .json();
+            pids.push(made["pid"].as_str().expect("pid").to_string());
+        }
+        let scan: Value = request
+            .post("/api/care-pathways/deduplicate")
+            .json(&json!({}))
+            .await
+            .json();
+        let item = scan["review_items"]
+            .as_array()
+            .expect("review_items")
+            .iter()
+            .find(|i| {
+                let pair = [&i["pathway_id_a"], &i["pathway_id_b"]];
+                pids.iter().all(|p| pair.iter().any(|v| **v == p.as_str()))
+            })
+            .unwrap_or_else(|| panic!("scan must find the seeded pair: {scan:?}"))["id"]
+            .as_str()
+            .expect("id")
+            .to_string();
+        let gone = request
+            .delete(&format!("/api/care-pathways/{}", pids[1]))
+            .await;
+        assert!(gone.status_code().is_success(), "{}", gone.text());
+        let queued: Value = request
+            .get("/api/care-pathways/review-queue?status=undecided&limit=500")
+            .await
+            .json();
+        assert!(
+            !queued["items"]
+                .as_array()
+                .expect("items")
+                .iter()
+                .any(|i| i["id"] == item.as_str()),
+            "{queued:?}"
+        );
+        let decided = request
+            .post(&format!("/api/care-pathways/review-queue/{item}/decision"))
+            .json(&json!({"status": "confirmed"}))
+            .await;
+        assert_eq!(decided.status_code(), 404, "{}", decided.text());
+    })
+    .await;
+}

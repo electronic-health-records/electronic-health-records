@@ -561,20 +561,21 @@ async fn review_decision(
         ReviewDecision::Rejected => ReviewStatus::Rejected,
     });
     let reviewed_by = caller.actor().map(str::to_string);
-    let outcome = if require_auth() {
+    // Locked in both postures: a retired pathway leaves nothing to decide. With sign-in on, each must be readable too.
+    let outcome = {
         let mut txn = ctx.db.begin().await?;
         let pairs = review_queue::members(&mut *txn, &[id]).await?;
         // Lock in the same order as a merge. Neither pathway can be
         // retired or become sensitive between this check and the verdict.
         for &pid in pairs.get(&id).ok_or(Error::NotFound)? {
             let row = PathwayModel::lock_active(&mut txn, pid).await?;
-            read_visibility(&caller, &row.to_pathway()?).ok_or(Error::NotFound)?;
+            if require_auth() {
+                read_visibility(&caller, &row.to_pathway()?).ok_or(Error::NotFound)?;
+            }
         }
         let outcome = review_queue::decide(&mut *txn, id, token, reviewed_by.as_deref()).await?;
         txn.commit().await?;
         outcome
-    } else {
-        review_queue::decide(&ctx.db, id, token, reviewed_by.as_deref()).await?
     };
     match outcome {
         review_queue::DecideOutcome::Decided(row) => {
