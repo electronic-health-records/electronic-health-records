@@ -342,7 +342,7 @@
     if (res.status === 0 || res.status >= 500) follows = false;
     await handle(res, (m) => (message = m), {
       ok: {
-        say: correcting ? TEXT.vitalCorrected : TEXT.vitalsSaved,
+        say: isNew ? TEXT.vitalsSaved : TEXT.vitalCorrected,
         then: async () => {
           correcting = null;
           if (isNew) idempotencyKey = newIdempotencyKey();
@@ -447,7 +447,11 @@
             {@render noticeList(o)}
             {@render historyList(o)}
             {#if !correcting}
-              <button type="button" onclick={() => startCorrection(o)}>
+              <button
+                disabled={busy.on}
+                type="button"
+                onclick={() => startCorrection(o)}
+              >
                 {TEXT.vitalCorrect}
               </button>
             {/if}
@@ -660,7 +664,7 @@
         {correcting ? TEXT.vitalCorrectSubmit : TEXT.vitalSubmit}
       </button>
       {#if correcting}
-        <button type="button" onclick={cancelCorrection}>
+        <button disabled={busy.on} type="button" onclick={cancelCorrection}>
           {TEXT.vitalMarkErrorCancel}
         </button>
       {/if}

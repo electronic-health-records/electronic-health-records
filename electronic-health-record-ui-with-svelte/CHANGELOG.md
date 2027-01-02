@@ -1,5 +1,10 @@
 # Changelog
 
+## 2027-01-02 — A slow save cannot be mistaken for another form's
+
+- **Fixed:** pressing another button while a save was out let its reply act on the wrong form. A new vital sign could be reported as "Correction saved" with the correction never sent; a typed problem correction could be cleared and read as saved; a second assessment form could be discarded; a failed vaccination or nutrition save could be silent. The buttons and the form choice that do this are now off while a save is out.
+- **Not done or not verified:** other sections were not checked for the same fault beyond the review that found these. Tested with a stubbed service, not a slow real one.
+
 ## 2027-01-02 — A voided allergy statement can be restated, and hidden implants are not read as a matter of role
 
 - **Fixed:** after an allergy was recorded and ended, "no known allergies" no longer stood but only "Withdraw" was offered.

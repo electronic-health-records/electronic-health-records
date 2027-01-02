@@ -254,7 +254,11 @@
                   <button type="submit" disabled={busy.on}>
                     {TEXT.assessMark}
                   </button>
-                  <button type="button" onclick={() => (marking = null)}>
+                  <button
+                    disabled={busy.on}
+                    type="button"
+                    onclick={() => (marking = null)}
+                  >
                     {TEXT.rfCancel}
                   </button>
                 </form>
@@ -281,6 +285,7 @@
       <form onsubmit={record} novalidate>
         <label for="assess-form">{TEXT.assessForm}</label>
         <select
+          disabled={busy.on}
           id="assess-form"
           value={chosen}
           onchange={(e) => choose(e.currentTarget.value)}
