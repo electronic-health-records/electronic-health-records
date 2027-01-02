@@ -79,6 +79,30 @@ class AppointmentsScreenTest {
         }
     }
 
+    private class Owner : androidx.lifecycle.LifecycleOwner {
+        val registry = androidx.lifecycle.LifecycleRegistry(this)
+        override val lifecycle: androidx.lifecycle.Lifecycle get() = registry
+    }
+
+    /** The list is read again when the screen is come back to, so a cancelled or moved visit does not stay as it was. */
+    @Test
+    fun comingBackToTheScreenReadsTheListAgain() {
+        var calls = 0
+        val owner = compose.runOnUiThread { Owner().also { it.registry.currentState = androidx.lifecycle.Lifecycle.State.RESUMED } }
+        val model = AppointmentsModel({ calls++; emptyList() }, isDemo = false) { now }
+        compose.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(androidx.lifecycle.compose.LocalLifecycleOwner provides owner) {
+                LilyTheme(LilyTokens.light) { AppointmentsScreen(model) }
+            }
+        }
+        compose.waitForIdle()
+        assertEquals(1, calls)
+        compose.runOnUiThread { owner.registry.currentState = androidx.lifecycle.Lifecycle.State.STARTED }
+        compose.runOnUiThread { owner.registry.currentState = androidx.lifecycle.Lifecycle.State.RESUMED }
+        compose.waitForIdle()
+        assertEquals(2, calls)
+    }
+
     /** FR-228: a failure shows the app's own words and a retry that loads again. */
     @Test
     fun failureShowsTheAppsWordsAndRetries() {

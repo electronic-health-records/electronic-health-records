@@ -83,8 +83,14 @@ public struct HTTPAppointmentSource: AppointmentSource {
         self.credential = credential
     }
 
-    public var request: URLRequest {
-        let url = baseURL.appending(path: "api/patients/\(personId.uuidString.lowercased())/appointments")
+    /// The most pages read of either list.
+    public static let maxPages = 20
+
+    public func request(query: String) -> URLRequest {
+        var url = baseURL.appending(path: "api/patients/\(personId.uuidString.lowercased())/appointments")
+        var components = URLComponents(url: url, resolvingAgainstBaseURL: false)
+        components?.percentEncodedQuery = query
+        url = components?.url ?? url
         var request = URLRequest(url: url)
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         return request
@@ -93,13 +99,45 @@ public struct HTTPAppointmentSource: AppointmentSource {
     public func appointments() async throws(LoadProblem) -> [Appointment] {
         guard baseURL.scheme?.lowercased() == "https" else { throw .unavailable }
         guard let token = await credential() else { throw .signedOut }
-        var request = self.request
+        // The two lists are asked for apart, so a long history cannot push the visits still to come off a page.
+        // Upcoming visits are shown whole or not at all; past `maxPages`, the oldest history is not shown.
+        var all: [Appointment] = []
+        var seen: Set<UUID> = []
+        for (window, mustBeWhole) in [("upcoming", true), ("past", false)] {
+            var query: String? = "when=\(window)"
+            var pages = 0
+            while let current = query {
+                if pages == Self.maxPages {
+                    if mustBeWhole { throw .unavailable }
+                    break
+                }
+                pages += 1
+                let (items, next) = try await page(query: current, token: token)
+                all += items.filter { seen.insert($0.id).inserted }
+                query = next
+            }
+        }
+        return all
+    }
+
+    /// One page, and the query that asks for the one after it. Only the query is taken from `meta.next`, so the
+    /// credential is never sent anywhere but `baseURL`.
+    private func page(query: String, token: String) async throws(LoadProblem) -> ([Appointment], String?) {
+        var request = self.request(query: query)
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         let status: Int
         let body: Data
         do { (status, body) = try await transport.send(request) } catch { throw .unreachable }
         guard (200..<300).contains(status) else { throw LoadProblem.forStatus(status) }
-        do { return try PASDecoding.appointments(from: body) } catch { throw .unavailable }
+        let items: [Appointment]
+        let next: String?
+        do {
+            items = try PASDecoding.appointments(from: body)
+            next = try PASDecoding.next(from: body)
+        } catch { throw .unavailable }
+        guard let next else { return (items, nil) }
+        guard let following = URLComponents(string: next)?.percentEncodedQuery else { throw .unavailable }
+        return (items, following)
     }
 }
 

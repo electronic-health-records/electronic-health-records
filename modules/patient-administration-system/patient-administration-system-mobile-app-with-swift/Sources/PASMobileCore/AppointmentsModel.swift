@@ -24,13 +24,16 @@ public final class AppointmentsModel {
     }
 
     public func load() async {
-        state = .loading
+        // A list already on screen stays while it is read again.
+        if case .loaded = state {} else { state = .loading }
         do {
             state = .loaded(AppointmentList(try await source.appointments(), now: now()))
         } catch .notFound {
             // A person the PAS does not hold has, as far as it knows, no appointments.
             state = .loaded(AppointmentList([], now: now()))
         } catch {
+            // A load given up on is not a failure to show.
+            if Task.isCancelled { return }
             state = .failed(error)
         }
     }

@@ -2,7 +2,7 @@
 """Keep the hazard log honest (SAFE-2, SAFE-3, SAFE-5, SAFE-6).
 
 The log is `governance/clinical-safety.md`. Its hazard table has a `Tests`
-column naming each test as `path::function`, relative to the Rust crate,
+column naming each test as `path::function`, relative to the Rust crate (a Rust, Kotlin or Swift test),
 separated by `<br>`; `none` means the hazard's controls have no test. A
 second table, `| ID | Code |`, names the code each hazard rests on.
 
@@ -78,8 +78,11 @@ def check(text, crate):
             source = crate / path
             if not source.is_file():
                 problems.append(f"{hazard}: {path} does not exist")
-            elif not re.search(rf"\bfn {re.escape(fn)}\s*[(<]", source.read_text()):
-                problems.append(f"{hazard}: {path} defines no fn {fn}")
+            else:
+                # Rust declares a function with `fn`, Kotlin with `fun`, Swift with `func`.
+                keyword = {".kt": "fun", ".swift": "func"}.get(source.suffix, "fn")
+                if not re.search(rf"\b{keyword} {re.escape(fn)}\s*[(<]", source.read_text()):
+                    problems.append(f"{hazard}: {path} defines no {keyword} {fn}")
     for hazard, paths in code_of(text).items():
         for path in paths:
             if not (crate / path).exists():
@@ -273,6 +276,11 @@ def self_test():
         assert check(renamed, crate)[0] == ["H-01: tests/a_test.rs defines no fn renamed"]
         gone = good.replace("a_test.rs::kept", "gone_test.rs::kept")
         assert check(gone, crate)[0] == ["H-01: tests/gone_test.rs does not exist"]
+        (crate / "tests" / "b.kt").write_text("fun inKotlin() {}\n")
+        (crate / "tests" / "c.swift").write_text("@Test func inSwift() {}\n")
+        apps = head + "| H-01 | x | `tests/b.kt::inKotlin`<br>`tests/c.swift::inSwift` | |\n"
+        assert check(apps, crate) == ([], []), check(apps, crate)
+        assert check(apps.replace("::inKotlin", "::missing"), crate)[0] == ["H-01: tests/b.kt defines no fun missing"]
         prefix = good.replace("::kept`", "::kep`")
         assert check(prefix, crate)[0], "a prefix of a function name is not the function"
         blank = good.replace("| none |", "| |")

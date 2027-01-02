@@ -27,6 +27,18 @@ public enum PASDecoding {
         return whole.date(from: text)
     }
 
+    private struct Paged: Decodable {
+        struct Meta: Decodable {
+            let next: String?
+        }
+        let meta: Meta?
+    }
+
+    /// The path and query of the next page, when the envelope says there is one.
+    public static func next(from data: Data) throws -> String? {
+        try JSONDecoder().decode(Paged.self, from: data).meta?.next
+    }
+
     /// The appointments inside an envelope.
     public static func appointments(from data: Data) throws -> [Appointment] {
         try decoder().decode(Envelope<[Appointment]>.self, from: data).data

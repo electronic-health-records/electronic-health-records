@@ -22,7 +22,8 @@ public class AppointmentsModel(
     public val state: StateFlow<LoadState> = mutableState.asStateFlow()
 
     public suspend fun load() {
-        mutableState.value = LoadState.Loading
+        // A list already on screen stays while it is read again.
+        if (mutableState.value !is LoadState.Loaded) mutableState.value = LoadState.Loading
         mutableState.value = try {
             LoadState.Loaded(AppointmentList.of(source.appointments(), now()))
         } catch (e: LoadProblemException) {

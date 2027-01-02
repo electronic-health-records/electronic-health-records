@@ -11,6 +11,12 @@ import kotlinx.serialization.json.Json
 private data class Envelope<T>(val data: T)
 
 @Serializable
+private data class Meta(val next: String? = null)
+
+@Serializable
+private data class Paged(val meta: Meta? = null)
+
+@Serializable
 private data class AppointmentJson(
     val id: String,
     @SerialName("person_id") val personId: String,
@@ -30,6 +36,9 @@ public object PasDecoding {
 
     /** RFC 3339 with or without fractional seconds, as chrono writes it. */
     public fun instant(text: String): Instant = OffsetDateTime.parse(text).toInstant()
+
+    /** The path and query of the next page, when the envelope says there is one. */
+    public fun next(body: String): String? = json.decodeFromString<Paged>(body).meta?.next
 
     /** The appointments inside an envelope; throws [IllegalArgumentException] on a body it cannot read. */
     public fun appointments(body: String): List<Appointment> =

@@ -78,7 +78,7 @@ private func source(status: Int = 200, body: Data = Data(), fail: Bool = false, 
     let items = try await source(body: try fixture(), box: box).appointments()
     #expect(items.count == 3)
     let request = try #require(box.request)
-    #expect(request.url?.absoluteString == "https://pas.example/api/patients/6f1a3e0b-0000-4000-8000-000000000042/appointments")
+    #expect(request.url?.absoluteString == "https://pas.example/api/patients/6f1a3e0b-0000-4000-8000-000000000042/appointments?when=past")
     #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer t0ken")
 }
 
@@ -157,4 +157,92 @@ private func source(status: Int = 200, body: Data = Data(), fail: Bool = false, 
     let welsh = AppointmentFormat.when(late, locale: Locale(identifier: "cy_GB"))
     #expect(welsh != english)
     #expect(welsh.contains("Gorffennaf"))
+}
+
+/// Answers by query, so the windows and their pages can be told apart.
+private struct PagedTransport: Transport {
+    let pages: @Sendable (String) -> (Int, Data)
+    let seen: @Sendable (String) -> Void
+    func send(_ request: URLRequest) async throws -> (Int, Data) {
+        seen(request.url!.absoluteString)
+        return pages(request.url!.query ?? "")
+    }
+}
+
+private final class Urls: @unchecked Sendable { var all: [String] = [] }
+
+private func page(_ n: Int, next: String? = nil) -> (Int, Data) {
+    let meta = next.map { #","meta":{"limit":100,"returned":1,"truncated":true,"next":"\#($0)"}"# } ?? ""
+    let item = #"{"id":"00000000-0000-4000-8000-\#(String(format: "%012d", n))","person_id":"6f1a3e0b-0000-4000-8000-000000000042","#
+        + #""start_datetime":"2026-12-01T09:00:00Z","end_datetime":"2026-12-01T09:30:00Z","status":"booked"}"#
+    return (200, Data((#"{"data":["# + item + "]" + meta + "}").utf8))
+}
+
+private func paged(_ urls: Urls, _ pages: @escaping @Sendable (String) -> (Int, Data)) -> HTTPAppointmentSource {
+    HTTPAppointmentSource(baseURL: URL(string: "https://pas.example/")!,
+                          personId: UUID(uuidString: "6F1A3E0B-0000-4000-8000-000000000042")!,
+                          transport: PagedTransport(pages: pages) { urls.all.append($0) },
+                          credential: { "t0ken" })
+}
+
+/// FR-227: a long history does not push the visits still to come off the first page, and every page is read.
+@Test func httpSourceReadsUpcomingAndPastAndFollowsTheNextPage() async throws {
+    let urls = Urls()
+    let path = "/api/patients/6f1a3e0b-0000-4000-8000-000000000042/appointments"
+    let items = try await paged(urls) { query in
+        switch query {
+        case "when=upcoming": page(1, next: "https://elsewhere.example\(path)?when=upcoming&cursor=c1")
+        case "when=upcoming&cursor=c1": page(2)
+        default: page(3)
+        }
+    }.appointments()
+    #expect(items.count == 3)
+    // Only the query is taken from `next`: the credential goes to the configured host and nowhere else.
+    #expect(urls.all == ["when=upcoming", "when=upcoming&cursor=c1", "when=past"].map { "https://pas.example\(path)?\($0)" })
+}
+
+/// FR-227: upcoming visits are shown whole or not at all; a history past the page limit keeps its newest pages.
+@Test func httpSourceNeverShowsPartOfTheUpcomingList() async throws {
+    await #expect(throws: LoadProblem.unavailable) {
+        try await paged(Urls()) { query in
+            query.hasPrefix("when=upcoming") ? page(1, next: "/a?when=upcoming&cursor=more") : page(2)
+        }.appointments()
+    }
+    let urls = Urls()
+    let items = try await paged(urls) { query in
+        query.hasPrefix("when=past") ? page(2, next: "/a?when=past&cursor=more") : page(1)
+    }.appointments()
+    #expect(items.count == 2)
+    #expect(urls.all.count == 1 + HTTPAppointmentSource.maxPages)
+}
+
+private actor Held {
+    private var waiting: CheckedContinuation<Void, Never>?
+    private var calls = 0
+    func answer() async {
+        calls += 1
+        if calls > 1 { await withCheckedContinuation { waiting = $0 } }
+    }
+    func isWaiting() -> Bool { waiting != nil }
+    func release() { waiting?.resume(); waiting = nil }
+}
+
+private struct HeldSource: AppointmentSource {
+    let held: Held
+    func appointments() async throws(LoadProblem) -> [Appointment] {
+        await held.answer()
+        return []
+    }
+}
+
+/// A refresh keeps the list on screen: replacing it removes the view that is refreshing, which cancels the load.
+@MainActor @Test func aRefreshKeepsTheListWhileItLoads() async {
+    let held = Held()
+    let model = AppointmentsModel(source: HeldSource(held: held), isDemo: false, now: { noon })
+    await model.load()
+    let again = Task { await model.load() }
+    while await !held.isWaiting() { await Task.yield() }
+    #expect(model.state == .loaded(AppointmentList([], now: noon)))
+    await held.release()
+    await again.value
 }

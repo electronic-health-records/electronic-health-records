@@ -5,6 +5,7 @@ import java.time.Duration
 import java.time.Instant
 import java.util.Locale
 import java.util.UUID
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -77,8 +78,86 @@ class AppointmentsTest {
     fun httpSourceSendsTheBearerAndDecodes() = runTest {
         val seen = Seen()
         assertEquals(3, source(body = fixture, seen = seen).appointments().size)
-        assertEquals("https://pas.example/api/patients/6f1a3e0b-0000-4000-8000-000000000042/appointments", seen.url)
+        assertEquals("https://pas.example/api/patients/6f1a3e0b-0000-4000-8000-000000000042/appointments?when=past", seen.url)
         assertEquals("Bearer t0ken", seen.headers["Authorization"])
+    }
+
+    private val path = "/api/patients/6f1a3e0b-0000-4000-8000-000000000042/appointments"
+
+    private fun page(n: Int, next: String? = null): Pair<Int, String> {
+        val meta = next?.let { ""","meta":{"limit":100,"returned":1,"truncated":true,"next":"$it"}""" } ?: ""
+        val item = """{"id":"00000000-0000-4000-8000-%012d","person_id":"6f1a3e0b-0000-4000-8000-000000000042",""".format(n) +
+            """"start_datetime":"2026-12-01T09:00:00Z","end_datetime":"2026-12-01T09:30:00Z","status":"booked"}"""
+        return 200 to """{"data":[$item]$meta}"""
+    }
+
+    private fun paged(urls: MutableList<String>, pages: (String) -> Pair<Int, String>) =
+        HttpAppointmentSource("https://pas.example/", UUID.fromString("6f1a3e0b-0000-4000-8000-000000000042"), { url, _ ->
+            urls.add(url)
+            pages(url.substringAfter('?', ""))
+        }) { "t0ken" }
+
+    /** FR-227: a long history does not push the visits still to come off the first page, and every page is read. */
+    @Test
+    fun httpSourceReadsUpcomingAndPastAndFollowsTheNextPage() = runTest {
+        val urls = mutableListOf<String>()
+        val items = paged(urls) { query ->
+            when (query) {
+                "when=upcoming" -> page(1, "https://elsewhere.example$path?when=upcoming&cursor=c1")
+                "when=upcoming&cursor=c1" -> page(2)
+                else -> page(3)
+            }
+        }.appointments()
+        assertEquals(3, items.size)
+        // Only the query is taken from `next`: the credential goes to the configured host and nowhere else.
+        assertEquals(listOf("when=upcoming", "when=upcoming&cursor=c1", "when=past").map { "https://pas.example$path?$it" }, urls)
+    }
+
+    /** FR-227: upcoming visits are shown whole or not at all; a history past the page limit keeps its newest pages. */
+    @Test
+    fun httpSourceNeverShowsPartOfTheUpcomingList() = runTest {
+        try {
+            paged(mutableListOf()) { query ->
+                if (query.startsWith("when=upcoming")) page(1, "/a?when=upcoming&cursor=more") else page(2)
+            }.appointments()
+            fail("expected a problem")
+        } catch (e: LoadProblemException) {
+            assertEquals(LoadProblem.Unavailable, e.problem)
+        }
+        val urls = mutableListOf<String>()
+        val items = paged(urls) { query ->
+            if (query.startsWith("when=past")) page(2, "/a?when=past&cursor=more") else page(1)
+        }.appointments()
+        assertEquals(2, items.size)
+        assertEquals(1 + HttpAppointmentSource.MAX_PAGES, urls.size)
+    }
+
+    /** A refresh keeps the list on screen while it loads. */
+    @Test
+    fun aRefreshKeepsTheListWhileItLoads() = runTest {
+        var calls = 0
+        val held = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val model = AppointmentsModel({
+            if (++calls > 1) held.await()
+            emptyList()
+        }, isDemo = false)
+        model.load()
+        val again = launch { model.load() }
+        testScheduler.runCurrent()
+        assertTrue(model.state.value is LoadState.Loaded)
+        held.complete(Unit)
+        again.join()
+    }
+
+    /** A load that is cancelled is not a failure to show. */
+    @Test
+    fun aCancelledLoadIsNotAProblem() = runTest {
+        try {
+            paged(mutableListOf()) { throw kotlin.coroutines.cancellation.CancellationException("left the screen") }.appointments()
+            fail("expected the cancellation")
+        } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+            assertEquals("left the screen", e.message)
+        }
     }
 
     /** FR-228: every failure becomes one of the app's problems; the server's text is never kept. */

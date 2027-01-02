@@ -12,7 +12,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -24,6 +23,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.lilydesignsystem.compose.ErrorSummary
 import io.github.lilydesignsystem.compose.InsetText
@@ -46,7 +46,11 @@ import uk.nhs.wales.pas.mobile.core.LoadState
 fun AppointmentsScreen(model: AppointmentsModel, modifier: Modifier = Modifier) {
     val state by model.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
-    LaunchedEffect(model) { model.load() }
+    // Read on showing and again on each return, so a visit cancelled or moved meanwhile does not stay as it was.
+    LifecycleResumeEffect(model) {
+        val job = scope.launch { model.load() }
+        onPauseOrDispose { job.cancel() }
+    }
     val styles = LocalLilyTextStyles.current
     Column(
         modifier = modifier.fillMaxSize().background(LocalLilyTokens.current.base100)

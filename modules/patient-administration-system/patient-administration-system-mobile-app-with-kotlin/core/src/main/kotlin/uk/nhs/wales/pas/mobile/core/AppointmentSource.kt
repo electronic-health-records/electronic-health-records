@@ -6,6 +6,7 @@ import java.net.URI
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -100,8 +101,15 @@ public class HttpAppointmentSource(
     private val transport: Transport = HttpUrlConnectionTransport,
     private val credential: suspend () -> String?,
 ) : AppointmentSource {
+    public companion object {
+        /** The most pages read of either list. */
+        public const val MAX_PAGES: Int = 20
+    }
+
     public val url: String get() = baseUrl.trimEnd('/') + "/api/patients/$personId/appointments"
 
+    // The two lists are asked for apart, so a long history cannot push the visits still to come off a page.
+    // Upcoming visits are shown whole or not at all; past MAX_PAGES, the oldest history is not shown.
     override suspend fun appointments(): List<Appointment> {
         val parsed = try {
             URI(url)
@@ -114,18 +122,48 @@ public class HttpAppointmentSource(
             throw LoadProblemException(LoadProblem.Unavailable)
         }
         val token = credential() ?: throw LoadProblemException(LoadProblem.SignedOut)
+        val all = LinkedHashMap<UUID, Appointment>()
+        for ((window, mustBeWhole) in listOf("upcoming" to true, "past" to false)) {
+            var query: String? = "when=$window"
+            var pages = 0
+            while (query != null) {
+                if (pages == MAX_PAGES) {
+                    if (mustBeWhole) throw LoadProblemException(LoadProblem.Unavailable)
+                    break
+                }
+                pages++
+                val (items, next) = page(query, token)
+                items.forEach { all.putIfAbsent(it.id, it) }
+                query = next
+            }
+        }
+        return all.values.toList()
+    }
+
+    // One page, and the query that asks for the one after it. Only the query is taken from `meta.next`, so the
+    // credential is never sent anywhere but the base URL.
+    private suspend fun page(query: String, token: String): Pair<List<Appointment>, String?> {
         val (status, body) = try {
-            transport.get(url, mapOf("Accept" to "application/json", "Authorization" to "Bearer $token"))
+            transport.get("$url?$query", mapOf("Accept" to "application/json", "Authorization" to "Bearer $token"))
         } catch (_: IOException) {
             throw LoadProblemException(LoadProblem.Unreachable)
         } catch (_: SecurityException) {
             throw LoadProblemException(LoadProblem.Unreachable)
+        } catch (e: CancellationException) {
+            // A CancellationException is an IllegalStateException, and is not a problem to show.
+            throw e
         } catch (_: IllegalStateException) {
             throw LoadProblemException(LoadProblem.Unavailable)
         }
         if (status !in 200..299) throw LoadProblemException(LoadProblem.forStatus(status))
         return try {
-            PasDecoding.appointments(body)
+            val items = PasDecoding.appointments(body)
+            val next = PasDecoding.next(body)?.let {
+                URI(it).rawQuery ?: throw LoadProblemException(LoadProblem.Unavailable)
+            }
+            items to next
+        } catch (_: java.net.URISyntaxException) {
+            throw LoadProblemException(LoadProblem.Unavailable)
         } catch (_: IllegalArgumentException) {
             throw LoadProblemException(LoadProblem.Unavailable)
         } catch (_: java.time.format.DateTimeParseException) {
