@@ -29,6 +29,7 @@ export const STRINGS = {
   rateNotRunning:
     "A rate is typed here, but no catecholamine is said to be running. Choose that one is running, or clear the rate.",
   officer: "Clinical Safety Officer for this site:",
+  officerUnread: "could not be read just now, so this page cannot say.",
   noOfficer:
     "none is named, so nobody has accepted the risks of using this software here.",
 
