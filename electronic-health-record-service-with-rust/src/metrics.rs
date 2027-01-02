@@ -170,7 +170,7 @@ pub static OUTBOX_REFUSED: Counter = Counter::new();
 pub static OUTBOX_FAILED: Counter = Counter::new();
 
 /// Outbox events still owed (waiting, claimed or held), as last read by the relay's depth watch (OS-3).
-/// Zero when the relay is off.
+/// No value when the relay is off, so the backlog alert cannot fire then.
 pub static OUTBOX_PENDING: Gauge = Gauge::new();
 
 /// Outbox events left `failed` (out of attempts, or changed): nothing retries them until a person

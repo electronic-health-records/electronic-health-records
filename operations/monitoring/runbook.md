@@ -106,8 +106,9 @@ will not without a person.
 
 ## EhrOutboxBacklog
 
-**Warning, held 15 minutes.** Over 100 events are waiting. The receiving system is slow or down, or the relay is not
-running (`EHR_OUTBOX_INTERVAL_SECS`). Check the receiver first; the backlog drains by itself once it answers.
+**Warning, held 15 minutes.** Over 100 events are waiting. The receiving system is slow or down. Check the receiver
+first; the backlog drains by itself once it answers. This alert says nothing when the relay is off
+(`EHR_OUTBOX_INTERVAL_SECS` unset): the count is then not read, the gauge has no value, and no alert fires.
 
 ## EhrNoSignInKeys
 

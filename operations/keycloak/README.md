@@ -56,7 +56,7 @@ on a **fresh** volume; on an existing volume run
 `podman compose exec postgres psql -U ehr -d electronic_health_record -c 'CREATE DATABASE keycloak'`). It imports the
 realm `ehr` from [`ehr-realm.json`](ehr-realm.json): clients `ehr-api` (the resource server), `ehr-web` (the UI, code
 flow with PKCE), and `ehr-dev-cli` (**development only**, password grant for scripts), each adding `ehr-api` to the
-token's audience; realm roles `clinician`, `auditor`, `administrator` (reserved, see below). Admin console:
+token's audience; a realm role for each role in [`role-map.json`](role-map.json), under the same name. Admin console:
 http://127.0.0.1:8081 as `admin` with `KEYCLOAK_ADMIN_PASSWORD` (default: the PostgreSQL password).
 
 ## Sign in to the UI
