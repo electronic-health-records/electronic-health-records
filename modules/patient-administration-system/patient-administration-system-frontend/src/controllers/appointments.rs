@@ -48,7 +48,7 @@ pub async fn new_form(
     jar: CookieJar,
 ) -> Result<(CookieJar, Response)> {
     let (csrf_token, jar) = csrf::ensure_token(jar, &ctx.environment);
-    let resp = render_form(&v, &ctx, &csrf_token, None, None, None).await?;
+    let resp = render_form(&v, &ctx, &csrf_token, None, None, None, None).await?;
     Ok((jar, resp))
 }
 
@@ -96,7 +96,8 @@ pub async fn submit(
         }
         Err(e) => (Some(format_err(e)), None, None),
     };
-    let resp = render_form(&v, &ctx, &csrf_token, error, result, ask_again).await?;
+    let chosen = result.is_none().then_some((form.slot_id, form.person_id));
+    let resp = render_form(&v, &ctx, &csrf_token, error, result, ask_again, chosen).await?;
     Ok((jar, resp))
 }
 
@@ -107,6 +108,8 @@ async fn render_form(
     error: Option<String>,
     result: Option<serde_json::Value>,
     ask_again: Option<AskAgain>,
+    // The slot and patient of a form that did not go through, so the page keeps what was picked.
+    chosen: Option<(Uuid, Uuid)>,
 ) -> Result<Response> {
     let schedules = list_active_schedules(&ctx.db).await.map_err(Error::wrap)?;
     let clock = Clock::of_the_clinic();
@@ -138,6 +141,8 @@ async fn render_form(
             // A new form is a new request.
             "form_key": Uuid::new_v4(),
             "ask_again": ask_again,
+            "chosen_slot": chosen.map(|(slot, _)| slot),
+            "chosen_person": chosen.map(|(_, person)| person),
             "error": error,
             "result": result,
         }),

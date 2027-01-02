@@ -43,8 +43,9 @@
       <div class="field">
         <label class="label s-field-label" for="template_id">Template</label>
         <select class="select s-field" id="template_id" name="template_id" required>
+          <option value="" disabled {% if not chosen_template %}selected{% endif %}>Choose a template</option>
           {% for t in templates %}
-            <option value="{{ t.id }}">{{ t.name }} · {{ t.subject }}</option>
+            <option value="{{ t.id }}"{% if chosen_template == t.id %} selected{% endif %}>{{ t.name }} · {{ t.subject }}</option>
           {% endfor %}
         </select>
       </div>
@@ -52,8 +53,9 @@
       <div class="field">
         <label class="label s-field-label" for="person_id">Patient</label>
         <select class="select s-field" id="person_id" name="person_id" required>
+          <option value="" disabled {% if not chosen_person %}selected{% endif %}>Choose a patient</option>
           {% for p in patients %}
-            <option value="{{ p.id }}">{{ p.family }}, {{ p.given }}{% if p.birth_date %} · {{ p.birth_date }}{% endif %}</option>
+            <option value="{{ p.id }}"{% if chosen_person == p.id %} selected{% endif %}>{{ p.family }}, {{ p.given }}{% if p.birth_date %} · {{ p.birth_date }}{% endif %}</option>
           {% endfor %}
         </select>
         {% if patients | length >= patients_limit %}

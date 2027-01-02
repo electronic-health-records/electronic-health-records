@@ -45,6 +45,8 @@ struct Outcome {
     result: Option<serde_json::Value>,
     /// Set when the PAS did not say whether it admitted the patient (FND-96).
     ask_again: Option<AskAgain>,
+    /// The patient and bed of a form that did not go through, so the page keeps what was picked. Otherwise nothing is.
+    chosen: Option<(Uuid, Uuid)>,
 }
 
 async fn render_form(
@@ -72,6 +74,8 @@ async fn render_form(
             "ask_again": outcome.ask_again,
             "error": outcome.error,
             "result": outcome.result,
+            "chosen_person": outcome.chosen.map(|(person, _)| person),
+            "chosen_bed": outcome.chosen.map(|(_, bed)| bed),
         }),
     )
 }
@@ -117,11 +121,13 @@ pub async fn submit(
                     form_key: form.form_key,
                     fields: vec![("person_id", person), ("bed_id", bed)],
                 }),
+                chosen: Some((form.person_id, form.bed_id)),
                 ..Outcome::default()
             }
         }
         Err(e) => Outcome {
             error: Some(format_err(e)),
+            chosen: Some((form.person_id, form.bed_id)),
             ..Outcome::default()
         },
     };

@@ -213,6 +213,54 @@ async fn each_form_shows_what_the_pas_answered() {
     .await;
 }
 
+/// A form with a patient already picked lets one press act on whoever is first in the list. Nobody is picked until a
+/// person picks, and a refused form keeps what was picked.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DB_URL); run with `cargo test -- --ignored`"]
+#[serial]
+async fn no_patient_is_picked_for_the_user_and_a_refused_form_keeps_the_choice() {
+    let url = peer().await;
+    // SAFETY: serialized with the other tests that set it, and set before the service reads it.
+    unsafe {
+        std::env::set_var("PERSON_SERVICE_URL", &url);
+        std::env::set_var("PAS_API_URL", &url);
+    }
+    request::<App, _, _>(|request, ctx| async move {
+        some_of_everything(&ctx.db).await;
+        let empty = r#"<option value="" disabled selected>"#;
+        let picked = format!(r#"<option value="{SUCCEEDS}" selected>"#);
+        for (path, extra, pickers) in [
+            ("/admissions/new", "bed_id", 2),
+            ("/appointments/new", "slot_id", 2),
+            ("/letters/new", "template_id", 2),
+        ] {
+            let page = request.get(path).await.text();
+            assert_eq!(page.matches(empty).count(), pickers, "{path}: {page}");
+            assert!(!page.contains(&picked), "{path}: {page}");
+
+            // A conflict, because the other choice names one.
+            let refused = request
+                .post(path)
+                .add_header("cookie", "pas_csrf=the-token")
+                .form(&[
+                    ("person_id", SUCCEEDS),
+                    (extra, CONFLICT),
+                    ("channel", "post"),
+                    ("form_key", THING),
+                    ("csrf_token", "the-token"),
+                ])
+                .await
+                .text();
+            assert!(
+                refused.contains("data-status=\"error\""),
+                "{path}: {refused}"
+            );
+            assert!(refused.contains(&picked), "{path}: {refused}");
+        }
+    })
+    .await;
+}
+
 #[tokio::test]
 #[ignore = "requires PostgreSQL (DB_URL); run with `cargo test -- --ignored`"]
 #[serial]
