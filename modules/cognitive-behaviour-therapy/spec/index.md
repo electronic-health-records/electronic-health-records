@@ -28,7 +28,7 @@ A course of talking therapy goes on for weeks, and the danger is in what one wee
 |---|---|
 | CBT-1 | A yes that nobody took on is ActNow. A yes stands, whoever took it on, until the person is asked again and says no. |
 | CBT-2 | They said no only when they said so in the last session. A later session where nobody asked, or where they gave no answer, makes it Unknown. |
-| CBT-3 | Contact is told when the sessions that are known to be missed, in a row up to now, reach the caller's number. One whose outcome nobody wrote may be missed, so it can make the answer Unknown. |
+| CBT-3 | Contact is told when the sessions that are known to be missed, in a row up to now, reach the caller's number. One whose outcome nobody wrote may be missed, so it can make the answer Unknown. Two different outcomes written for one time are not known. |
 | CBT-4 | A session that the service cancelled counts neither way. Speaking to the person starts the count again; leaving a message does not. |
 | CBT-5 | No clinical content is built in. |
 

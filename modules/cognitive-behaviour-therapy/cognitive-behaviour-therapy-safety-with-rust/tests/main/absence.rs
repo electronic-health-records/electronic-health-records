@@ -81,3 +81,25 @@ fn a_later_appointment_or_a_rule_without_a_source_does_not_count() {
         assert_eq!(absence(&missed, None, &bad, 100), Absence::Unknown);
     }
 }
+
+/// Two outcomes written for one time cannot both be right, and the answer must not depend on which comes first.
+#[test]
+fn two_outcomes_at_one_time_are_not_known_whatever_their_order() {
+    let at = |came| Appointment { at_unix: 20, came };
+    let one = Rule {
+        missed_in_a_row: 1,
+        ..rule()
+    };
+    for pair in [[at(Came::No), at(Came::Yes)], [at(Came::Yes), at(Came::No)]] {
+        assert_eq!(
+            absence(&pair, None, &one, 100),
+            Absence::Unknown,
+            "{pair:?}"
+        );
+    }
+    // One written twice alike is one appointment.
+    assert_eq!(
+        absence(&[at(Came::No), at(Came::No)], None, &rule(), 100),
+        Absence::Fewer
+    );
+}
