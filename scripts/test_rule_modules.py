@@ -12,7 +12,8 @@ class RuleModules(unittest.TestCase):
         crates = rules["inventory"]()
         self.assertEqual(len(crates), 46)
         # 35 from 2027-01-02: ten more crates refuse a word for nothing as a source or a name.
-        self.assertEqual(sum(v == "shared" for v in crates.values()), 35)
+        # 36 the same day: task management refuses one as a person in a handover.
+        self.assertEqual(sum(v == "shared" for v in crates.values()), 36)
         self.assertEqual(sum(v == "original" for v in crates.values()), 5)
         self.assertEqual(rules["sync"](rules["shared_files"](crates), False), [])
 
