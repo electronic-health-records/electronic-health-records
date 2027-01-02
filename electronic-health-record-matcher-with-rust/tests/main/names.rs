@@ -97,6 +97,28 @@ fn a_middle_name_that_is_on_both_records_or_is_an_initial_of_one_is_not_a_confli
 }
 
 #[test]
+fn a_hyphenated_given_name_is_read_as_its_parts() {
+    for (short, long) in [("John", "John-Paul"), ("Anne", "Anne\u{2011}Marie")] {
+        let (a, b) = (person("Smith", &[short]), person("Smith", &[long]));
+        for m in [decide(&a, &b), decide(&b, &a)] {
+            assert_eq!(m.decision, Decision::Review, "{long}: {m:?}");
+            assert!(
+                m.conflicts
+                    .iter()
+                    .any(|c| c.contains("given name the other lacks")),
+                "{long}: {:?}",
+                m.conflicts
+            );
+        }
+    }
+    let same = decide(
+        &person("Smith", &["John-Paul"]),
+        &person("Smith", &["John Paul"]),
+    );
+    assert!(crate::only_an_identifier_is_missing(&same), "{same:?}");
+}
+
+#[test]
 fn multi_word_given_entry_matches_split_given_tokens_and_catches_extra_names() {
     let packed = decide(
         &person("Smith", &["Mary Ann"]),

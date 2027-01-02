@@ -927,7 +927,10 @@ fn languages_of_given_names(a: &Patient, b: &Patient) -> NameLanguages {
 fn given_tokens(given: &[String]) -> Vec<String> {
     given
         .iter()
-        .flat_map(|t| t.split_whitespace())
+        // A hyphen joins two names: `John-Paul` holds a name that `John` lacks.
+        .flat_map(|t| {
+            t.split(|c: char| c.is_whitespace() || matches!(c, '-' | '\u{2010}' | '\u{2011}'))
+        })
         .filter(|t| is_usable_name(t))
         .map(str::to_string)
         .collect()

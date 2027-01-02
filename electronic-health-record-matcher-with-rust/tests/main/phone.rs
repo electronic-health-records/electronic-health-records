@@ -80,6 +80,22 @@ fn a_number_too_short_to_be_evidence_is_absent_not_a_match() {
 }
 
 #[test]
+fn a_dummy_number_of_one_repeated_digit_is_absent_not_a_match() {
+    for v in [
+        "0000000000",
+        "9999999999",
+        "+44 0000 000000",
+        "00000 000000",
+        "(0111) 111-1111",
+    ] {
+        assert_eq!(normalize_phone(v, 44), "", "{v}");
+        assert_eq!(telecom(&with_phone(v), &with_phone(v), 44), None, "{v}");
+    }
+    // A real number that has long runs of one digit is still a number.
+    assert_eq!(normalize_phone("0800 000 0001", 44), "448000000001");
+}
+
+#[test]
 fn a_calling_code_outside_1_to_999_is_refused() {
     for bad in [0, 1000] {
         let c = MatchConfig {

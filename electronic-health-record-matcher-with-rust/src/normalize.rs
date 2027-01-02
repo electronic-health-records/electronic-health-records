@@ -173,6 +173,8 @@ pub fn normalize_phone(value: &str, default_code: u16) -> String {
         rest.to_string()
     } else if let Some(rest) = digits.strip_prefix('0') {
         format!("{code}{rest}")
+    } else if is_dummy_phone(&digits, &code) {
+        return String::new();
     } else {
         return digits;
     };
@@ -183,11 +185,19 @@ pub fn normalize_phone(value: &str, default_code: u16) -> String {
         Some(rest) => format!("{code}{rest}"),
         None => full,
     };
-    if full.len() >= MIN_PHONE_DIGITS {
+    if full.len() >= MIN_PHONE_DIGITS && !is_dummy_phone(&full, &code) {
         full
     } else {
         String::new()
     }
+}
+
+/// Whether a number is one digit over and over once the calling code is set aside: what a form is filled with when
+/// there is no number.
+fn is_dummy_phone(digits: &str, code: &str) -> bool {
+    let national = digits.strip_prefix(code).unwrap_or(digits);
+    let mut chars = national.chars();
+    chars.next().is_some_and(|first| chars.all(|c| c == first))
 }
 
 /// A parsed, possibly partial, ISO 8601 date.
