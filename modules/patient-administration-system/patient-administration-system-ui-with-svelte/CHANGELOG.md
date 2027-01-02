@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Each sign-in asks for the password (`prompt=login`, FR-292, H-39). After an idle sign-out, "sign in" could let the next person at the computer back in without one. Somebody already signed in elsewhere is asked too. Unit test; not tried against a real identity provider from this front-end.
+
 - The waiting-list page cut the service name asked for to 80 characters, so a longer one showed nobody waiting; it asks for up to the 200 a name may have (FR-288). Unit test of the load; not tried against a real PAS or in a browser.
 
 - On the work page, taking the next item, taking one or giving one back forgot the view and the queue, so a second press took from the first queue in the list. The page comes back as it was. Tried against the mock PAS, not a real one.

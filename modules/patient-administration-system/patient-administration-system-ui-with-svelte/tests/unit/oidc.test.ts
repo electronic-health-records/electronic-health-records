@@ -242,6 +242,7 @@ describe("authorizationUrl and PKCE", () => {
       client_id: CLIENT,
       code_challenge_method: "S256",
       kc_idp_hint: "entra",
+      prompt: "login",
     });
     expect(q.scope!.split(" ").filter((s) => s === "openid")).toHaveLength(1);
   });

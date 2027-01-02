@@ -13,7 +13,7 @@ The block below is generated from the repository by [`scripts/generate-status.sh
 | UI unit test files | 39 |
 | UI browser spec files | 28 |
 | UI locale catalogues | 66 |
-| Functional requirements | 286 |
+| Functional requirements | 287 |
 | Non-functional requirements | 51 |
 | Requirements marked not yet tested or not yet built | 7 |
 | Tasks done | 457 |
