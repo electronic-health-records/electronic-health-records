@@ -31,7 +31,7 @@ no network, database or compilation; counts are source lines, not test runs):
 | Matcher tests | 191 total, including 0 ignored | `#[test]`, `#[tokio::test]` and `#[ignore]` lines |
 | Revenue cycle management tests | 42 | `#[test]` lines in the module |
 | Revenue cycle management service tests | 8 | the same patterns in its service |
-| Revenue cycle management UI tests | 14 unit, 7 browser | `it(` / `test(` lines in its UI |
+| Revenue cycle management UI tests | 15 unit, 7 browser | `it(` / `test(` lines in its UI |
 | Clinical decision support tests | 73 | `#[test]` and `#[tokio::test]` lines in the module |
 | Patient administration tests | 2227 total, including 944 ignored | `#[test]`, `#[tokio::test]` and `#[ignore]` lines |
 | Patient administration UI tests | 280 unit, 140 browser | `it(` / `test(` lines in its UI |

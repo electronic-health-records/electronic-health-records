@@ -19,7 +19,7 @@ of the clinician UI, and neither links to the other.
 | RCU-2 | The UI reads what was typed and decides no billing rule. Amounts become minor units with no floating point. | `tests/unit/forms.test.ts` |
 | RCU-3 | A cover status left at "Not known" is sent as unknown, never as active. | `unknown cover stops a claim, and active cover lets it go` |
 | RCU-4 | A field that cannot be read is named in a summary that takes focus and links to it. | `a field that cannot be read is named and linked` |
-| RCU-5 | The service's refusal is shown. If it does not answer, the page says nothing was worked out. | `the service's refusal is shown` (the refusal only) |
+| RCU-5 | The service's refusal is shown, with the line and field it points at. If it does not answer, the page says nothing was worked out. | `the service's refusal is shown` (the refusal only) |
 | RCU-6 | No figure is shown as zero when there was nothing to measure. | `nothing sent is no rate, not zero` |
 | RCU-7 | Every page passes axe's rules in Lily's light and dark themes, fits 320 CSS pixels, and breaks no content policy. The device chooses the theme. | `every page is accessible, narrow, themed and within its policy` |
 | RCU-8 | A finding the UI has no words for is shown by its name, never hidden. | `says a finding in words, and shows one it does not know` |

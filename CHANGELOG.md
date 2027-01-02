@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2027-01-02 — The billing pages say which field the service refused
+
+- A badly shaped code was refused with only "The request body does not fit this route". The message now adds the claim line and field the service points at.
+- Not done or verified: the browser tests do not cover a real refusal of this kind.
+
 ## 2027-01-02 — The intensive care forms refuse all-zero running rates and list RASS in order
 
 - A SOFA form saying a catecholamine was running with every rate at 0 was scored as none (ICU H-010). The CAM-ICU list of RASS levels started at 0 and put -5 to -1 after +4 (ICU H-012).

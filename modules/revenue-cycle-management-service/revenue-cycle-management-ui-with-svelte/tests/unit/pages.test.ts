@@ -147,3 +147,23 @@ test("a page is not kept by a browser or a proxy, and a file may be", async () =
   expect(page.headers.get("x-frame-options")).toBe("DENY");
   expect((await through("text/css")).headers.get("cache-control")).toBeNull();
 });
+
+test("a refusal that points at a field says which line and which part", async () => {
+  for (const [pointer, where] of [
+    ["#/claim/lines/0/code", "line 1, code"],
+    ["#/claim/lines/0/diagnoses/0/code", "line 1, diagnoses"],
+    ["#/coverage/valid_from", "coverage, valid from"],
+  ]) {
+    answer(async () =>
+      Response.json(
+        { detail: "does not fit", errors: [{ pointer }] },
+        { status: 422 },
+      ),
+    );
+    expect(await send(claim, claimForm)).toMatchObject({
+      data: {
+        refusal: `The billing service refused this: does not fit (${where}).`,
+      },
+    });
+  }
+});
