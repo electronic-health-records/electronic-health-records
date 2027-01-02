@@ -1,5 +1,10 @@
 # Changelog — laboratory-results
 
+## Unreleased — 2027-01-02 — A result exactly on a limit (H-005)
+
+- **Fixed (clinical):** 4.4 less 4.1 came out as more than 0.3 in binary floating point.
+- **Not done or not verified:** not published. No clinician has reviewed it. The record does not call this crate.
+
 ## Unreleased — 2026-12-26 — Normal requires both ordinary limits (AD-50)
 
 - **Fixed (clinical, H-001)** A one-sided range can still flag Low, High or a critical result. Otherwise the flag is Unknown, including at the lone ordinary limit.

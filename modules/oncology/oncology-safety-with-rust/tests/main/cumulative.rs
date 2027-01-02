@@ -131,3 +131,20 @@ fn a_limit_or_a_next_dose_that_cannot_be_used() {
         }
     )));
 }
+
+#[test]
+fn a_total_exactly_on_the_limit_in_decimals_is_within() {
+    let lifetime = Lifetime {
+        limit: 50.4,
+        ..lifetime()
+    };
+    let add = |next| total(&whole(), &[course(Some(30.6))], next, &lifetime);
+    assert_eq!(
+        add(19.8),
+        Total::Within {
+            total: 50.4,
+            left: 0.0
+        }
+    );
+    assert_eq!(add(19.9), Total::Over { at_least: 50.5 });
+}

@@ -86,3 +86,12 @@ fn what_cannot_be_compared() {
         assert!(none(&of(Load::Is(10.0), Load::Under(bad))), "{bad}");
     }
 }
+
+#[test]
+fn a_change_of_exactly_the_least_counts_whatever_the_numbers() {
+    for (a, b) in [(40.0, 4.0), (120.0, 12.0), (70.0, 7.0)] {
+        assert_eq!(of(Load::Is(a), Load::Is(b)), Change::Fell, "{a} to {b}");
+        assert_eq!(of(Load::Is(b), Load::Is(a)), Change::Rose, "{b} to {a}");
+    }
+    assert_eq!(of(Load::Is(40.0), Load::Is(4.01)), Change::Little);
+}

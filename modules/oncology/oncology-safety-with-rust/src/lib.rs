@@ -33,3 +33,5 @@
 
 pub mod cumulative;
 pub mod cycle;
+#[path = "../../../decimal_sum.rs"]
+mod decimal_sum;

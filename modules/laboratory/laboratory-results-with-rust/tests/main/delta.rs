@@ -111,3 +111,23 @@ fn a_rule_that_allows_no_change_can_be_used() {
         Delta::Exceeded { .. }
     ));
 }
+
+#[test]
+fn a_change_exactly_the_most_in_decimals_is_within() {
+    let rule = Rule {
+        max_change: 0.3,
+        ..rule()
+    };
+    let from = |a, b| delta(&prior(a, 0), b, "u", 100, &rule);
+    for (a, b) in [
+        (4.1, 4.4),
+        (4.4, 4.1),
+        (-0.1, 0.2),
+        (0.2, -0.1),
+        (-4.4, -4.1),
+    ] {
+        assert_eq!(from(a, b), Delta::Within, "{a} to {b}");
+    }
+    assert!(matches!(from(4.1, 4.5), Delta::Exceeded { .. }));
+    assert!(matches!(from(-0.2, 0.2), Delta::Exceeded { .. }));
+}

@@ -117,3 +117,20 @@ fn it_round_trips_through_json() {
     let json = serde_json::to_string(&answer).unwrap();
     assert_eq!(serde_json::from_str::<Total>(&json).unwrap(), answer);
 }
+
+#[test]
+fn a_total_exactly_on_the_limit_in_decimals_is_within() {
+    let limit = Limit {
+        most: 50.4,
+        ..limit()
+    };
+    let add = |new| {
+        total(
+            &Earlier::These(vec![course("left arm", Some(30.6))]),
+            new,
+            &limit,
+        )
+    };
+    assert_eq!(add(19.8), within(50.4, &[]));
+    assert_eq!(add(19.9), Total::Over { at_least: 50.5 });
+}

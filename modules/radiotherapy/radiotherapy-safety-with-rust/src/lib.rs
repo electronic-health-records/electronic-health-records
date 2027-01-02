@@ -32,6 +32,8 @@
 )]
 
 mod blank;
+#[path = "../../../decimal_sum.rs"]
+mod decimal_sum;
 
 pub mod earlier;
 pub mod fraction;

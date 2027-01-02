@@ -45,6 +45,9 @@ pub enum Change {
     },
 }
 
+/// More than the error of two logarithms, and far less than any test can tell apart.
+const ROUNDING: f64 = 1e-9;
+
 /// The lowest and the highest power of ten a load may have.
 fn powers(load: Load) -> Option<(f64, f64)> {
     let power = |v: f64| (v.is_finite() && v > 0.0_f64).then(|| v.log10());
@@ -78,11 +81,13 @@ pub fn change(first: &Taken, second: &Taken, least_powers: f64) -> Change {
     }
     // The least and the most it can have risen, over every value the two may have.
     let (least, most) = (b_low - a_high, b_high - a_low);
-    if most <= -least_powers {
+    // The logarithm of 40 less that of 4 is not quite 1: a change of exactly the least counts.
+    let enough = least_powers - ROUNDING;
+    if most <= -enough {
         Change::Fell
-    } else if least >= least_powers {
+    } else if least >= enough {
         Change::Rose
-    } else if least > -least_powers && most < least_powers {
+    } else if least > -enough && most < enough {
         Change::Little
     } else {
         not("a load is outside what the test can measure, and the change could be either")

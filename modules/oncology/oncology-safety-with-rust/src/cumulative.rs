@@ -3,6 +3,7 @@
 //! What is on record is only the least that was given. The answer is Within only when somebody has established that the
 //! history is whole. A sum that is over the limit is Over, whole or not: more history can only add to it.
 
+use crate::decimal_sum::Sum;
 use serde::{Deserialize, Serialize};
 
 /// What was given before.
@@ -90,8 +91,14 @@ pub fn total(history: &History, courses: &[Course], next: f64, lifetime: &Lifeti
         .filter(|c| same(c))
         .filter_map(|c| c.dose)
         .filter(|d| dose_ok(*d));
-    let at_least = known.fold(next, |sum, dose| sum + dose);
-    if !at_least.is_finite() || at_least > lifetime.limit {
+    // Added and compared as the decimals are written, and rounded once for the answer.
+    let exact = Sum::of(known.chain([next]));
+    let (Some(exact), Some(limit)) = (exact, Sum::of([lifetime.limit])) else {
+        return unknown("the doses cannot be added");
+    };
+    // A total too large for a number is over any limit.
+    let at_least = exact.value().unwrap_or(f64::INFINITY);
+    if exact > limit {
         return Total::Over { at_least };
     }
     if !courses.iter().all(same) {

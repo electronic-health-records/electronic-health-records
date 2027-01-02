@@ -127,3 +127,17 @@ fn a_rule_that_makes_no_sense_is_unknown() {
         );
     }
 }
+
+#[test]
+fn a_total_exactly_on_the_most_in_decimals_is_not_over() {
+    let rule = Rule {
+        most_mg_per_kg: 3.0,
+        most_mg: 500.0,
+        ..rule()
+    };
+    let add = |given: f64, next, kg| check(Some(&[alpha(given)]), next, Some(kg), &rule, 1000);
+    // A most from the weight: 70.1 kg at 3 mg is 210.3 mg.
+    assert_eq!(add(200.0, 10.3, 70.1), left(0.0));
+    assert_eq!(add(30.6, 19.8, 16.8), left(0.0));
+    assert!(matches!(add(200.0, 10.4, 70.1), Total::Over { .. }));
+}

@@ -1,6 +1,7 @@
 //! Was this part of the body treated with radiation before? Nobody having asked is not "never".
 
 use crate::blank::says_nothing;
+use crate::decimal_sum::Sum;
 use serde::{Deserialize, Serialize};
 
 /// One earlier course.
@@ -80,7 +81,7 @@ pub fn total(earlier: &Earlier, new_dose: f64, limit: &Limit) -> Total {
         Earlier::Never { by } => (&[], !says_nothing(by)),
         Earlier::These(list) => (list, !list.is_empty()),
     };
-    let mut sum = new_dose;
+    let mut doses = vec![new_dose];
     let mut other_parts = Vec::new();
     for course in courses {
         if says_nothing(&course.part) {
@@ -88,14 +89,19 @@ pub fn total(earlier: &Earlier, new_dose: f64, limit: &Limit) -> Total {
         } else if norm(&course.part) != norm(&limit.part) {
             other_parts.push(course.part.clone());
         } else if let Some(dose) = course.dose.filter(|d| some(*d)) {
-            sum += dose;
+            doses.push(dose);
         } else {
             all_known = false;
         }
     }
-    if !sum.is_finite() {
-        Total::Unknown { at_least: None }
-    } else if sum > limit.most {
+    // Added and compared as the decimals are written, and rounded once for the answer.
+    let (Some(exact), Some(most)) = (Sum::of(doses), Sum::of([limit.most])) else {
+        return Total::Unknown { at_least: None };
+    };
+    let Some(sum) = exact.value() else {
+        return Total::Unknown { at_least: None };
+    };
+    if exact > most {
         Total::Over { at_least: sum }
     } else if all_known {
         Total::Within {
