@@ -69,6 +69,11 @@ fn taken(course: Course, from: i64, now: i64) -> Option<i64> {
         Ended::At(at) => at.min(now),
         Ended::NotKnown => return None,
     };
+    if let (Some(began), Ended::At(at)) = (course.began_unix, course.ended)
+        && began > at
+    {
+        return None;
+    }
     if end <= from {
         return Some(0);
     }

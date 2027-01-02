@@ -93,3 +93,9 @@ fn a_rule_that_makes_no_sense_is_unknown() {
     }
     assert_eq!(may_depend(&list, &rule(), i64::MIN), Depends::Unknown);
 }
+
+/// END-5: a course that ends before it began is contradictory, however long ago it says it ended.
+#[test]
+fn a_course_that_ends_before_it_began_is_unknown_also_when_it_ended_long_ago() {
+    assert_eq!(of(&[course(4900, 2000)]), Depends::Unknown);
+}
