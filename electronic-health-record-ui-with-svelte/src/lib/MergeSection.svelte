@@ -137,7 +137,12 @@
     </ul>
   {/if}
   <label for="m-source">{TEXT.mergeSource}</label>
-  <input id="m-source" bind:value={source} autocomplete="off" />
+  <input
+    id="m-source"
+    bind:value={source}
+    oninput={() => (looked = false)}
+    autocomplete="off"
+  />
   <label for="m-why">{TEXT.mergeWhy}</label>
   <input id="m-why" bind:value={why} autocomplete="off" />
   <button
@@ -147,7 +152,8 @@
   >
     {TEXT.mergeDo}
   </button>
-  {#if unseen}
+  <!-- A pending merge counts the refusals of one record: it is not offered while the field names another. -->
+  {#if unseen && (unseen.path !== "merge" || unseen.sourceId.trim() === source.trim())}
     <div role="alert">
       <p>
         {(unseen.path === "merge"

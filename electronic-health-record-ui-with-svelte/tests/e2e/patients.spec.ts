@@ -5621,6 +5621,11 @@ test("a merge stopped for refusals of treatment says how many, and goes on only 
   const again = stop.getByRole("button", { name: "Merge into this record" });
   await expect(again).toBeDisabled();
   await axe(page);
+  // The count is of one record: a corrected id must not be sent with what was looked at for another.
+  await page.getByLabel(/^Id of the record/).fill(ANN.id);
+  await expect(stop).toHaveCount(0);
+  await page.getByLabel(/^Id of the record/).fill(OLD);
+  await expect(again).toBeDisabled();
   await stop.getByLabel("A clinician has looked at each of them").check();
   await again.click();
   await expect(
@@ -6849,6 +6854,38 @@ test("a look that gets no answer for the allergies or the refusals keeps them, t
   await lookAgain(page);
   await expect(old).toHaveCount(0);
   await expect(typed).toHaveValue("latex");
+});
+
+test("an allergy that was saved still says so when the list cannot then be read again", async ({
+  page,
+}) => {
+  let saved = false;
+  await page.route(`**/api/proxy/api/patients/${ANN.id}`, (route) =>
+    json(route, 200, ANN),
+  );
+  await page.route("**/api/proxy/api/patients/*/allergies", (route) => {
+    if (route.request().method() === "POST") {
+      saved = true;
+      return json(route, 201, {});
+    }
+    return saved
+      ? json(route, 503, {})
+      : json(route, 200, {
+          allergies: [],
+          statement: null,
+          summary: { state: "not-recorded" },
+        });
+  });
+  await page.goto(`/en-001/patients/${ANN.id}`);
+  await page.getByLabel("Substance").fill("Latex");
+  await page.getByRole("button", { name: "Record allergy" }).click();
+  const section = page.getByRole("region", {
+    name: "Allergies and intolerances",
+  });
+  await expect(
+    page.getByRole("alert").filter({ hasText: "may not be current" }),
+  ).toBeVisible();
+  await expect(section.getByRole("status")).toContainText(/saved|recorded/i);
 });
 
 test.describe("the warning before an idle sign-out", () => {

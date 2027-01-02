@@ -115,13 +115,14 @@
   // into it, and the page says it may be old (AD-3).
   const parts = new PartReads();
 
-  async function reloadAllergies(background = false) {
+  // After a write, the list is kept if it cannot be read again (`keep`), so that what was saved is still said.
+  async function reloadAllergies(background = false, keep = background) {
     const forId = id;
     const ticket = ++allergyTicket;
     const res = await loadAllergies(forId ?? "", undefined, { background });
     if (!current(forId) || ticket !== allergyTicket) return;
     if (closes(allergies, res)) closings++;
-    allergies = background
+    allergies = keep
       ? parts.again("allergies", allergies, res)
       : parts.first("allergies", res);
   }
@@ -146,13 +147,13 @@
         : parts.first("adjustments", res);
   }
 
-  async function reloadRefusals(background = false) {
+  async function reloadRefusals(background = false, keep = background) {
     const forId = id;
     const ticket = ++refusalsTicket;
     const res = await loadRefusals(forId ?? "", undefined, { background });
     if (!current(forId) || ticket !== refusalsTicket) return;
     if (closes(refusals, res)) closings++;
-    refusals = background
+    refusals = keep
       ? parts.again("refusals", refusals, res)
       : parts.first("refusals", res);
   }
@@ -554,7 +555,7 @@
         {entryZone}
         patientId={storedId}
         data={refusals.data}
-        onchange={reloadRefusals}
+        onchange={() => reloadRefusals(false, true)}
         siteZone={stored.site_time_zone ?? "UTC"}
       />
     {/if}
@@ -576,7 +577,7 @@
         {entryZone}
         patientId={storedId}
         data={allergies.data}
-        onchange={() => reloadAllergies()}
+        onchange={() => reloadAllergies(false, true)}
         siteZone={stored.site_time_zone ?? "UTC"}
       />
     {/if}

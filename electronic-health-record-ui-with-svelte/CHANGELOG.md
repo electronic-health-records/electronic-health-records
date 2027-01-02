@@ -1,5 +1,11 @@
 # Changelog
 
+## 2027-01-02 — A merge confirmation belongs to one record, and a saved entry still says so
+
+- **Fixed (H-020)** — After a merge was stopped for refusals of treatment, correcting the id and pressing the confirm button merged the record first typed. The confirmation is now offered only while the field names the record whose refusals were counted, and its tick is cleared when the field changes.
+- **Fixed (H-016)** — When an allergy or refusal was saved and the list then could not be read again, the section went, and its "saved" message with it. The list is kept and said to be possibly out of date.
+- **Not done or not verified:** other sections that reload through the page (needs, death, photo) were not changed or checked for the same; no clinician has reviewed either.
+
 ## Unreleased
 
 - **Fixed (clinical, H-103)** — The time a late entry happened was said in the reading device's time zone, not the site's, so it could show another day beside times on the site clock. Not done: only the allergy list is tested for it; the other lists rely on the type check that the zone is passed.
