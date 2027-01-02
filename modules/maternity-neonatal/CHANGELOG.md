@@ -1,5 +1,10 @@
 # Changelog — Maternity and neonatal
 
+## 2027-01-02 — The result says which chart made it
+
+- **Fixed (clinical, H-005):** The hazard log said the chart was named in the result, and it was not.
+- **Not done or not verified:** Nothing checks that the chart suits the patient. A stored result from before has no chart fields and will not read back. No clinician has reviewed the change.
+
 ## 2027-01-02 — A word for nothing is nothing
 
 - **Fixed:** `unknown` or `N/A` passed where a source or a person is required; only a blank was refused.\n- **Not done or not verified:** only words on the shared list are refused. Reasons (why something was not done) still accept any words. No clinician has reviewed it.

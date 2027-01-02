@@ -31,6 +31,7 @@ A woman or a newborn can deteriorate quickly and the signs are easy to miss on a
 | MAT-3 | A missing observation never makes a chart quiet: the trigger is Yes if the floor already triggers, No only when the total is known and below, and Unknown otherwise. |
 | MAT-4 | A band includes its lower limit and excludes its upper limit. |
 | MAT-5 | No chart is built in. |
+| MAT-6 | The scored result names the chart that made it, its source and its reviewer, also when nothing was scored. |
 
 ## Open questions
 

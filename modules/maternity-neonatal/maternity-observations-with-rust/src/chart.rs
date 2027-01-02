@@ -90,6 +90,12 @@ pub enum Trigger {
 /// The scored chart.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Scored {
+    /// The name of the chart that was used.
+    pub chart_name: String,
+    /// Where that chart comes from.
+    pub chart_source: String,
+    /// Who reviewed that chart, or absent when nobody did.
+    pub reviewed_by: Option<String>,
     /// Problems with the chart itself. When there are any nothing was scored.
     pub chart_problems: Vec<String>,
     /// Chart parameters in chart order, then unrecognised observation names in name order.
@@ -181,6 +187,9 @@ pub fn score(chart: &Chart, observations: &[Observation]) -> Scored {
     let chart_problems = validate(chart);
     if !chart_problems.is_empty() {
         return Scored {
+            chart_name: chart.name.clone(),
+            chart_source: chart.source.clone(),
+            reviewed_by: chart.reviewed_by.clone(),
             chart_problems,
             parameters: Vec::new(),
             total: None,
@@ -234,6 +243,9 @@ pub fn score(chart: &Chart, observations: &[Observation]) -> Scored {
         .try_fold(0_u32, |n, s| n.checked_add(u32::from(s)))
     else {
         return Scored {
+            chart_name: chart.name.clone(),
+            chart_source: chart.source.clone(),
+            reviewed_by: chart.reviewed_by.clone(),
             chart_problems: vec!["the scores are too large to add".to_string()],
             parameters,
             total: None,
@@ -255,6 +267,9 @@ pub fn score(chart: &Chart, observations: &[Observation]) -> Scored {
         Trigger::Unknown
     };
     Scored {
+        chart_name: chart.name.clone(),
+        chart_source: chart.source.clone(),
+        reviewed_by: chart.reviewed_by.clone(),
         chart_problems,
         parameters,
         total,

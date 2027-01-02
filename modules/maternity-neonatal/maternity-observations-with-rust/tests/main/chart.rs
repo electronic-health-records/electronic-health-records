@@ -297,3 +297,23 @@ fn a_word_for_nothing_is_no_source() {
     unsourced.source = "N/A".into();
     assert!(!validate(&unsourced).is_empty());
 }
+
+/// H-005: the result says which chart made it, and who had reviewed that chart, also when nothing could be scored.
+#[test]
+fn the_result_names_its_chart() {
+    let mut used = chart();
+    used.reviewed_by = Some("a reviewer".into());
+    let mut broken = used.clone();
+    broken.parameters.clear();
+    for c in [&used, &broken] {
+        let s = score(c, &both(15.0, 6.0));
+        assert_eq!(
+            (
+                s.chart_name.as_str(),
+                s.chart_source.as_str(),
+                s.reviewed_by.as_deref()
+            ),
+            ("test chart", "invented for the tests", Some("a reviewer"))
+        );
+    }
+}
