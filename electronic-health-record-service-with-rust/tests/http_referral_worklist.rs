@@ -82,12 +82,15 @@ async fn the_sender_sees_what_came_back_and_nobody_else_does() {
         let (ih, iv) = bearer(&integrator);
         let (xh, xv) = bearer(&receptionist);
 
+        // One birth date for both records merged below: `dob()` gives another each call, and the merge is then refused
+        // when the two scores do not reach the threshold.
+        let born = dob();
         let family = format!("worklist{}", nanos());
         let made = server
             .post("/api/patients")
             .add_header(ah.clone(), av.clone())
             .json(&json!({ "drill": true, "patient": {
-                "names": [{ "family": family, "given": [family] }], "birth_date": dob() } }))
+                "names": [{ "family": family, "given": [family] }], "birth_date": born } }))
             .await;
         assert_eq!(made.status_code(), StatusCode::CREATED, "{}", made.text());
         let pid = made.json::<Value>()["id"].as_str().unwrap().to_string();
@@ -265,7 +268,7 @@ async fn the_sender_sees_what_came_back_and_nobody_else_does() {
             .add_header(ah.clone(), av.clone())
             .json(
                 &json!({ "drill": true, "override_reason": "worklist test", "patient": {
-                "names": [{ "family": family, "given": [family] }], "birth_date": dob() } }),
+                "names": [{ "family": family, "given": [family] }], "birth_date": born } }),
             )
             .await;
         assert_eq!(made.status_code(), StatusCode::CREATED, "{}", made.text());
