@@ -79,7 +79,7 @@ deployed, and no pull request was merged. No clinician or Clinical Safety Office
 - [ ] **HO-22 (S, maintainer) — Open pull requests.** [#49](https://github.com/electronic-health-records/electronic-health-records/pull/49)
   (list the crates in two module images) had no failed check on 1 January; whether it merges cleanly with `main` was not
   checked. Dependabot had 12 open (#50 to #61); check the two-day publish-age wait before taking one.
-  Four moderate Dependabot alerts were open on 1 January (`minimatch`, GHSA-p9q2-3w37-w9wr, in the revenue cycle,
+  **In part 2027-01-02:** the `minimatch` fix of #50 to #53 is on `main`. Four moderate Dependabot alerts were open on 1 January (`minimatch`, GHSA-p9q2-3w37-w9wr, in the revenue cycle,
   patient administration, intensive care and decision support UIs; first patched in 11.0.25); #50 to #53 take 11.0.31.
   **Acceptance:** each is merged, or closed with the reason.
 - [ ] **HO-23 (S, clinician and Clinical Safety Officer) — Decisions the audit left.** Whether a disease with no vaccine
