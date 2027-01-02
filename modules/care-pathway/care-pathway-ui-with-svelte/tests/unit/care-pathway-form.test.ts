@@ -111,3 +111,17 @@ describe("CarePathwayForm", () => {
     expect(payload.identifiers).toEqual([{ scheme: "Doi", value: "10.1/abc" }]);
   });
 });
+
+describe("CarePathwayForm editing", () => {
+  it("keeps what it has no field for", async () => {
+    const relationships = [{ relation: "supersedes", target: "care_pathway:1" }];
+    const tags = ["urgent-review"];
+    const { onsubmit, form } = renderForm({
+      name: "Stroke",
+      relationships,
+      tags,
+    } as CarePathway);
+    await fireEvent.submit(form);
+    expect(onsubmit).toHaveBeenCalledWith(expect.objectContaining({ relationships, tags }));
+  });
+});

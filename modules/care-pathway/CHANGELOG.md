@@ -1,5 +1,10 @@
 # Changelog — Care Pathway
 
+## 2027-01-02 — Editing a pathway keeps its relationships and tags (H-012)
+
+- **Fixed (clinical):** saving any edit removed them.
+- **Not done / not verified:** what earlier saves removed is not restored. Custom care settings and identifier schemes are still dropped. Not tried in a browser. No clinician has reviewed the hazard.
+
 ## 2027-01-02 — The board does not carry a chosen person to another pathway (H-011)
 
 - **Fixed (clinical):** after changing pathway, a segment, clock time or measure could be written to the person chosen on the pathway left.

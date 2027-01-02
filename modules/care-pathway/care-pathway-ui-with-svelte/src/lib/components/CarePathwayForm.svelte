@@ -108,7 +108,9 @@
     // Assemble the current field state into a clean CarePathway payload:
     // trim scalars, blanks→null, split list text, and drop empty rows.
     function build(): CarePathway {
-        const pathway: CarePathway = { name: name.trim() };
+        // The save replaces the whole record, so what this form has no field
+        // for (relationships, tags and the like) goes back as it was loaded.
+        const pathway: CarePathway = { ...seed, name: name.trim() };
         pathway.pathway_code = blankToNull(pathwayCode);
         pathway.provider_id = blankToNull(providerId);
         pathway.provider_name = blankToNull(providerName);

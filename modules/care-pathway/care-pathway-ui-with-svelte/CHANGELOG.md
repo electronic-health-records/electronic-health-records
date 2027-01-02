@@ -9,6 +9,12 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Fixed — Editing a pathway no longer removes its relationships and tags (H-012)
+
+- The edit form sends back what it has no field for. Not done: what earlier
+  saves removed is not restored; a custom care setting and custom identifier
+  schemes are still dropped, as before.
+
 ### Fixed — Changing pathway on the board no longer keeps the person chosen (H-011)
 
 - The "record a segment" and "record a measure" panels kept the person

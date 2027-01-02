@@ -317,7 +317,9 @@ comma-separated list fields `alternate_names` / `interventions` /
 `keywords` / `same_as` / `in_language` (BCP-47 tags), and the repeatable
 `condition_codes` / `identifiers` rows (empty rows dropped on submit; a
 seeded `Custom`-scheme identifier is dropped because the scheme
-`<select>` offers only unit variants). The detail page renders the same
+`<select>` offers only unit variants). The save replaces the whole record,
+so every field the form does not edit, `relationships` and `tags` among
+them, is sent back as it was loaded (H-012). The detail page renders the same
 fields (incl. `in_language` as "Languages").
 
 ## 9. API consumption
