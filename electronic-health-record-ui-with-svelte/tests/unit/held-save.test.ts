@@ -10,6 +10,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import AssessmentsSection from "../../src/lib/AssessmentsSection.svelte";
 import NutritionSection from "../../src/lib/NutritionSection.svelte";
 import ProblemListSection from "../../src/lib/ProblemListSection.svelte";
+import ReferralsSection from "../../src/lib/ReferralsSection.svelte";
 import VaccinationsSection from "../../src/lib/VaccinationsSection.svelte";
 import VitalsSection from "../../src/lib/VitalsSection.svelte";
 import { STRINGS } from "../../src/lib/strings";
@@ -57,6 +58,54 @@ const entry = (record: object) => ({
 });
 
 describe("while a save is out", () => {
+  it("referrals: sending one leaves a note being typed on another", async () => {
+    let answer: (r: Response) => void = () => {};
+    const referrals = {
+      referrals: [
+        {
+          id: "r1",
+          patient_id: "p1",
+          version: 1,
+          author: "n",
+          recorded_at: "2026-10-26T14:00:00.000000Z",
+          state: "requested",
+          referral: {
+            recipient: "cardiology",
+            reason: "a murmur",
+            question: "is it new?",
+            priority: "routine",
+          },
+          next: [{ event: "interim-note", by: "referrer", needs_note: true }],
+        },
+      ],
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((_url: string, init?: RequestInit) =>
+        (init?.method ?? "GET") === "GET"
+          ? Promise.resolve(new Response(JSON.stringify(referrals)))
+          : new Promise<Response>((r) => (answer = r)),
+      ),
+    );
+    show(ReferralsSection);
+    await click(
+      `${STRINGS.referralEvents["interim-note"]} (${STRINGS.referralBy.replace("{by}", STRINGS.referralRoles.referrer)})`,
+    );
+    const note = screen.getByLabelText(
+      STRINGS.referralNote,
+    ) as HTMLInputElement;
+    await fireEvent.input(note, { target: { value: "half typed" } });
+    await fireEvent.submit(
+      button(STRINGS.referralSend).closest("form") as HTMLFormElement,
+    );
+    answer(new Response("{}", { status: 201 }));
+    await screen.findByText(STRINGS.referralSent);
+    expect(
+      (screen.queryByLabelText(STRINGS.referralNote) as HTMLInputElement | null)
+        ?.value,
+    ).toBe("half typed");
+  });
+
   it.each([
     [
       "a problem",

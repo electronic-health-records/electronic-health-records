@@ -99,8 +99,6 @@
         say: ok,
         then: async () => {
           onCreated?.();
-          open = null;
-          note = "";
           await load();
         },
       },
@@ -173,7 +171,10 @@
           reason: next.reasons?.length ? why : undefined,
         },
       );
-      await settle(res, TEXT.referralStepDone);
+      await settle(res, TEXT.referralStepDone, () => {
+        open = null;
+        note = "";
+      });
     });
   }
 </script>

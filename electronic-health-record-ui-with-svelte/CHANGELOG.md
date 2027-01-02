@@ -1,5 +1,10 @@
 # Changelog
 
+## 2027-01-02 — Sending a referral leaves a half-typed note alone
+
+- **Fixed:** a note being typed on one referral was closed and cleared when the reply to "Send referral" arrived, and read as sent beside "Referral sent".
+- **Not done or not verified:** a conflict reply still closes an open note, since what it was written on has changed. Tested with a stubbed service.
+
 ## 2027-01-02 — The rest of the record locks its forms while a save is out
 
 - **Fixed:** the same fault as below, in fourteen more places, among them fluid balance and conditions in relatives, where a typed entry could be wiped and then recorded twice, and emergency access reviews, where one review's answers could be lost or its refusal shown under another. A new test fails if a saving component gains a button that is not locked and not named as harmless.
