@@ -26,7 +26,7 @@ Somebody who breathes only through an opening in the neck gets no air from a mas
 
 | Id | Requirement |
 |---|---|
-| OTO-1 | An opening that is the only way to breathe is told whenever a named person recorded it, whatever is recorded later. A later entry that says otherwise is told as a conflict beside it. |
+| OTO-1 | An opening that is the only way to breathe is told whenever a named person recorded it, whatever is recorded later. A later entry that says otherwise is told as a conflict beside it. An "only way" recorded by nobody named, with no named one, makes the answer Unknown. |
 | OTO-2 | Otherwise the latest entry by a named person counts; two of one moment that differ, and none, are Unknown. |
 | OTO-3 | Hearing is compared at the pitches that the caller names, between two tests of one ear made in the same way. No answer to the loudest sound tried is worse than that sound. |
 | OTO-4 | A pitch that was not tested, or tested twice, never counts as no loss. |

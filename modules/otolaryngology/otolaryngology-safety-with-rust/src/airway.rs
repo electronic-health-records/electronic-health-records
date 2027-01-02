@@ -53,6 +53,10 @@ pub fn breathes(entries: &[Entry]) -> Breathes {
         let conflict = named().any(|e| e.way != Way::OnlyNeck && e.at_unix >= only);
         return Breathes::OnlyNeck { conflict };
     }
+    // An "only way" that nobody put a name to is not enough to tell, and too much to read past.
+    if entries.iter().any(|e| e.way == Way::OnlyNeck) {
+        return Breathes::Unknown;
+    }
     let last = named().map(|e| e.at_unix).max();
     let mut latest = named().filter(|e| Some(e.at_unix) == last).map(|e| e.way);
     match latest.next() {

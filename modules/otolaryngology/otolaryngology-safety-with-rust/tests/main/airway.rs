@@ -59,3 +59,17 @@ fn what_nobody_recorded_is_unknown() {
     ];
     assert_eq!(breathes(&differ), Breathes::Unknown);
 }
+
+/// OTO-1: an "only way" that nobody put a name to is not enough to tell, and too much to read past.
+#[test]
+fn an_unnamed_only_way_is_never_read_past() {
+    let unnamed = entry(200, "unknown", Way::OnlyNeck);
+    for later in [Way::NoOpening, Way::NeckAndMouth] {
+        for at in [100, 300] {
+            let list = [unnamed.clone(), entry(at, "ann", later)];
+            assert_eq!(breathes(&list), Breathes::Unknown, "{later:?} {at}");
+        }
+    }
+    // A named person who recorded the same makes it told.
+    assert_eq!(breathes(&[unnamed, entry(100, "ann", Way::OnlyNeck)]), ONLY);
+}

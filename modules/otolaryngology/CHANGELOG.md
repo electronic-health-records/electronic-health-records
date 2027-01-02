@@ -1,5 +1,10 @@
 # Changelog — Otolaryngology
 
+## 2027-01-02 — an unnamed "only way" is not read past
+
+- **Fixed (clinical, H-001):** It was ignored, and an entry saying there was no opening could answer mouth and nose.
+- **Not done or not verified:** Such an entry stays Unknown until a named person records the opening or the entry is corrected. No clinician has reviewed the change.
+
 ## 2026-12-25 — The module starts
 
 - **Added:** `otolaryngology-safety` (`airway`: the way somebody breathes; `hearing`: hearing compared with last time). Three hazards, none accepted or closed.
