@@ -476,10 +476,19 @@ async fn request_export(
     }
     let criteria: Vec<(String, String)> =
         pairs.into_iter().filter(|(k, _)| k != "format").collect();
-    let used = match audit::AuditQuery::from_pairs(&criteria) {
-        Ok(c) => c.normalized().used(),
+    let query = match audit::AuditQuery::from_pairs(&criteria) {
+        Ok(c) => c.normalized(),
         Err(m) => return ApiError::bad_request(m).into_response(),
     };
+    // A job that could only fail says nothing of why, so what a search would refuse is refused now.
+    match audit::validate(&ctx.pool(), &query).await {
+        Ok(()) => {}
+        Err(audit::SearchError::BadQuery(m)) => return ApiError::bad_request(m).into_response(),
+        Err(audit::SearchError::Audit(e)) => {
+            return super::common::audit_failed(&e).into_response();
+        }
+    }
+    let used = query.used();
     match crate::exports::key() {
         Ok(Some(_)) => {}
         // Not offered, as if the route were not there: no export key is set (no route answers 5xx to a request it

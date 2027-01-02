@@ -1217,15 +1217,13 @@ pub async fn export(db: &PgPool, q: &AuditQuery) -> Result<Vec<AuditRow>, Search
     search_with(db, q, EXPORT_READ, true).await
 }
 
-/// The search behind [`search`] and [`export`]: validate the criteria (an unknown `action` or `outcome` is a
-/// [`SearchError::BadQuery`]), then read at most `limit` rows newest first. `digests` adds each row's digest and previous
-/// digest, which an export needs and a search leaves out.
-async fn search_with(
-    db: &PgPool,
-    q: &AuditQuery,
-    limit: i64,
-    digests: bool,
-) -> Result<Vec<AuditRow>, SearchError> {
+/// Whether the criteria can be run: what the search would refuse, an export job refuses when it is asked for.
+///
+/// # Errors
+///
+/// [`SearchError::BadQuery`] for an unknown action, outcome or date; [`SearchError::Audit`] when a date cannot be
+/// checked.
+pub async fn validate(db: &PgPool, q: &AuditQuery) -> Result<(), SearchError> {
     let q = &q.normalized();
     if let Some(a) = &q.action
         && !matches!(a.as_str(), "C" | "R" | "U" | "D" | "E")
@@ -1255,6 +1253,19 @@ async fn search_with(
             )));
         }
     }
+    Ok(())
+}
+
+/// The search behind [`search`] and [`export`]: [`validate`] the criteria, then read at most `limit` rows newest
+/// first. `digests` adds each row's digest and previous digest, which an export needs and a search leaves out.
+async fn search_with(
+    db: &PgPool,
+    q: &AuditQuery,
+    limit: i64,
+    digests: bool,
+) -> Result<Vec<AuditRow>, SearchError> {
+    let q = &q.normalized();
+    validate(db, q).await?;
     let rows = sqlx::query(AssertSqlSafe(format!(
         "SELECT id, to_char(recorded_at AT TIME ZONE 'UTC', '{TS_FORMAT}') AS ts,
                         action::text AS action, outcome, agent, patient_ref, resource_ref,

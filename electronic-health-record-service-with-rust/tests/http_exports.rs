@@ -101,6 +101,15 @@ async fn an_export_is_queued_sealed_fetched_by_its_asker_alone_expires_and_each_
         for _ in 0..3 {
             assert_eq!(get("/api/audit".into(), asker.clone()).await.status_code(), StatusCode::OK);
         }
+        // Criteria that no job could run are refused when asked for, as the search refuses them.
+        for bad in ["from=2026-02-30", "to=yesterday", "action=X", "outcome=7"] {
+            let r = server
+                .post(&format!("/api/audit/exports?{bad}"))
+                .add_header(asker.0.clone(), asker.1.clone())
+                .add_header(purpose.0.clone(), purpose.1.clone())
+                .await;
+            assert_eq!(r.status_code(), StatusCode::BAD_REQUEST, "{bad}: {}", r.text());
+        }
         let ask = format!("/api/audit/exports?agent={asker_sub}&format=ndjson");
         let r = server
             .post(&ask)

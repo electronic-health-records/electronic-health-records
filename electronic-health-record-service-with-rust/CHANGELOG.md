@@ -1,5 +1,10 @@
 # Changelog
 
+## 2027-01-02 — An audit export that could not run is refused when asked for
+
+- **Fixed:** `POST /api/audit/exports` with an action, outcome or date that the search refuses (such as `from=2026-02-30`) answered 202, and the job then failed without saying why. It is now a 400, as on `GET /api/audit`.
+- **Not done or not verified:** a job that fails for another reason still gives no reason.
+
 ## 2027-01-02 — HL7 fields sent in parts are read
 
 - **Fixed:** a surname sent with its parts (`Smith&&Smith`) was stored with the `&` in it and could replace a good name. A birth date, sex, death date or message time sent with a second component (`19800314^D`, `F^Female`) was dropped with the message accepted; with no message time, an older update arriving late could overwrite a newer one.
