@@ -7,12 +7,19 @@ import Testing
     func one(_ id: String) -> String { #"{"id":"\#(id)","version":1,"author":"a","patient":{}}"# }
     func data(_ text: String) -> Data { Data(text.utf8) }
     func patients(_ text: String) -> [StoredPatient] {
-        if case .found(let list, _) = SearchOutcome.read(status: 200, body: data(text)) { return list }
+        if case .found(let list, _, _) = SearchOutcome.read(status: 200, body: data(text)) { return list }
         return []
     }
 
     @Test func anEmptyListIsFoundNobody() {
         #expect(SearchOutcome.read(status: 200, body: data(#"{"results":[],"limit":50}"#)) == .found(patients: [], limit: 50))
+    }
+
+    /// A patient who is there and may not be viewed is not "nobody found": that reading invites a second record.
+    @Test func aPatientWhoMayNotBeViewedIsSaidSo() {
+        let told = SearchOutcome.read(status: 200, body: data(#"{"results":[],"limit":50,"not_viewable":true}"#))
+        #expect(told == .found(patients: [], limit: 50, notViewable: true))
+        #expect(told != .found(patients: [], limit: 50))
     }
 
     @Test func aListIsFound() {

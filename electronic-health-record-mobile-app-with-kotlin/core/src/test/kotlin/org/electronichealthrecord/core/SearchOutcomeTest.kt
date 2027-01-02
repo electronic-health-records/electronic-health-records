@@ -7,6 +7,13 @@ import kotlin.test.assertIs
 class SearchOutcomeTest {
     private fun one(id: String) = """{"id":"$id","version":1,"author":"a","patient":{}}"""
 
+    /** A patient who is there and may not be viewed is not "nobody found": that reading invites a second record. */
+    @Test
+    fun aPatientWhoMayNotBeViewedIsSaidSo() {
+        val out = SearchOutcome.read(200, """{"results":[],"limit":50,"not_viewable":true}""")
+        assertEquals(SearchOutcome.Found(emptyList(), 50, notViewable = true), out)
+    }
+
     @Test
     fun anEmptyListIsFoundNobody() {
         val out = SearchOutcome.read(200, """{"results":[],"limit":50}""")

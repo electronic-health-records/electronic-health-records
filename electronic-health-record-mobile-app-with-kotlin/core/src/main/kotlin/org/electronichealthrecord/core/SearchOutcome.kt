@@ -17,8 +17,11 @@ public enum class SearchProblem {
 
 /** What a patient search answer means (MP-7), as the web UI's search page reads it. */
 public sealed interface SearchOutcome {
-    /** A list, possibly empty ([patients] empty means the search found nobody, and only then). */
-    public data class Found(val patients: List<StoredPatient>, val limit: Int) : SearchOutcome
+    /**
+     * A list, possibly empty. The search found nobody only when [patients] is empty and [notViewable] is false:
+     * [notViewable] means it names somebody who is there and may not be shown.
+     */
+    public data class Found(val patients: List<StoredPatient>, val limit: Int, val notViewable: Boolean = false) : SearchOutcome
 
     /** No list: [problem] says why. */
     public data class Refused(val problem: SearchProblem) : SearchOutcome
@@ -35,7 +38,7 @@ public sealed interface SearchOutcome {
             status != 200 || body == null -> Refused(SearchProblem.ERROR)
             else -> try {
                 val page = PatientSearchResults.decode(body)
-                Found(page.results, page.limit)
+                Found(page.results, page.limit, page.notViewable)
             } catch (_: kotlinx.serialization.SerializationException) {
                 Refused(SearchProblem.ERROR)
             } catch (_: IllegalArgumentException) {

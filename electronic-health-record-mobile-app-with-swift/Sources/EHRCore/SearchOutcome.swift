@@ -14,8 +14,9 @@ public enum SearchProblem: Equatable, Sendable {
 
 /// What a patient search answer means (MP-7), as the web UI's search page reads it.
 public enum SearchOutcome: Equatable, Sendable {
-    /// A list, possibly empty (`patients` empty means the search found nobody, and only then).
-    case found(patients: [StoredPatient], limit: Int)
+    /// A list, possibly empty. The search found nobody only when `patients` is empty and `notViewable` is false:
+    /// `notViewable` means it names somebody who is there and may not be shown.
+    case found(patients: [StoredPatient], limit: Int, notViewable: Bool = false)
     /// No list: `problem` says why.
     case refused(SearchProblem)
 
@@ -28,7 +29,7 @@ public enum SearchOutcome: Equatable, Sendable {
         case 429: return .refused(.rateLimited)
         case 200:
             guard let body, let page = try? PatientSearchResults.decode(body) else { return .refused(.error) }
-            return .found(patients: page.results, limit: page.limit)
+            return .found(patients: page.results, limit: page.limit, notViewable: page.notViewable ?? false)
         default: return .refused(.error)
         }
     }

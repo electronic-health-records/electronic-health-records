@@ -176,6 +176,8 @@ public data class PatientSearchResults(
     val results: List<StoredPatient>,
     /** The most results the service returns. */
     val limit: Int,
+    /** The search names somebody who may not be shown; the service leaves this out otherwise. */
+    @SerialName("not_viewable") val notViewable: Boolean = false,
 ) {
     public companion object {
         // coerceInputValues turns a null list into its empty default; the sex serializer is a string, so it is not coerced.

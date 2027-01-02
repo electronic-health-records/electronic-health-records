@@ -197,6 +197,13 @@ public struct PatientSearchResults: Codable, Equatable, Sendable {
     public var results: [StoredPatient]
     /// The most results the service returns.
     public var limit: Int
+    /// The search names somebody who may not be shown; the service leaves this out otherwise.
+    public var notViewable: Bool?
+
+    enum CodingKeys: String, CodingKey {
+        case results, limit
+        case notViewable = "not_viewable"
+    }
 
     /// Reads the service's JSON.
     public static func decode(_ data: Data) throws -> PatientSearchResults {

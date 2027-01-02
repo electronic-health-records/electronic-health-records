@@ -4,6 +4,11 @@ Each entry says what was not done or not verified. Per-crate changelogs hold the
 [November 2026](CHANGELOG-2026-11.md), [October 2026](CHANGELOG-2026-10.md). When a month ends, run `python3 scripts/split-changelog.py`
 and add its link here.
 
+## 2027-01-02 — The record's mobile apps keep "not viewable" in a search answer (H-002)
+
+- **Fixed:** both cores dropped `not_viewable`, so a search naming a patient whose record may not be shown read as an empty list, "found nobody", which invites a second record. `SearchOutcome` now carries it.
+- **Not done or not verified:** there is no search screen yet, so nothing shows it, and no words for it were added. A screen must also not say nobody was found while a next page remains (CQ-49).
+
 ## 2027-01-02 — The daily audit check needs the service's own answer
 
 - **Fixed:** `scripts/audit-verify-check.sh` took any HTTP 200 as an intact audit chain, so a proxy or maintenance page answering 200 raised no alarm. It now needs `"intact": true`, and exits 3 (no verdict) without it. A scheduler that copied the script must take the new copy.
