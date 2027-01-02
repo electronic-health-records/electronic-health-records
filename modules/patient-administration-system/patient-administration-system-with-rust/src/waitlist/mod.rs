@@ -182,6 +182,17 @@ impl WaitlistService {
     }
 }
 
+/// `value` without the spaces around it, refused when nothing is left or it is over `most` characters.
+fn said(value: &str, what: &str, most: usize) -> Result<String> {
+    let value = value.trim();
+    if value.is_empty() || value.chars().count() > most {
+        return Err(Error::validation(format!(
+            "{what} must be 1 to {most} characters"
+        )));
+    }
+    Ok(value.to_string())
+}
+
 pub struct RttService {
     db: Pool,
     publisher: Arc<dyn EventPublisher>,
@@ -199,6 +210,7 @@ impl RttService {
         ctx: &UserContext,
     ) -> Result<RTTPathway> {
         let ctx_clone = ctx.clone();
+        let target_service = said(&target_service, "target_service", 200)?;
         // The target in force when the clock starts stays with the pathway (FR-255).
         let breach_weeks = crate::config::env::count("PAS_RTT_BREACH_WEEKS")?;
         let pathway = RTTPathway::new(person_id, target_service, breach_weeks);
@@ -250,7 +262,7 @@ impl RttService {
         self.transition(
             pathway_id,
             expected,
-            RTTClockEvent::paused(pathway_id, reason),
+            RTTClockEvent::paused(pathway_id, said(&reason, "reason", 500)?),
             "pause",
             "RTTClockPaused",
             ctx,
@@ -285,7 +297,7 @@ impl RttService {
         self.transition(
             pathway_id,
             expected,
-            RTTClockEvent::stopped(pathway_id, reason),
+            RTTClockEvent::stopped(pathway_id, said(&reason, "reason", 500)?),
             "stop",
             "RTTClockStopped",
             ctx,

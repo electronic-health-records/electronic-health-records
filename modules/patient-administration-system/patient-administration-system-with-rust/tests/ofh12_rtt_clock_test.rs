@@ -241,3 +241,39 @@ async fn a_pathway_is_given_the_target_that_is_set_and_keeps_it() {
         .unwrap();
     assert_eq!(written, 0);
 }
+
+/// A held or stopped clock says why, and a clock belongs to a service: neither may be blank.
+#[tokio::test]
+#[ignore = "requires PostgreSQL (DATABASE_URL); run with `cargo test -- --ignored`"]
+async fn a_clock_needs_a_service_and_a_reason() {
+    use patient_administration_system::db::repositories::audit::UserContext;
+    let s = crate::common::build_state(&crate::common::database_url().unwrap()).await;
+    let ctx = UserContext::system();
+    let person = uuid::Uuid::new_v4();
+    for blank in ["", "   "] {
+        assert!(
+            s.rtt.start(person, blank.into(), &ctx).await.is_err(),
+            "service {blank:?}"
+        );
+    }
+    let p = s
+        .rtt
+        .start(person, "  cardiology ".into(), &ctx)
+        .await
+        .unwrap();
+    assert_eq!(p.target_service, "cardiology");
+    for blank in ["", "   "] {
+        assert!(
+            s.rtt.pause(p.id, blank.into(), None, &ctx).await.is_err(),
+            "pause {blank:?}"
+        );
+        assert!(
+            s.rtt.stop(p.id, blank.into(), None, &ctx).await.is_err(),
+            "stop {blank:?}"
+        );
+    }
+    s.rtt
+        .pause(p.id, "patient away".into(), None, &ctx)
+        .await
+        .unwrap();
+}

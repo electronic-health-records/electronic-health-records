@@ -5,6 +5,8 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- A treatment clock can no longer be started for a blank service, or held or stopped with a blank reason (FR-290). Clocks already stored are not changed.
+
 - A patient changed to outpatient and back to inpatient was listed twice for one bed on the ward page, one line with the ended stay's days, and an HL7 transfer or discharge could act on the ended admission. Both now take the latest admission of the stay (FR-218). The ended admission row is not marked or changed.
 
 - The ward overview and occupancy answer `404` for a ward that does not exist; the ward page shows its not-found page. A mistyped id read as "0 of 0 beds occupied" (FR-218). The dashboard is unchanged. The page was not tried in a browser.
