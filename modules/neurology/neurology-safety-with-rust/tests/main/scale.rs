@@ -118,3 +118,18 @@ fn a_part_not_scored_both_times_is_not_unchanged() {
         assert_eq!(change(&scale(), false, &before, &now).not_compared, ["b"]);
     }
 }
+
+/// A part listed twice would be added twice. There is no total, and it is not compared.
+#[test]
+fn a_part_listed_twice_gives_no_total_and_is_not_compared() {
+    let twice = vec![part("a"), part("a"), part("b")];
+    match total(&twice, &score(1, 5)) {
+        Total::None { missing, .. } => assert_eq!(missing, ["a"]),
+        other => panic!("{other:?}"),
+    }
+    let c = change(&twice, true, &score(1, 5), &score(2, 5));
+    assert_eq!(
+        (c.worse.len(), c.not_compared.as_slice()),
+        (0, &["a".to_string()][..])
+    );
+}

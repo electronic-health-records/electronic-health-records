@@ -53,6 +53,11 @@ pub struct Change {
     pub not_compared: Vec<String>,
 }
 
+/// Whether the scale lists this part's key more than once, so that no finding can be said to be for one of them.
+fn twice(scale: &[Part], part: &Part) -> bool {
+    scale.iter().filter(|p| p.key == part.key).count() > 1
+}
+
 fn scored(part: &Part, found: &BTreeMap<String, Found>) -> Option<u32> {
     match found.get(&part.key) {
         Some(Found::Score(score)) if (part.lowest..=part.highest).contains(score) => Some(*score),
@@ -67,7 +72,11 @@ pub fn total(scale: &[Part], found: &BTreeMap<String, Found>) -> Total {
     let mut missing = Vec::new();
     let mut sum = Some(0_u32);
     for part in scale {
-        if let Some(score) = scored(part, found) {
+        if twice(scale, part) {
+            if !missing.contains(&part.key) {
+                missing.push(part.key.clone());
+            }
+        } else if let Some(score) = scored(part, found) {
             sum = sum.and_then(|s| s.checked_add(score));
         } else if matches!(found.get(&part.key), Some(Found::CouldNotTest { reason }) if !reason.trim().is_empty())
         {
@@ -97,6 +106,12 @@ pub fn change(
 ) -> Change {
     let mut out = Change::default();
     for part in scale {
+        if twice(scale, part) {
+            if !out.not_compared.contains(&part.key) {
+                out.not_compared.push(part.key.clone());
+            }
+            continue;
+        }
         match (scored(part, before), scored(part, now)) {
             (Some(a), Some(b)) if a == b => {}
             (Some(a), Some(b)) if (b > a) == higher_is_worse => out.worse.push(part.key.clone()),

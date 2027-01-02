@@ -28,7 +28,7 @@ After a stroke, treatment depends on when it began, and the time somebody was fo
 |---|---|
 | NEU-1 | A window runs from the time it was seen to begin or, if nobody saw it, from the time the person was last known well. The time they were found is never used. |
 | NEU-2 | At the end of the window it is closed. With no usable time, or one after now, it is Unknown. |
-| NEU-3 | A scale has a total only when each part was scored within its range. A part that could not be tested needs a reason and is never a number. |
+| NEU-3 | A scale has a total only when each part was scored within its range. A part that could not be tested needs a reason and is never a number. A scale that lists a part twice has no total, and that part is not compared. |
 | NEU-4 | Two examinations are compared part by part, only where both were scored. A part that got worse is named also when the total did not change. |
 | NEU-5 | No clinical content is built in. |
 
