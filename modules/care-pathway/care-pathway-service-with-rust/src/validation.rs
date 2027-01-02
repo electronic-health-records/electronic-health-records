@@ -154,7 +154,7 @@ fn inspected<T>(items: &[T]) -> impl Iterator<Item = (usize, &T)> {
 /// input-size cap (SEC-M1). Collects *all* over-cap problems (never
 /// aborts early), matching the aggregate-everything contract of
 /// [`problems`].
-fn size_problems(pathway: &CarePathway, out: &mut Vec<String>) {
+pub(crate) fn size_problems(pathway: &CarePathway, out: &mut Vec<String>) {
     text_cap(out, "name", &pathway.name);
     if let Some(v) = &pathway.pathway_code {
         text_cap(out, "pathway_code", v);

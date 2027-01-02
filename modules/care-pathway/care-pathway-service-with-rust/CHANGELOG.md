@@ -9,6 +9,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+- **Fixed (H-012):** an update through FHIR erased the pathway's `relationships` and `tags`.
+- **Fixed (H-001):** a merge could put one provider's name on another provider's id, and take a pathway code from a provider with another name.
+- **Fixed (H-007):** a merge could write a record over a size limit, which no later change could then save. It is refused with `422` `too_large`.
+- **Not done or not verified:** records already merged or updated this way are not looked for or repaired. An import was not looked at for the size limit. Not tried with a real FHIR client.
+
 - **Fixed (H-001):** a merge could give one provider's record another provider's `pathway_code`.
 - **Fixed (H-004):** a merge of a mental health or palliative pathway into one that is not, and an import file without
   the fields that mark a record sensitive, took the protection away. Both are now refused.

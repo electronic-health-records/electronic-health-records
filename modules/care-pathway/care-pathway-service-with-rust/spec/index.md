@@ -119,7 +119,8 @@ The API DTO is `care_pathway_matcher::CarePathway`: `name`,
    under the row's lock, and write nothing and answer `412` when it names
    another version (`src/entity_tag.rs`). `If-Match` is optional: two
    updates without it that meet both succeed, and the later replaces the
-   earlier. Delete and merge do not read it.
+   earlier. Delete and merge do not read it. A FHIR `PlanDefinition` has no
+   place for `relationships` or `tags`: a FHIR update keeps them as stored.
 5. `DELETE /api/care-pathways/{pid}` — soft-delete. `409`
    (`open_enrolments`) while any enrolment on it is `active` or `on_hold`,
    as for `POST /{pid}/erase` and the FHIR `DELETE` (AD-6): a retired
@@ -148,7 +149,10 @@ The API DTO is `care_pathway_matcher::CarePathway`: `name`,
    `instance_pathway_merged` audit row, and the answer counts them in
    `enrolments_moved` (AD-6). A patient on both pathways keeps both
    enrolments: which to close is a clinical decision. The survivor takes the
-   duplicate's `pathway_code` only when both are then one provider's. A merge
+   duplicate's `pathway_code` only when both are then one provider's, and its
+   `provider_id` and `provider_name` are a pair: neither is filled in beside
+   another provider's. A merge that would leave the survivor over a size limit
+   is `422` `too_large`, since no later change could be saved. A merge
    that would leave a sensitive pathway's content on a record that is not
    sensitive is `409` `would_unprotect`, and an import row that would stop a
    record being sensitive is a row error. An import row that names a `pid`

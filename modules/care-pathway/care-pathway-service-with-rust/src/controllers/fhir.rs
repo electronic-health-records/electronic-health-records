@@ -313,7 +313,7 @@ async fn update(
         Err(e) => return lookup_error(&id, &e),
     };
     // Update + `Updated` event, atomic under the active transport.
-    let updated = match streaming::update_if_and_emit(
+    let updated = match streaming::update_from_fhir_and_emit(
         &ctx.db,
         model,
         &pathway,

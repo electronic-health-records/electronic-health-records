@@ -67,18 +67,21 @@ pub fn merge_pathways(
     merged.alternate_names = union_strings(&alt_seed, &duplicate.alternate_names);
 
     // Scalars: keep main's, else adopt the duplicate's.
-    merged.provider_id = main
-        .provider_id
-        .clone()
-        .or_else(|| duplicate.provider_id.clone());
-    // A pathway code is its provider's: the survivor takes the duplicate's only when both are then one provider's.
-    if main.pathway_code.is_none() && merged.provider_id == duplicate.provider_id {
+    // A provider's id and name are a pair: neither is filled in beside another provider's.
+    let named_alike = main.provider_name.is_none()
+        || duplicate.provider_name.is_none()
+        || main.provider_name == duplicate.provider_name;
+    if main.provider_id.is_none() && named_alike {
+        merged.provider_id.clone_from(&duplicate.provider_id);
+    }
+    let one_provider = merged.provider_id == duplicate.provider_id;
+    if main.provider_name.is_none() && one_provider {
+        merged.provider_name.clone_from(&duplicate.provider_name);
+    }
+    // A pathway code is its provider's too.
+    if main.pathway_code.is_none() && one_provider && named_alike {
         merged.pathway_code.clone_from(&duplicate.pathway_code);
     }
-    merged.provider_name = main
-        .provider_name
-        .clone()
-        .or_else(|| duplicate.provider_name.clone());
     merged.care_setting = main
         .care_setting
         .clone()
@@ -179,6 +182,45 @@ mod tests {
             system,
             code: code.to_string(),
         }
+    }
+
+    /// A provider's id and name are one provider's: neither is filled in beside another's.
+    #[test]
+    fn a_providers_name_is_not_put_on_another_providers_id() {
+        let with = |id: Option<&str>, name: Option<&str>| {
+            let mut p = CarePathway::new("P");
+            p.provider_id = id.map(Into::into);
+            p.provider_name = name.map(Into::into);
+            p
+        };
+        let pair = |main: &CarePathway, dup: &CarePathway| {
+            let m = merge_pathways(main, dup, PIDS).merged;
+            (m.provider_id, m.provider_name)
+        };
+        let some = |s: &str| Some(s.to_string());
+        let unnamed = with(Some("org:A"), None);
+        let other = with(Some("org:B"), Some("Trust B"));
+        assert_eq!(pair(&unnamed, &other), (some("org:A"), None));
+        let named = with(None, Some("Trust A"));
+        assert_eq!(pair(&named, &other), (None, some("Trust A")));
+        // Where nothing disagrees, what is missing is filled in.
+        assert_eq!(
+            pair(&with(None, None), &other),
+            (some("org:B"), some("Trust B"))
+        );
+        let unnamed_b = with(Some("org:B"), None);
+        assert_eq!(pair(&unnamed_b, &other), (some("org:B"), some("Trust B")));
+        assert_eq!(
+            pair(&with(None, Some("Trust B")), &other),
+            (some("org:B"), some("Trust B"))
+        );
+        // A code is its provider's, named ones included.
+        let mut coded = with(None, Some("Trust B"));
+        coded.pathway_code = Some("X1".into());
+        assert_eq!(
+            merge_pathways(&named, &coded, PIDS).merged.pathway_code,
+            None
+        );
     }
 
     /// The duplicate's differing title is carried onto the survivor as an

@@ -78,6 +78,8 @@ pub enum ModelError {
     Changed,
     /// A merge or an import would leave a sensitive pathway's content without its protection.
     Unprotects,
+    /// A merge would make a record too big for any later change to be saved. Says which fields.
+    TooLarge(Vec<String>),
     /// A database failure.
     Sqlx(sqlx::Error),
     /// Any other failure (a malformed pid, a payload that does not parse).
@@ -104,6 +106,11 @@ impl fmt::Display for ModelError {
                 "this would leave a sensitive pathway without its protection; merge the other way round, or \
                  change the care setting by hand if that is meant",
             ),
+            Self::TooLarge(fields) => write!(
+                f,
+                "the merged pathway would be too big to save again: {}; shorten one of the two first",
+                fields.join("; ")
+            ),
             Self::Sqlx(e) => e.fmt(f),
             Self::Any(e) => e.fmt(f),
         }
@@ -113,9 +120,11 @@ impl fmt::Display for ModelError {
 impl std::error::Error for ModelError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
-            Self::EntityNotFound | Self::OpenEnrolments(_) | Self::Changed | Self::Unprotects => {
-                None
-            }
+            Self::EntityNotFound
+            | Self::OpenEnrolments(_)
+            | Self::Changed
+            | Self::Unprotects
+            | Self::TooLarge(_) => None,
             Self::Sqlx(e) => Some(e),
             Self::Any(e) => Some(e.as_ref()),
         }
@@ -143,6 +152,10 @@ impl From<ModelError> for axa::Error {
             ModelError::Unprotects => Self::CustomError(
                 axum::http::StatusCode::CONFLICT,
                 axa::error::ErrorDetail::new("would_unprotect", e.to_string()),
+            ),
+            ModelError::TooLarge(_) => Self::CustomError(
+                axum::http::StatusCode::UNPROCESSABLE_ENTITY,
+                axa::error::ErrorDetail::new("too_large", e.to_string()),
             ),
             ModelError::Sqlx(e) => Self::Sqlx(e),
             ModelError::Any(e) => Self::Any(e),

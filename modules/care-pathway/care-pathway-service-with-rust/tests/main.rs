@@ -9,6 +9,7 @@
 
 mod deduplicate_coverage;
 mod import_timeout;
+mod kept_on_write;
 mod matching;
 mod post_quantum_handshake;
 mod post_quantum_http;

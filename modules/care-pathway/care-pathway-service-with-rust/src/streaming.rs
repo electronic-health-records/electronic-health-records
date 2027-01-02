@@ -728,6 +728,34 @@ pub async fn update_if_and_emit(
     Ok(updated)
 }
 
+/// Replace a pathway with one read from a FHIR `PlanDefinition`, which has no place for `relationships` or
+/// `tags`: they are kept as stored, under the row lock, so an edit made through FHIR does not erase them.
+///
+/// # Errors
+///
+/// As [`update_if_and_emit`].
+pub async fn update_from_fhir_and_emit(
+    db: &PgPool,
+    model: PathwayModel,
+    pathway: &CarePathway,
+    actor: Option<&str>,
+    if_match: Option<&IfMatch>,
+) -> ModelResult<PathwayModel> {
+    let mut txn = db.begin().await?;
+    let current = PathwayModel::lock_active(&mut txn, model.pid).await?;
+    if if_match.is_some_and(|wanted| !wanted.matches(current.updated_at)) {
+        return Err(ModelError::Changed);
+    }
+    let stored = current.to_pathway()?;
+    let mut pathway = pathway.clone();
+    pathway.relationships = stored.relationships;
+    pathway.tags = stored.tags;
+    let (updated, after) = update_on(&mut txn, current, &pathway, actor).await?;
+    txn.commit().await?;
+    after.run().await;
+    Ok(updated)
+}
+
 /// Lock an active pathway that the caller is about to retire (delete or
 /// erase), and refuse while patients are still on it (AD-6): an enrolment
 /// whose pathway is gone leaves the caseload, the overdue reviews and the
@@ -982,6 +1010,12 @@ pub async fn merge_and_emit(
     // all who may read the plain one (H-004).
     if is_sensitive(&duplicate_pathway) && !is_sensitive(&merged_pathway) {
         return Err(ModelError::Unprotects);
+    }
+    // Two records within the limits can add up to one over them, which no later change could then save.
+    let mut too_large = Vec::new();
+    crate::validation::size_problems(&merged_pathway, &mut too_large);
+    if !too_large.is_empty() {
+        return Err(ModelError::TooLarge(too_large));
     }
     let merged = main.update_data(&mut *txn, &merged_pathway).await?;
     duplicate.soft_delete(&mut *txn).await?;
