@@ -7,6 +7,7 @@
 //!
 //! An element nobody recorded is **unrecorded**, never done. An element not done, or not applicable, needs a reason.
 
+use crate::blank::says_nothing;
 use serde::{Deserialize, Serialize};
 
 /// What was recorded for one element on one day.
@@ -33,7 +34,7 @@ impl Status {
     /// A blank reason.
     pub fn not_done(reason: &str) -> Result<Self, BlankReason> {
         let reason = reason.trim();
-        if reason.is_empty() {
+        if says_nothing(reason) {
             Err(BlankReason)
         } else {
             Ok(Self::NotDone {
@@ -48,7 +49,7 @@ impl Status {
     /// A blank reason.
     pub fn not_applicable(reason: &str) -> Result<Self, BlankReason> {
         let reason = reason.trim();
-        if reason.is_empty() {
+        if says_nothing(reason) {
             Err(BlankReason)
         } else {
             Ok(Self::NotApplicable {
@@ -108,9 +109,7 @@ pub fn summarise(day: &Day) -> Summary {
     // A status can arrive through serde with a blank reason, past the constructors. A blank reason is no reason, so
     // that element counts as unrecorded: it is never done and never applicable (H-004).
     let blank = |s: &Option<Status>| match s {
-        Some(Status::NotDone { reason } | Status::NotApplicable { reason }) => {
-            reason.trim().is_empty()
-        }
+        Some(Status::NotDone { reason } | Status::NotApplicable { reason }) => says_nothing(reason),
         _ => false,
     };
     let all = all.map(|s| if blank(s) { &None } else { s });

@@ -7,6 +7,7 @@
 //!
 //! Times are whole seconds since the Unix epoch, given by the caller. No clock is read here.
 
+use crate::blank::says_nothing;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -37,7 +38,7 @@ impl Reading {
     /// Whether a person vouched for it: a validation with a name.
     #[must_use]
     pub fn is_validated(&self) -> bool {
-        matches!(&self.provenance, Provenance::Validated { by } if !by.trim().is_empty())
+        matches!(&self.provenance, Provenance::Validated { by } if !says_nothing(by))
     }
 }
 

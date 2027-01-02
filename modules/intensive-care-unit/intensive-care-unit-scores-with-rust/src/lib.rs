@@ -43,6 +43,7 @@
     )
 )]
 
+mod blank;
 pub mod bundle;
 pub mod cam_icu;
 pub mod flowsheet;

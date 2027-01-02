@@ -455,3 +455,11 @@ fn an_impossible_input_does_not_lower_what_another_input_proves() {
     let r = score(&i).renal;
     assert_eq!((r.score, r.at_least), (None, 4));
 }
+
+#[test]
+fn a_renal_score_says_when_urine_output_was_not_recorded() {
+    let mut input = full();
+    input.urine_ml_per_day = None;
+    let scored = serde_json::to_string(&score(&input)).unwrap();
+    assert!(scored.contains("urine output not recorded"), "{scored}");
+}

@@ -290,10 +290,12 @@ fn renal(creatinine: Option<f64>, urine: Option<f64>) -> Organ {
     if !usable(c) {
         return unknown(from_urine, "creatinine is impossible");
     }
-    organ(
-        creatinine_score(c).max(from_urine),
-        "creatinine, and urine output where it raises the score",
-    )
+    let decided_by = if urine.is_some() {
+        "creatinine, and urine output where it raises the score"
+    } else {
+        "creatinine; urine output not recorded"
+    };
+    organ(creatinine_score(c).max(from_urine), decided_by)
 }
 
 /// Score one patient. Pure: the same input always gives the same answer.

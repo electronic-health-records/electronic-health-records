@@ -62,3 +62,13 @@ fn an_earlier_reading_that_comes_later_does_not_replace_the_latest() {
     let m = charted_by_hour(&[validated(900, 82.0, "RN A"), validated(100, 80.0, "RN A")]);
     assert!((m[&0].value - 82.0).abs() < f64::EPSILON);
 }
+
+#[test]
+fn a_validation_by_a_word_for_nobody_does_not_count() {
+    for word in ["-", "N/A", "unknown", "\u{200B}"] {
+        assert!(
+            charted_by_hour(&[validated(0, 80.0, word)]).is_empty(),
+            "{word:?}"
+        );
+    }
+}

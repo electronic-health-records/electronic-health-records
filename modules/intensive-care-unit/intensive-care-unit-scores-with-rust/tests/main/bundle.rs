@@ -65,3 +65,25 @@ fn a_blank_reason_that_arrives_through_serde_counts_as_unrecorded() {
     );
     assert!(!s.complete, "a blank reason must not make the day complete");
 }
+
+#[test]
+fn a_reason_that_says_nothing_is_no_reason() {
+    for word in ["-", "N/A", "unknown", "\u{200B}"] {
+        assert_eq!(Status::not_done(word), Err(BlankReason), "{word:?}");
+        assert_eq!(Status::not_applicable(word), Err(BlankReason), "{word:?}");
+        let status = Some(Status::NotApplicable {
+            reason: word.into(),
+        });
+        let day = Day {
+            a_pain: status.clone(),
+            b_awakening_and_breathing: status.clone(),
+            c_sedation_choice: status.clone(),
+            d_delirium: status.clone(),
+            e_mobility: status.clone(),
+            f_family: status,
+        };
+        let s = summarise(&day);
+        assert_eq!((s.not_applicable, s.unrecorded), (0, 6), "{word:?}");
+        assert!(!s.complete, "{word:?}");
+    }
+}

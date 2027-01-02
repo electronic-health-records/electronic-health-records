@@ -29,12 +29,12 @@ Each is built unless it says otherwise, and cites the test that proves it (`test
 ### ICU Liberation bundle (`bundle.rs`)
 
 - **ICU-B1** An element nobody recorded is Unrecorded, never done. *Test:* `an_element_nobody_recorded_is_unrecorded_and_never_done`.
-- **ICU-B2** Not done and not applicable need a reason, including when the status arrives through serde and skips the constructors: a blank reason counts as unrecorded. *Tests:* `a_reason_is_required_to_say_not_done_or_not_applicable`, `a_blank_reason_that_arrives_through_serde_counts_as_unrecorded`.
+- **ICU-B2** Not done and not applicable need a reason, including when the status arrives through serde and skips the constructors: a blank reason counts as unrecorded. *Tests:* `a_reason_is_required_to_say_not_done_or_not_applicable`, `a_blank_reason_that_arrives_through_serde_counts_as_unrecorded`. A reason that says nothing (a dash, `N/A`, `unknown`) is a blank one. *Test:* `a_reason_that_says_nothing_is_no_reason`.
 - **ICU-B3** A day is complete only when nothing is not done and nothing is unrecorded. *Tests:* `a_day_is_complete_only_when_every_element_is_done_or_not_applicable`, `one_unrecorded_element_makes_the_day_incomplete`.
 
 ### Flowsheet (`flowsheet.rs`)
 
-- **ICU-F1** A raw device reading is never charted; a validated one needs a named person. *Tests:* `a_raw_device_reading_is_never_charted`, `a_validation_with_no_name_does_not_count`.
+- **ICU-F1** A raw device reading is never charted; a validated one needs a named person. *Tests:* `a_raw_device_reading_is_never_charted`, `a_validation_with_no_name_does_not_count`. A dash, `N/A` or `unknown` names nobody. *Test:* `a_validation_by_a_word_for_nobody_does_not_count`.
 - **ICU-F2** One value per hour, the latest validated; an hour with none is absent; a value that is not a number is not charted. *Tests:* `a_validated_reading_is_charted_and_the_latest_in_the_hour_wins`, `an_hour_with_nothing_validated_is_absent_not_filled_in`, `a_value_that_is_not_a_number_is_not_charted`.
 - **ICU-F3** Hours start on the hour, including before the epoch. *Test:* `hours_start_on_the_hour_including_before_the_epoch`.
 
