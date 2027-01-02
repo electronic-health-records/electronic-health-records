@@ -136,6 +136,11 @@ pub async fn submit(
                     "This letter cannot be sent on the selected channel due to patient consent or preferences."
                         .to_string()
                 }
+                // An opt-out, a letter-only patient, a refused kind of message or a pause: trying again does not help.
+                PasApiError::Status { status: 409, .. } => {
+                    "This letter was not sent: the patient has opted out or can only be reached by letter, or messages are paused. Check the patient's preferences before trying another channel."
+                        .to_string()
+                }
                 PasApiError::Status { status: 404, .. } => {
                     "The selected template or patient could not be found.".to_string()
                 }
